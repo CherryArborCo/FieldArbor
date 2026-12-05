@@ -116,11 +116,11 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 "DM Sans",s
 .cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hud{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 24px;background:linear-gradient(rgba(0,0,0,.6),transparent);display:flex;justify-content:space-between;gap:10px}
 .hud{padding-bottom:16px!important;background:linear-gradient(rgba(0,0,0,.45),transparent)!important}
-.tilt{background:rgba(0,0,0,.35);border-radius:10px;padding:5px 9px;align-self:flex-start}
-.tilt b{display:inline;font:500 18px/1.2 "DM Mono",monospace;margin-right:6px}
-.tilt span{font-size:13px}
-.tilt.lv b{color:#7DE3A6}
-.meta{text-align:right;font:500 12px/1.5 "DM Mono",monospace;white-space:nowrap;background:rgba(0,0,0,.35);border-radius:10px;padding:5px 9px;align-self:flex-start}
+.tilt{background:rgba(0,0,0,var(--hud-bg,.35));border-radius:8px;padding:4px 8px;align-self:flex-start}
+.tilt b{display:inline;font:500 var(--hud-readout-size,14px)/1.2 "DM Mono",monospace;margin-right:6px}
+.tilt span{font-size:var(--hud-label-size,11px)}
+.tilt.lv b{color:var(--lean-level-colour,#7DE3A6)}
+.meta{text-align:right;font:500 var(--hud-meta-size,10px)/1.5 "DM Mono",monospace;white-space:nowrap;background:rgba(0,0,0,var(--hud-bg,.35));border-radius:8px;padding:4px 8px;align-self:flex-start}
 .camctl{position:absolute;left:0;right:0;bottom:0;padding:24px 16px calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.65));display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
 .camctl .r{display:flex;gap:8px;justify-content:flex-end}
 .cbtn{white-space:nowrap;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;border-radius:999px;padding:10px 14px;font-size:15px;min-height:46px;justify-self:start}
@@ -128,6 +128,10 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 "DM Sans",s
 .shutter{width:80px;height:80px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.2);transition:background .15s,box-shadow .15s}
 .shutter.ready{background:var(--cherry);box-shadow:0 0 0 5px #7DE3A6}
 .camcount{position:absolute;left:16px;bottom:calc(124px + env(safe-area-inset-bottom,0px));font:500 14px "DM Mono",monospace;background:rgba(0,0,0,.5);padding:5px 11px;border-radius:999px}
+.leanstep{position:absolute;right:16px;bottom:calc(116px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:4px;background:rgba(30,42,59,.75);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px}
+.leanstep button{width:40px;height:40px;border-radius:50%;border:0;background:var(--cherry);color:#fff;font:500 22px/1 "DM Sans",sans-serif;display:grid;place-items:center}
+.leanstep button:active{background:var(--cherry2)}
+.leanstep b{min-width:46px;text-align:center;font:500 15px "DM Mono",monospace;color:#fff}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .cammsg{position:absolute;left:24px;right:24px;top:42%;text-align:center;font-size:16px;background:rgba(0,0,0,.6);padding:14px;border-radius:12px}
 .viewer{position:fixed;inset:0;z-index:50;background:rgba(10,14,20,.97);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
@@ -135,6 +139,7 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 "DM Sans",s
 .viewer .row{padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));justify-content:space-between}
 @media(min-width:640px){.grid2.w{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style>
+<link rel="stylesheet" href="theme.css">
 </head>
 <body>
 <div class="top"><div><h1>ArborField Quote</h1><div class="base" id="base"></div></div><div class="tot"><b id="totTop">—</b><span id="totSub"></span></div></div>
@@ -147,6 +152,7 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 "DM Sans",s
 <div class="hud"><div class="tilt" id="tilt"><b>—</b><span>Starting sensors…</span></div><div class="meta" id="cmeta"></div></div>
 <div class="cammsg" id="cammsg" hidden></div>
 <div class="camcount" id="camcount"></div>
+<div class="leanstep" id="leanstep" hidden><button data-a="lstep" data-v="-1" aria-label="Smaller step">−</button><b id="lsv">5°</b><button data-a="lstep" data-v="1" aria-label="Bigger step">+</button></div>
 <div class="camctl"><button class="cbtn" data-a="camClose">Done</button><button class="shutter" id="shutter" data-a="snap" aria-label="Take photo"></button><div class="r"><button class="cbtn" id="bLines" data-a="camLines">Lean</button><button class="cbtn" id="bAuto" data-a="camAuto">Auto</button></div></div>
 <div class="flash" id="flash"></div>
 </div>
@@ -312,6 +318,9 @@ ${J.trees.map(treeCard).join('')||'<p class="muted">No trees yet.</p>'}`}
 function vSet(){return `<h2>Settings</h2><p class="muted">Saved on this phone. Lists are examples: swap in your own.</p>
 <div class="card"><div class="grid2"><label class="field"><span>Hours in a day</span><input id="s-day" type="number" inputmode="decimal" step="0.5" data-b="s.dayLen" value="${esc(S.dayLen)}"></label><label class="field"><span>Minimum charge (hrs)</span><input id="s-min" type="number" inputmode="numeric" data-b="s.minHrs" value="${esc(S.minHrs)}"></label><label class="field"><span>Default crew</span><input id="s-crew" type="number" inputmode="numeric" data-b="s.crew" value="${esc(S.crew)}"></label></div></div>
 <h3>Risk loading matrix (%)</h3><div class="card"><div class="mx">${mxHead()}${LIK.map((l,i)=>`<span class="rl">${l}</span>`+CON.map((c,k)=>`<input id="m-${i}-${k}" class="cell" style="${cellBg(S.matrix[i][k])}" type="number" inputmode="numeric" data-b="m.${i}.${k}" value="${esc(S.matrix[i][k])}" aria-label="${l} × ${CON[k]}">`).join('')).join('')}</div><p class="muted" style="margin:8px 0 0">Likelihood down, consequence across. Applied to each tree's labour only.</p></div>
+<h3>Camera lean lines</h3><div class="card"><div class="kv"><span>Step on this phone</span><span class="v">${leanStep()}°</span><span class="muted">Step in theme.css</span><span class="v muted">${STY.step}°</span></div>
+<p class="muted" style="margin:8px 0 10px">Change it with − + in the camera when Lean is on. When you're happy, copy the line into theme.css on GitHub.</p>
+<div class="grid2"><button class="btn alt" data-a="lstepCopy">Copy for theme.css</button><button class="btn alt" data-a="lstepReset">Use theme.css value</button></div></div>
 <h3>Standard works</h3><p class="muted" style="margin-top:0">One per line: <b>Name | scope wording</b></p><textarea id="s-works" data-b="s.works" rows="10">${esc(S.works.map(w=>w.name+' | '+w.scope).join('\n'))}</textarea>
 <h3>Extras</h3><p class="muted" style="margin-top:0">One per line: <b>Name | unit</b> (use your Xero item names or codes)</p><textarea id="s-extras" data-b="s.extras" rows="6">${esc(S.extras.map(e=>e.unit?e.name+' | '+e.unit:e.name).join('\n'))}</textarea>
 <h3>Species list</h3><p class="muted" style="margin-top:0">One per line</p><textarea id="s-species" data-b="s.species" rows="8">${esc(S.species.join('\n'))}</textarea>
@@ -448,7 +457,10 @@ newJob:(v,b)=>arm(b,async()=>{try{await idb.clear()}catch(e){}urls.forEach(u=>UR
 resetSet:(v,b)=>arm(b,()=>{S=clone(DEF);store('afq-settings',S);render();toast('Settings reset')}),
 camClose:()=>closeCam(),
 snap:()=>snap(),
-camLines:()=>{Cam.lines=!Cam.lines;$('#bLines').classList.toggle('on',Cam.lines);toast(Cam.lines?'Lean lines on: they appear in the photo':'Lean lines off')},
+lstep:v=>{const n=Math.min(15,Math.max(1,leanStep()+(+v)));store('afq-leanstep',n);$('#lsv').textContent=n+'°'},
+lstepCopy:()=>copy(`--lean-step: ${leanStep()};`),
+lstepReset:()=>{try{localStorage.removeItem('afq-leanstep')}catch(e){}render();toast('Using theme.css value')},
+camLines:()=>{Cam.lines=!Cam.lines;$('#bLines').classList.toggle('on',Cam.lines);$('#leanstep').hidden=!Cam.lines;$('#lsv').textContent=leanStep()+'°';toast(Cam.lines?'Lean lines on: they appear in the photo':'Lean lines off')},
 camAuto:()=>{Cam.auto=!Cam.auto;$('#bAuto').classList.toggle('on',Cam.auto);toast(Cam.auto?'Auto: fires when level and steady':'Auto off')}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=ACT[b.dataset.a];if(f)f(b.dataset.v,b,e)});
 document.addEventListener('input',e=>{const el=e.target,k=el.dataset&&el.dataset.b;if(!k)return;const v=el.value,[ns,a,b]=k.split('.');
@@ -479,10 +491,19 @@ function onRel(e){if(e.webkitCompassHeading!=null&&e.webkitCompassHeading>=0)Cam
 function steady(){const h=Cam.hist;if(h.length<5)return false;let lo=1e9,hi=-1e9;h.forEach(p=>{lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])});return hi-lo<0.5}
 function camMsg(s){const m=$('#cammsg');m.textContent=s;m.hidden=false}
 function camCount(){const n=T().photos.length;$('#camcount').textContent=`T${open+1} · ${n} photo${n===1?'':'s'}`}
-async function openCam(){$('#cam').hidden=false;$('#cammsg').hidden=true;Object.assign(Cam,{got:false,hist:[],head:null,absSeen:false,readySince:0,opened:performance.now()});
+/* GPS: watch with high accuracy; if that times out or fails, also try a quick network fix. Errors are shown in the camera. */
+function startGeo(){Cam.gerr=null;if(!('geolocation' in navigator)){Cam.gerr='none';return}
+const ok=p=>{Cam.pos=p.coords;Cam.gerr=null},bad=e=>{if(!Cam.pos)Cam.gerr=e.code;if(e.code!==1&&!Cam.pos)navigator.geolocation.getCurrentPosition(ok,()=>{},{enableHighAccuracy:false,timeout:20000,maximumAge:120000})};
+try{if(navigator.permissions)navigator.permissions.query({name:'geolocation'}).then(s=>{if(s.state==='denied')Cam.gerr=1;s.onchange=()=>{if(s.state==='granted'&&!$('#cam').hidden){Cam.gerr=null;restartGeo()}}}).catch(()=>{})}catch(e){}
+Cam.geo=navigator.geolocation.watchPosition(ok,bad,{enableHighAccuracy:true,maximumAge:10000,timeout:25000})}
+function restartGeo(){if(Cam.geo!=null)navigator.geolocation.clearWatch(Cam.geo);startGeo()}
+function gpsText(){const p=Cam.pos;if(p)return `${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}<br>±${Math.round(p.accuracy)} m`;
+if(Cam.gerr===1)return 'GPS blocked:<br>allow location for this site';if(Cam.gerr==='none')return 'No GPS on this device';if(Cam.gerr===2)return 'GPS unavailable:<br>is Location on?';
+return 'GPS searching…'+(Cam.gerr===3?'<br>try moving outside':'')}
+async function openCam(){STY=readStyle();$('#cam').hidden=false;$('#leanstep').hidden=!Cam.lines;$('#lsv').textContent=leanStep()+'°';$('#cammsg').hidden=true;Object.assign(Cam,{got:false,hist:[],head:null,absSeen:false,readySince:0,opened:performance.now()});
 try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function')await DeviceMotionEvent.requestPermission();if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')await DeviceOrientationEvent.requestPermission()}catch(e){}
 addEventListener('devicemotion',onMotion);addEventListener('deviceorientationabsolute',onAbs);addEventListener('deviceorientation',onRel);
-if('geolocation' in navigator)Cam.geo=navigator.geolocation.watchPosition(p=>{Cam.pos=p.coords},()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+startGeo();
 if('wakeLock' in navigator)navigator.wakeLock.request('screen').then(l=>{Cam.lock=l}).catch(()=>{});
 camCount();cancelAnimationFrame(Cam.raf);Cam.raf=requestAnimationFrame(loop);
 try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('insecure');
@@ -495,22 +516,29 @@ if(Cam.lock){Cam.lock.release().catch(()=>{});Cam.lock=null}
 cancelAnimationFrame(Cam.raf);$('#cam').hidden=true;renderSheet()}
 function seg(x,x1,y1,x2,y2,c,w,d){x.beginPath();x.setLineDash(d);x.strokeStyle=c;x.lineWidth=w;x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();x.setLineDash([])}
 function label(x,s,px,py,fs){x.lineWidth=fs*.3;x.strokeStyle='rgba(0,0,0,.65)';x.strokeText(s,px,py);x.fillStyle='#fff';x.fillText(s,px,py)}
-function drawLines(x,W,H,roll,lw,lv,oyF){const cx=W/2,oy=H*oyF,R=Math.hypot(W,H)*1.2;x.save();x.lineCap='round';
-const fs=Math.max(12,Math.round(Math.min(W,H)/40));x.font=`500 ${fs}px "DM Mono",monospace`;x.textAlign='center';x.textBaseline='middle';
-[-15,-10,-5,5,10,15].forEach(a=>{const t=(a-roll)*rad;seg(x,cx,oy,cx+Math.sin(t)*R,oy-Math.cos(t)*R,'rgba(0,0,0,.35)',lw*2.2,[lw*5,lw*4]);seg(x,cx,oy,cx+Math.sin(t)*R,oy-Math.cos(t)*R,'rgba(232,115,106,.95)',lw*(a%10===0?1.3:.9),[lw*5,lw*4]);const d=oy*(.42+Math.abs(a)/5*.15);label(x,Math.abs(a)+'°',cx+Math.sin(t)*d,oy-Math.cos(t)*d,fs)});
-const t=-roll*rad,ux=Math.sin(t),uy=-Math.cos(t),px=Math.cos(t),py=Math.sin(t),col=lv?'#7DE3A6':'#fff';
-seg(x,cx-ux*H*.15,oy-uy*H*.15,cx+ux*R,oy+uy*R,'rgba(0,0,0,.55)',lw*3.4,[]);seg(x,cx-ux*H*.15,oy-uy*H*.15,cx+ux*R,oy+uy*R,col,lw*1.7,[]);
-const hw=Math.min(W,H)*.16;seg(x,cx-px*hw,oy-py*hw,cx+px*hw,oy+py*hw,'rgba(0,0,0,.55)',lw*3.4,[]);seg(x,cx-px*hw,oy-py*hw,cx+px*hw,oy+py*hw,col,lw*1.7,[]);
+/* Lean line look comes from theme.css (read each time the camera opens) */
+function readStyle(){const cs=getComputedStyle(document.documentElement),g=(n,d)=>{const v=cs.getPropertyValue(n).trim();return v||d},num=(n,d)=>{const v=parseFloat(g(n,''));return isFinite(v)?v:d};
+return{lw:num('--lean-line-width',1),fs:num('--lean-label-size',10),step:Math.min(15,Math.max(1,Math.round(num('--lean-step',5)))),count:Math.min(6,Math.max(1,Math.round(num('--lean-count',3)))),origin:Math.min(.98,Math.max(.1,num('--lean-origin',.8))),bar:Math.max(0,num('--lean-crossbar',.08)),
+guide:g('--lean-guide-colour','#E8736A'),truth:g('--lean-true-colour','#FFFFFF'),level:g('--lean-level-colour','#7DE3A6')}}
+let STY=readStyle();
+/* Lean step: the phone's own choice (camera − +) wins over theme.css */
+const leanStep=()=>{const v=+load('afq-leanstep',0);return v>=1&&v<=15?v:STY.step};
+function drawLines(x,W,H,roll,k,lv){const s=STY,lw=s.lw*k,cx=W/2,oy=H*s.origin,R=Math.hypot(W,H)*1.2;x.save();x.lineCap='round';
+const fs=Math.max(8,s.fs*k);x.font=`500 ${fs}px "DM Mono",monospace`;x.textAlign='center';x.textBaseline='middle';
+const st=leanStep(),angles=Array.from({length:s.count},(_,i)=>(i+1)*st).filter(a=>a<80),mx=Math.max(...angles);angles.forEach(a0=>[-a0,a0].forEach(a=>{const t=(a-roll)*rad,ex=cx+Math.sin(t)*R,ey=oy-Math.cos(t)*R;seg(x,cx,oy,ex,ey,'rgba(0,0,0,.3)',lw*2,[lw*5,lw*4]);seg(x,cx,oy,ex,ey,s.guide,lw,[lw*5,lw*4]);const d=oy*(.4+a0/mx*.25);label(x,a0+'°',cx+Math.sin(t)*d,oy-Math.cos(t)*d,fs)}));
+const t=-roll*rad,ux=Math.sin(t),uy=-Math.cos(t),px=Math.cos(t),py=Math.sin(t),col=lv?s.level:s.truth,below=Math.min(H*.12,(H-oy)*.9);
+seg(x,cx-ux*below,oy-uy*below,cx+ux*R,oy+uy*R,'rgba(0,0,0,.45)',lw*2.6,[]);seg(x,cx-ux*below,oy-uy*below,cx+ux*R,oy+uy*R,col,lw*1.4,[]);
+const hw=Math.min(W,H)*s.bar;if(hw>0){seg(x,cx-px*hw,oy-py*hw,cx+px*hw,oy+py*hw,'rgba(0,0,0,.45)',lw*2.6,[]);seg(x,cx-px*hw,oy-py*hw,cx+px*hw,oy+py*hw,col,lw*1.4,[])}
 x.restore()}
 function hud(lv,st){const t=$('#tilt');let big,small;
-if(!Cam.got){big='—';small=performance.now()-Cam.opened>2500?'No tilt sensor: lines follow the screen':'Starting sensors…'}
+if(!Cam.got){big='—';small=performance.now()-Cam.opened>2500?'No tilt sensor':'Starting sensors…'}
 else{big=Math.abs(Cam.roll).toFixed(1)+'°';small=lv?(st?'Level · steady':'Level · hold steady'):(Cam.roll>0?'Rotate left':'Rotate right');if(Math.abs(Cam.pitch)>8)small+=` · pointing ${Cam.pitch>0?'up':'down'} ${Math.round(Math.abs(Cam.pitch))}°`}
 const h=`<b>${big}</b><span>${small}</span>`;if(t._h!==h){t.innerHTML=h;t._h=h}t.classList.toggle('lv',lv&&Cam.got);
-const m=$('#cmeta'),g=Cam.pos?`GPS ±${Math.round(Cam.pos.accuracy)} m`:'GPS …',hd=Cam.head!=null?`${Math.round(Cam.head)}°M ${card(Cam.head)}`:'Hdg —',mh=`${g}<br>${hd}`;if(m._h!==mh){m.innerHTML=mh;m._h=mh}}
+const m=$('#cmeta'),hd=Cam.head!=null?`${Math.round(Cam.head)}°M ${card(Cam.head)}`:'Hdg —',mh=`${gpsText()} · ${hd}`;if(m._h!==mh){m.innerHTML=mh;m._h=mh}}
 function loop(){Cam.raf=requestAnimationFrame(loop);const w=ov.clientWidth,h=ov.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
 if(ov.width!==Math.round(w*dpr)||ov.height!==Math.round(h*dpr)){ov.width=Math.round(w*dpr);ov.height=Math.round(h*dpr)}
 const x=ov.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
-const lv=Cam.got&&Math.abs(Cam.roll)<1,st=steady();if(Cam.lines)drawLines(x,w,h,Cam.got?Cam.roll:0,1.4,lv,.74);hud(lv,st);
+const lv=Cam.got&&Math.abs(Cam.roll)<1,st=steady();if(Cam.lines)drawLines(x,w,h,Cam.got?Cam.roll:0,1,lv);hud(lv,st);
 const ready=lv&&st;$('#shutter').classList.toggle('ready',ready);
 if(Cam.auto&&ready){const n=performance.now();if(!Cam.readySince)Cam.readySince=n;if(n-Cam.readySince>700&&n-Cam.lastSnap>2500)snap()}else Cam.readySince=0}
 /* Photo time is always eastern Australian time (Australia/Sydney: AEST, or AEDT in daylight saving) */
@@ -522,7 +550,7 @@ x.font=`500 ${fs}px "DM Mono",monospace`;x.fillStyle='#fff';x.textBaseline='midd
 x.textAlign='left';x.fillText(L[0],fs,y1);x.fillText(L[1],fs,y2);x.textAlign='right';x.fillText(R[0],W-fs,y1);x.fillText(R[1],W-fs,y2)}
 async function snap(){if(Cam.busy||open==null)return;if(!vid.videoWidth){toast('Camera not ready');return}Cam.busy=true;Cam.lastSnap=performance.now();
 try{const MAXPX=1600,sc=Math.min(1,MAXPX/Math.max(vid.videoWidth,vid.videoHeight)),W=Math.round(vid.videoWidth*sc),H=Math.round(vid.videoHeight*sc),fs=Math.max(16,Math.round(W/46)),fh=Math.round(fs*3.4);const c=document.createElement('canvas');c.width=W;c.height=H+fh;const x=c.getContext('2d');
-x.imageSmoothingQuality='high';x.drawImage(vid,0,0,W,H);const roll=Cam.got?Cam.roll:0;if(Cam.lines)drawLines(x,W,H,roll,Math.max(2,W/360),Cam.got&&Math.abs(roll)<1,.9);
+x.imageSmoothingQuality='high';x.drawImage(vid,0,0,W,H);const roll=Cam.got?Cam.roll:0;if(Cam.lines)drawLines(x,W,H,roll,W/Math.max(320,ov.clientWidth||390),Cam.got&&Math.abs(roll)<1);
 const now=new Date(),t=T(),p=Cam.pos;let b0=`T${open+1} · ${base()}`;if(b0.length>34)b0=b0.slice(0,33)+'…';
 footer(x,W,H,fs,fh,[b0,stamp(now)],[p?`${p.latitude.toFixed(6)}, ${p.longitude.toFixed(6)} ±${Math.round(p.accuracy)} m`:'GPS: no fix',`${Cam.head!=null?'Hdg '+Math.round(Cam.head)+'°M '+card(Cam.head):'Hdg n/a'} · Cam tilt ${Cam.got?roll.toFixed(1)+'°':'n/a'}`]);
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));if(!blob)throw new Error('encode');
