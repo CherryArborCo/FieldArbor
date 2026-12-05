@@ -110,6 +110,15 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 "DM Sans",s
 .rcard .wk2{display:block;font-size:15px;margin-top:2px}
 .rcard .facts{display:block;font-size:14px;color:var(--muted);margin-top:3px}
 .rcard .nt{display:block;font-size:14px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.flabel{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.findrow{display:grid;grid-template-columns:minmax(0,1fr) 48px;gap:8px}
+.findrow .btn{padding:0;display:grid;place-items:center}
+.addrres:empty{display:none}
+.addrres{margin:6px 0;border:1px solid var(--edge);border-radius:10px;background:#fff;overflow:hidden}
+.addrres button{display:block;width:100%;text-align:left;border:0;background:none;padding:11px 12px;min-height:46px;font-size:15px}
+.addrres button+button{border-top:1px solid var(--line)}
+.addrres button small{display:block;color:var(--muted);font-size:13px}
+.addrres .msg{padding:11px 12px;color:var(--muted);font-size:14px}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy2);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
 .cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff;overflow:hidden}
@@ -201,8 +210,8 @@ return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)
 
 const pad=n=>String(n).padStart(2,'0');
 function today(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
-function blankJob(){return{sample:false,client:'',street:'',suburb:'',contact:'',crew:S.crew,difficulty:'',dchips:[],dnote:'',trees:[],extras:{},date:today()}}
-function sampleJob(){const j=blankJob();return Object.assign(j,{sample:true,client:'Jo Example',street:'14 Oak St',suburb:'Merewether',contact:'0400 000 000',difficulty:'Moderate',dchips:['Tight access'],dnote:'Side gate 1.1 m wide. Park on street.',
+function blankJob(){return{sample:false,client:'',street:'',suburb:'',statePc:'',contact:'',email:'',crew:S.crew,difficulty:'',dchips:[],dnote:'',trees:[],extras:{},date:today()}}
+function sampleJob(){const j=blankJob();return Object.assign(j,{sample:true,client:'Jo Example',street:'14 Oak St',suburb:'Merewether',statePc:'NSW 2291',contact:'0400 000 000',email:'jo@example.com',difficulty:'Moderate',dchips:['Tight access'],dnote:'Side gate 1.1 m wide. Park on street.',
 trees:[{species:'Eucalyptus globulus (Blue Gum)',works:['Deadwood','Crown lift'],hours:3,haz:['Over structure'],L:2,C:3,notes:'Large limb over carport.',photos:[]},
 {species:'Pinus radiata (Radiata Pine)',works:['Remove to ground','Stump grind'],hours:5,haz:['Needs rigging','Near power'],L:3,C:3,notes:'Dismantle and rig over fence. Service line to house on north side.',photos:[]}],
 extras:{'Green waste':2,'Truck':1,'Chipper':1}})}
@@ -237,7 +246,7 @@ function xero(q){const L=[];if(q.hrs>0)L.push(['Labour',`${lab(q)} × ${q.crew} 
 if(q.hrs>0)L.push(['Risk loading',q.risk+'% of labour',q.risk?`average of ${q.n} tree${q.n===1?'':'s'}`:'no loading']);
 q.ex.forEach(e=>{const u=e.qty===1?e.unit.replace(/s$/,''):e.unit;L.push([e.name,`× ${e.qty}${u?' '+u:''}`,''])});return L}
 function xeroText(){const q=calc();return 'For Xero\n'+xero(q).map(l=>`${l[0]}: ${l[1]}${l[2]?' ('+l[2]+')':''}`).join('\n')}
-function scope(){const o=[];const addr=[J.street,J.suburb].filter(Boolean).join(', ');
+function scope(){const o=[];const addr=[J.street,[J.suburb,J.statePc].filter(Boolean).join(' ')].filter(Boolean).join(', ');
 o.push(`Scope of works${J.client?' — '+J.client:''}${addr?', '+addr:''}`);
 if(J.difficulty||J.dchips.length)o.push('Site: '+[J.difficulty,J.dchips.join(', ').toLowerCase()].filter(Boolean).join(' — '));
 if(J.dnote)o.push('Site note: '+J.dnote);
@@ -268,9 +277,13 @@ function render(){renderTabs();const m=$('#main');m.innerHTML=tab==='job'?vJob()
 function vJob(){return `${sampleNote()}<h2>Job</h2>
 <div class="card">
 <label class="field"><span>Client name</span><input id="f-client" data-b="j.client" value="${esc(J.client)}" autocomplete="off" autocapitalize="words"></label>
-<div class="grid2"><label class="field"><span>Street address</span><input id="f-street" data-b="j.street" value="${esc(J.street)}" placeholder="14 Oak St" autocapitalize="words"></label>
-<label class="field"><span>Suburb</span><input id="f-suburb" data-b="j.suburb" value="${esc(J.suburb)}" autocapitalize="words"></label></div>
-<label class="field"><span>Phone or email</span><input id="f-contact" data-b="j.contact" value="${esc(J.contact)}" autocomplete="off"></label>
+<div class="field"><span class="flabel">Find address</span><div class="findrow"><input id="f-find" type="search" placeholder="Start typing an address" autocomplete="off" enterkeyhint="search"><button class="btn alt" data-a="hereAddr" aria-label="Use my location"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+<div id="addrRes" class="addrres" role="listbox"></div><span class="muted" style="font-size:13px">Not listed? Type it in below.</span></div>
+<label class="field"><span>Street address</span><input id="f-street" data-b="j.street" value="${esc(J.street)}" placeholder="14 Oak St" autocapitalize="words"></label>
+<div class="grid2"><label class="field"><span>Suburb</span><input id="f-suburb" data-b="j.suburb" value="${esc(J.suburb)}" autocapitalize="words"></label>
+<label class="field"><span>State and postcode</span><input id="f-statepc" data-b="j.statePc" value="${esc(J.statePc||'')}" placeholder="NSW 2291" autocapitalize="characters"></label></div>
+<label class="field"><span>Mobile / phone</span><input id="f-contact" data-b="j.contact" type="tel" inputmode="tel" value="${esc(fmtPhone(J.contact))}" placeholder="0400 000 000" autocomplete="off"></label>
+<label class="field"><span>Email</span><input id="f-email" data-b="j.email" type="email" inputmode="email" value="${esc(J.email||'')}" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
 <div class="row" style="justify-content:space-between"><span>Crew size</span>${stepper('crew',J.crew,'')}</div>
 </div>
 <h3>Site difficulty</h3>
@@ -365,7 +378,7 @@ async function shrink(blob,maxW){const im=await createImageBitmap(blob);const s=
 const pdfTxt=s=>String(s??'').replace(/→/g,'->').replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
 async function exportPdf(){if(!window.jspdf)throw new Error('nolib');const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
 const PW=210,PH=297,M=16,CW=PW-2*M,NAVY=[44,62,90],CH=[232,115,106],INK=[30,42,59],MUT=[98,107,124],LINE=[224,216,202];let y=0;
-const q=calc(),addr=[J.street,J.suburb].filter(Boolean).join(', '),site=[J.difficulty,J.dchips.join(', ').toLowerCase()].filter(Boolean).join(' — ');
+const q=calc(),addr=[J.street,[J.suburb,J.statePc].filter(Boolean).join(' ')].filter(Boolean).join(', '),site=[J.difficulty,J.dchips.join(', ').toLowerCase()].filter(Boolean).join(' — ');
 const need=h=>{if(y+h>PH-18){doc.addPage();y=M}};
 const text=(s,x,opt={})=>{doc.setFont('helvetica',opt.b?'bold':'normal');doc.setFontSize(opt.fs||10);doc.setTextColor(...(opt.c||INK));const L=doc.splitTextToSize(pdfTxt(s),opt.w||CW);const lh=(opt.fs||10)*0.42;L.forEach(l=>{need(lh);doc.text(l,x,y+lh*.8);y+=lh});return L.length};
 const rule=()=>{need(4);doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.line(M,y+1.5,PW-M,y+1.5);y+=4};
@@ -377,7 +390,7 @@ doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(pdfTxt(`${base()}
 const d=new Date(J.date||today());doc.text(`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`,PW-M,14,{align:'right'});
 doc.text('Cherry Arbor Co.',PW-M,22,{align:'right'});y=38;
 /* client */
-text(J.client||'Client not set',M,{b:true,fs:12});if(addr)text(addr,M);if(J.contact)text(J.contact,M,{c:MUT});
+text(J.client||'Client not set',M,{b:true,fs:12});if(addr)text(addr,M);const ct=[fmtPhone(J.contact),J.email].filter(Boolean).join('  ·  ');if(ct)text(ct,M,{c:MUT});
 if(site){y+=1;text('Site: '+site,M)}if(J.dnote)text('Site note: '+J.dnote,M,{c:MUT});
 /* summary */
 head('Summary');const rows=xero(q);if(!rows.length)text('No trees or hours yet.',M,{c:MUT});
@@ -407,6 +420,38 @@ let n=0;for(const [id,d] of Object.entries(data.photos||{})){try{const b=await (
 J=Object.assign(blankJob(),data.job,{sample:false});J.trees.forEach(t=>{t.photos=(t.photos||[]).filter(p=>data.photos&&data.photos[p.id]);t.works=t.works||[];t.haz=t.haz||[]});
 save();tab='trees';store('afq-tab',tab);render();toast(`Opened ${J.trees.length} trees, ${n} photos`)}
 document.addEventListener('change',e=>{if(e.target.id==='f-import'&&e.target.files[0]){importJob(e.target.files[0]);e.target.value=''}});
+
+/* ---------- phone numbers: 0400 000 000 · 02 4900 0000 · 1300 000 000 ---------- */
+function fmtPhone(v){v=String(v||'');let d=v.replace(/\D/g,'');if(!d)return v;if(/^61/.test(d)&&d.length>=10)d='0'+d.slice(2);
+const g=(a)=>{let i=0;return a.map(n=>d.slice(i,i+=n)).filter(Boolean).join(' ')};
+if(/^0[45]/.test(d)){d=d.slice(0,10);return g([4,3,3])}
+if(/^1[38]00/.test(d)){d=d.slice(0,10);return g([4,3,3])}
+if(/^13/.test(d)){d=d.slice(0,6);return g([2,2,2])}
+if(/^0[2378]/.test(d)){d=d.slice(0,10);return g([2,4,4])}
+return v}
+
+/* ---------- address lookup (OpenStreetMap via Photon; typing it in always works) ---------- */
+const STATES={'New South Wales':'NSW','Victoria':'VIC','Queensland':'QLD','Tasmania':'TAS','South Australia':'SA','Western Australia':'WA','Northern Territory':'NT','Australian Capital Territory':'ACT'};
+const TYPES={Street:'St',Road:'Rd',Avenue:'Ave',Drive:'Dr',Court:'Ct',Place:'Pl',Crescent:'Cres',Parade:'Pde',Lane:'Ln',Highway:'Hwy',Close:'Cl',Terrace:'Tce',Boulevard:'Blvd',Circuit:'Cct',Grove:'Gr',Square:'Sq',Esplanade:'Esp'};
+const abbr=s=>String(s||'').replace(/\b(Street|Road|Avenue|Drive|Court|Place|Crescent|Parade|Lane|Highway|Close|Terrace|Boulevard|Circuit|Grove|Square|Esplanade)\b(?=\s*$|\s+(North|South|East|West)$)/,m=>TYPES[m]);
+function fromPhoton(f){const p=f.properties||{};if(p.countrycode&&p.countrycode!=='AU')return null;
+const road=p.street||((p.osm_key==='highway')?p.name:'');const street=[p.housenumber,abbr(road)].filter(Boolean).join(' ');
+const suburb=p.locality||p.district||p.city||p.county||'';const st=STATES[p.state]||p.state||'';const statePc=[st,p.postcode].filter(Boolean).join(' ');
+if(!street&&!suburb)return null;return{street,suburb,statePc,label:street||p.name||suburb,sub:[suburb,statePc].filter(Boolean).join(' ')}}
+let ADDR=[],addrT=0,addrQ='';
+function showAddr(html){const r=$('#addrRes');if(r)r.innerHTML=html}
+async function findAddr(q){addrQ=q;if(q.length<4){showAddr('');return}showAddr('<div class="msg">Searching…</div>');
+const bias=Cam.pos?`&lat=${Cam.pos.latitude}&lon=${Cam.pos.longitude}`:'';
+try{const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=6&lang=en&bbox=112,-44.5,154,-9.5${bias}`);if(q!==addrQ)return;
+const d=await r.json();const seen=new Set();ADDR=(d.features||[]).map(fromPhoton).filter(a=>a&&!seen.has(a.label+a.sub)&&seen.add(a.label+a.sub));
+showAddr(ADDR.length?ADDR.map((a,i)=>`<button data-a="pickAddr" data-v="${i}">${esc(a.label)}<small>${esc(a.sub)}</small></button>`).join(''):'<div class="msg">No match. Type the address in below.</div>')}
+catch(e){if(q===addrQ)showAddr('<div class="msg">No signal for lookup. Type the address in below.</div>')}}
+function fillAddr(a){J.street=a.street||J.street;J.suburb=a.suburb||J.suburb;J.statePc=a.statePc||J.statePc;save();render();toast('Address filled. Check the street number')}
+function hereAddr(){if(!('geolocation' in navigator)){toast('No GPS on this device');return}toast('Finding your location…');
+navigator.geolocation.getCurrentPosition(async p=>{Cam.pos=p.coords;try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${p.coords.latitude}&lon=${p.coords.longitude}&lang=en&limit=1`);const d=await r.json();const a=(d.features||[]).map(fromPhoton).find(Boolean);
+if(a)fillAddr(a);else toast('No address found here. Type it in')}catch(e){toast('No signal for lookup. Type it in')}},
+e=>toast(e.code===1?'Location blocked: allow it for this site':'Could not get a location'),{enableHighAccuracy:true,timeout:20000,maximumAge:30000})}
+document.addEventListener('input',e=>{if(e.target.id==='f-find'){clearTimeout(addrT);const q=e.target.value.trim();addrT=setTimeout(()=>findAddr(q),450)}});
 
 /* ---------- misc ---------- */
 let tt=0;function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)}
@@ -449,6 +494,8 @@ copyS:()=>copy(scope()),
 share:()=>shareText(),
 photos:()=>savePhotos(),
 exportJob:()=>exportJob().catch(()=>toast('Save failed')),
+pickAddr:v=>{const a=ADDR[+v];if(a)fillAddr(a)},
+hereAddr:()=>hereAddr(),
 exportAll:()=>exportAll().catch(()=>toast('Export failed')),
 exportPdf:(v,b)=>{if(b.disabled)return;b.disabled=true;const o=b.textContent;b.textContent='Making PDF…';exportPdf().catch(e=>toast(e&&e.message==='nolib'?'PDF needs signal the first time':'PDF failed')).finally(()=>{b.disabled=false;b.textContent=o})},
 goField:v=>{tab='job';store('afq-tab',tab);render();const el=document.getElementById(v);if(el){el.scrollIntoView({block:'center'});if(v!=='f-dnote')el.focus({preventScroll:true})}},
@@ -464,7 +511,7 @@ camLines:()=>{Cam.lines=!Cam.lines;$('#bLines').classList.toggle('on',Cam.lines)
 camAuto:()=>{Cam.auto=!Cam.auto;$('#bAuto').classList.toggle('on',Cam.auto);toast(Cam.auto?'Auto: fires when level and steady':'Auto off')}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=ACT[b.dataset.a];if(f)f(b.dataset.v,b,e)});
 document.addEventListener('input',e=>{const el=e.target,k=el.dataset&&el.dataset.b;if(!k)return;const v=el.value,[ns,a,b]=k.split('.');
-if(ns==='j'){J[a]=v;save();const bp=$('#basePrev');if(bp)bp.textContent=base()+'-'+yymmdd()}
+if(ns==='j'){if(a==='contact'&&String(e.inputType||'').startsWith('insert')){const f=fmtPhone(v);if(f!==v){el.value=f}J[a]=f}else J[a]=v;save();const bp=$('#basePrev');if(bp)bp.textContent=base()+'-'+yymmdd()}
 else if(ns==='t'){T()[a]=v;save()}
 else if(ns==='s'){if(a==='dayLen')S.dayLen=Math.max(1,+v||8.5);else if(a==='minHrs')S.minHrs=Math.max(0,+v||0);else if(a==='crew')S.crew=Math.max(1,Math.round(+v)||1);
 else if(a==='works')S.works=parseLines(v).map(([n,s])=>({name:n,scope:s||''}));
