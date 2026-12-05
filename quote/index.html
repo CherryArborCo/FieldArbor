@@ -1,0 +1,494 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2C3E5A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ArborField Quote</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Cherry Arbor Design System v2: Playfair Display, DM Mono, navy, warm cream, cherry accent */
+:root{--navy:#2C3E5A;--navy2:#1E2A3B;--cherry:#E8736A;--cherry2:#B9483F;--cream:#FAF6EF;--line:#E6DFD2;--edge:#D3C9B8;--ink:#1E2A3B;--muted:#626B7C;--tint:#F3EDE3;--gut:max(16px,env(safe-area-inset-left,0px));color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--cream);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) var(--gut) 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+.top h1{font:700 22px/1.1 "Playfair Display",Georgia,serif;margin:0}
+.top .base{font:500 13px "DM Mono",monospace;opacity:.8;margin-top:4px;overflow-wrap:anywhere}
+.top .tot{text-align:right;white-space:nowrap}
+.top .tot b{display:block;font:500 22px "DM Mono",monospace}
+.top .tot span{font-size:13px;opacity:.75}
+main{padding:16px var(--gut) 24px;max-width:720px;margin:0 auto}
+h2{font:600 28px/1.15 "Playfair Display",Georgia,serif;margin:6px 0 14px;color:var(--navy)}
+h3{font-size:15px;font-weight:700;margin:22px 0 8px;color:var(--navy)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input,textarea,select{width:100%;border:1px solid var(--edge);background:#fff;border-radius:10px;padding:11px 12px;font-size:16px}
+textarea{min-height:84px;resize:vertical;line-height:1.45}
+input:focus,textarea:focus{outline:2px solid var(--cherry);outline-offset:-1px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--edge);background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;min-height:42px}
+.chip.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:#fff}
+.seg button{border:0;background:none;padding:11px 4px;min-height:46px;font-weight:500}
+.seg button+button{border-left:1px solid var(--edge)}
+.seg button.on{background:var(--navy);color:#fff}
+.step{display:inline-flex;align-items:center;border:1px solid var(--edge);border-radius:12px;background:#fff;overflow:hidden}
+.step button{width:48px;height:48px;border:0;background:var(--tint);font-size:22px;line-height:1}
+.step b{min-width:76px;text-align:center;font:500 18px "DM Mono",monospace;white-space:nowrap;padding:0 6px}
+.btn{border:0;border-radius:12px;padding:12px 16px;min-height:48px;font-weight:700;background:var(--navy);color:#fff}
+.btn.alt{background:#fff;color:var(--navy);border:1px solid var(--edge)}
+.btn.cherry{background:var(--cherry);color:#fff}
+.btn.danger{background:#fff;color:var(--cherry2);border:1px solid #EBC3BE}
+.btn.block{display:block;width:100%}
+.btn:active,.chip:active,.cell:active,.tree:active{transform:scale(.98)}
+.muted{color:var(--muted);font-size:14px}
+.mono{font-family:"DM Mono",monospace}
+.note{background:#FFF4E5;border:1px solid #F0D7A8;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+.tree{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;width:100%;text-align:left}
+.thumb{width:64px;height:64px;border-radius:10px;background:var(--tint);display:grid;place-items:center;color:var(--muted);font:500 18px "DM Mono",monospace;overflow:hidden}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.tree .sp{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree .wk{display:block;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree .num{font:500 13px "DM Mono",monospace;text-align:right;white-space:nowrap;color:var(--muted)}
+.tree .num b{display:block;font-size:17px;color:var(--ink)}
+.add{border:2px dashed var(--edge);background:transparent;color:var(--navy)}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px max(8px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px))}
+nav.tabs button{border:0;background:none;padding:6px 2px;min-height:58px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav.tabs button.on{color:var(--navy);font-weight:700}
+nav.tabs svg{width:24px;height:24px}
+nav.tabs button.on svg{color:var(--cherry)}
+.sheet{position:fixed;inset:0;z-index:20;background:var(--cream);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.sheet header{position:sticky;top:0;z-index:2;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) var(--gut) 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.sheet header h2{color:#fff;margin:0;font-size:26px}
+.sheet .in{padding:12px var(--gut) calc(40px + env(safe-area-inset-bottom,0px));max-width:720px;margin:0 auto}
+.photos{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.photos .thumb{flex:0 0 88px;width:88px;height:88px;border:0;padding:0}
+.camBtn{flex:0 0 88px;height:88px;border-radius:10px;border:0;background:var(--cherry);color:#fff;font-weight:700;display:grid;place-items:center;gap:2px;font-size:14px;padding:8px}
+.camBtn svg{width:30px;height:30px}
+.mx{display:grid;grid-template-columns:78px repeat(5,minmax(0,1fr));gap:4px}
+.mx .h{font-size:13px;color:var(--muted);text-align:center;align-self:end;line-height:1.15;padding-bottom:2px}
+.mx .rl{font-size:13px;color:var(--muted);align-self:center;line-height:1.1}
+.cell{border:0;border-radius:8px;height:46px;font:500 15px "DM Mono",monospace;color:var(--ink);text-align:center;padding:0}
+.cell.sel{outline:3px solid var(--navy);outline-offset:1px;font-weight:700}
+.mxout{margin:10px 0 0;font-size:15px}
+.big{font:500 42px/1.1 "DM Mono",monospace;color:var(--navy);margin:2px 0 10px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}
+.kv .v{font-family:"DM Mono",monospace;text-align:right;white-space:nowrap}
+.scroll{overflow-x:auto}
+.lines{width:100%;border-collapse:collapse;font-size:14px;background:#fff;border-radius:12px}
+.lines td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.lines td.n{font-family:"DM Mono",monospace;text-align:right;white-space:nowrap}
+pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 "DM Sans",sans-serif;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:0}
+.exrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.exrow:last-child{border-bottom:0}
+.exrow .step button{width:44px;height:44px}
+.exrow .step b{min-width:44px}
+.miss{background:#FDEEEC;border:1px solid #F2C5C0;border-radius:14px;padding:12px 14px;margin-bottom:16px}
+.miss b{display:block;color:var(--cherry2);margin-bottom:4px}
+.miss button{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;text-align:left;padding:9px 0;min-height:44px;border-top:1px solid #F2C5C0;font-size:15px}
+.miss button span{width:8px;height:8px;border-radius:50%;background:var(--cherry);flex:none}
+.miss button::after{content:"›";margin-left:auto;font-size:20px;color:var(--cherry2)}
+.miss.ok{background:#EAF6EE;border-color:#BFE2CB}
+.miss.ok b{color:#25784A;display:inline;margin-right:6px}
+.hc{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.lnk{border:0;background:none;color:var(--cherry2);font-weight:700;font-size:15px;padding:6px 0;min-height:36px}
+.rcard{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:start;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;width:100%;text-align:left}
+.rcard .thumb{width:72px;height:72px}
+.rcard .sp{display:block;font-weight:700}
+.rcard .wk2{display:block;font-size:15px;margin-top:2px}
+.rcard .facts{display:block;font-size:14px;color:var(--muted);margin-top:3px}
+.rcard .nt{display:block;font-size:14px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy2);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff;overflow:hidden}
+.cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.hud{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 24px;background:linear-gradient(rgba(0,0,0,.6),transparent);display:flex;justify-content:space-between;gap:10px}
+.tilt b{display:block;font:500 42px/1 "DM Mono",monospace}
+.tilt span{font-size:15px}
+.tilt.lv b{color:#7DE3A6}
+.meta{text-align:right;font:500 14px/1.6 "DM Mono",monospace;white-space:nowrap}
+.camctl{position:absolute;left:0;right:0;bottom:0;padding:24px 16px calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.65));display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
+.camctl .r{display:flex;gap:8px;justify-content:flex-end}
+.cbtn{border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;border-radius:999px;padding:10px 14px;font-size:15px;min-height:46px;justify-self:start}
+.cbtn.on{background:#fff;color:#000}
+.shutter{width:80px;height:80px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.2);transition:background .15s,box-shadow .15s}
+.shutter.ready{background:var(--cherry);box-shadow:0 0 0 5px #7DE3A6}
+.camcount{position:absolute;left:16px;bottom:calc(124px + env(safe-area-inset-bottom,0px));font:500 14px "DM Mono",monospace;background:rgba(0,0,0,.5);padding:5px 11px;border-radius:999px}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.cammsg{position:absolute;left:24px;right:24px;top:42%;text-align:center;font-size:16px;background:rgba(0,0,0,.6);padding:14px;border-radius:12px}
+.viewer{position:fixed;inset:0;z-index:50;background:rgba(10,14,20,.97);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.viewer img{flex:1;min-height:0;object-fit:contain;width:100%}
+.viewer .row{padding:12px 16px calc(14px + env(safe-area-inset-bottom,0px));justify-content:space-between}
+@media(min-width:640px){.grid2.w{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="top"><div><h1>ArborField Quote</h1><div class="base" id="base"></div></div><div class="tot"><b id="totTop">—</b><span id="totSub"></span></div></div>
+<main id="main"></main>
+<nav class="tabs" id="tabs"></nav>
+<div class="sheet" id="sheet" hidden></div>
+<div class="cam" id="cam" hidden>
+<video id="vid" playsinline muted autoplay></video>
+<canvas id="ov"></canvas>
+<div class="hud"><div class="tilt" id="tilt"><b>—</b><span>Starting sensors…</span></div><div class="meta" id="cmeta"></div></div>
+<div class="cammsg" id="cammsg" hidden></div>
+<div class="camcount" id="camcount"></div>
+<div class="camctl"><button class="cbtn" data-a="camClose">Done</button><button class="shutter" id="shutter" data-a="snap" aria-label="Take photo"></button><div class="r"><button class="cbtn on" id="bLines" data-a="camLines">Lines</button><button class="cbtn" id="bAuto" data-a="camAuto">Auto</button></div></div>
+<div class="flash" id="flash"></div>
+</div>
+<div class="viewer" id="viewer" hidden></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(()=>{
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const LIK=['Rare','Unlikely','Possible','Likely','Expected'];
+const CON=['Insignificant','Minor','Moderate','Major','Catastrophic'];
+const CONS=['Insig.','Minor','Mod.','Major','Catas.'];
+const HAZ=['Deadwood / decay','Lean','Over structure','Near power','Near road / footpath','Poor access','Needs rigging','Unstable ground'];
+const DCH=['Steep block','Tight access','No truck access','Long carry to chipper','Traffic management','Overhead lines','Soft ground'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const DEF={dayLen:8.5,crew:2,minHrs:2,matrixV:2,
+matrix:[[0,0,0,8,15],[0,0,8,15,22],[0,8,15,22,27],[8,15,22,27,30],[15,22,27,30,30]],
+works:[
+{name:'Remove to ground',scope:'Remove tree to ground level in sections, rigging where required. Stump cut as low as practical.'},
+{name:'Deadwood',scope:'Remove deadwood greater than 25 mm diameter throughout the crown.'},
+{name:'Crown lift',scope:'Crown lift by removing lower limbs at the branch collar to provide clearance.'},
+{name:'Crown reduction',scope:'Reduce the crown by reduction pruning to suitable growth points, in accordance with AS 4373.'},
+{name:'Clearance prune',scope:'Prune to clear structures, roofs and services, in accordance with AS 4373.'},
+{name:'Selective prune',scope:'Selectively remove defective, crossing and rubbing branches, in accordance with AS 4373.'},
+{name:'Hedge trim',scope:'Trim hedge faces and top to a neat finish.'},
+{name:'Hedge reduction',scope:'Reduce hedge height and width to the agreed dimensions.'},
+{name:'Stump grind',scope:'Grind stump to approximately 200 mm below ground level and backfill with grindings.'},
+{name:'Clean up',scope:'Chip all branch material and remove from site. Rake and blow down work areas.'}],
+extras:[
+{name:'Green waste',unit:'loads'},
+{name:'Truck',unit:'days'},
+{name:'Chipper',unit:'days'},
+{name:'Stump grinder',unit:'days'},
+{name:'EWP',unit:'days'},
+{name:'Traffic control',unit:'days'}],
+species:['Unknown','Eucalyptus obliqua (Messmate)','Eucalyptus globulus (Blue Gum)','Eucalyptus viminalis (White Gum)','Eucalyptus amygdalina (Black Peppermint)','Eucalyptus pulchella (White Peppermint)','Acacia melanoxylon (Blackwood)','Acacia dealbata (Silver Wattle)','Allocasuarina verticillata (Drooping Sheoak)','Pinus radiata (Radiata Pine)','Cupressus macrocarpa (Monterey Cypress)','× Cuprocyparis leylandii (Leyland Cypress)','Corymbia maculata (Spotted Gum)','Lophostemon confertus (Brush Box)','Angophora costata (Smooth-barked Apple)','Eucalyptus tereticornis (Forest Red Gum)','Jacaranda mimosifolia (Jacaranda)','Liquidambar styraciflua (Liquidambar)','Ficus spp. (Fig)','Quercus robur (English Oak)','Platanus × acerifolia (London Plane)']};
+
+/* ---------- storage ---------- */
+const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
+const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Could not save on this phone')}};
+const idb=(()=>{let dp;const open=()=>dp||(dp=new Promise((res,rej)=>{const r=indexedDB.open('afq-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tx=async(mode,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction('p',mode);const q=fn(t.objectStore('p'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
+return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)),del:k=>tx('readwrite',s=>s.delete(k)),clear:()=>tx('readwrite',s=>s.clear())}})();
+
+const pad=n=>String(n).padStart(2,'0');
+function today(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function blankJob(){return{sample:false,client:'',street:'',suburb:'',contact:'',crew:S.crew,difficulty:'',dchips:[],dnote:'',trees:[],extras:{},date:today()}}
+function sampleJob(){const j=blankJob();return Object.assign(j,{sample:true,client:'Jo Example',street:'14 Oak St',suburb:'Merewether',contact:'0400 000 000',difficulty:'Moderate',dchips:['Tight access'],dnote:'Side gate 1.1 m wide. Park on street.',
+trees:[{species:'Eucalyptus globulus (Blue Gum)',works:['Deadwood','Crown lift'],hours:3,haz:['Over structure'],L:2,C:3,notes:'Large limb over carport.',photos:[]},
+{species:'Pinus radiata (Radiata Pine)',works:['Remove to ground','Stump grind'],hours:5,haz:['Needs rigging','Near power'],L:3,C:3,notes:'Dismantle and rig over fence. Service line to house on north side.',photos:[]}],
+extras:{'Green waste':2,'Truck':1,'Chipper':1}})}
+
+const savedS=load('afq-settings',{});
+let S=Object.assign(clone(DEF),savedS);
+if(savedS.matrixV!==DEF.matrixV){S.matrix=clone(DEF.matrix);S.matrixV=DEF.matrixV;store('afq-settings',S)}
+let J=load('afq-job',null)||sampleJob();
+let tab=load('afq-tab','trees');if(!['job','trees','quote','set'].includes(tab))tab='trees';
+let open=null;
+const save=()=>{store('afq-job',J);updateTop()};
+const T=()=>J.trees[open];
+
+/* ---------- maths ---------- */
+const fmtH=h=>String(Math.round((+h||0)*10)/10);
+const fmtD=d=>d===0.5?'½ day':(Number.isInteger(d)?d:Math.floor(d)+'½')+(d<=1?' day':' days');
+const pct=t=>t.L!=null&&t.C!=null&&S.matrix[t.L]?(+S.matrix[t.L][t.C]||0):0;
+function yymmdd(){return String(J.date||today()).slice(2).replace(/-/g,'')}
+function base(){const c=s=>String(s||'').replace(/[^A-Za-z0-9-]/g,'');const sur=(J.client||'').trim().split(/\s+/).pop()||'';return [c(sur),c(J.street),c(J.suburb)].filter(Boolean).join('-')||'New-job'}
+/* Short jobs (under half a day) bill in hours with a minimum charge.
+   Half a day and over bills in half-day steps; a day is S.dayLen hours (over that = day and a half).
+   Risk loading = average of every tree's % (unrated trees count as 0%). */
+function calc(){const crew=+J.crew||1,half=(+S.dayLen||8.5)/2,min=+S.minHrs||0;let hrs=0,ps=0;
+J.trees.forEach(t=>{hrs+=+t.hours||0;ps+=pct(t)});
+const n=J.trees.length,short=hrs>0&&hrs<half,bill=short?Math.max(min,hrs):hrs;
+const days=hrs>0&&!short?Math.ceil(hrs/half-1e-9)*0.5:0;const risk=n?Math.round(ps/n):0;
+const ex=S.extras.map(e=>({...e,qty:+(J.extras[e.name]||0)})).filter(e=>e.qty>0);
+return{hrs,crew,days,short,bill,minHit:short&&min>hrs,risk,n,ex}}
+const hr=h=>fmtH(h)+(+h===1?' hr':' hrs');
+const lab=q=>q.hrs?(q.short?hr(q.bill):fmtD(q.days)):'—';
+function xero(q){const L=[];if(q.hrs>0)L.push(['Labour',`${lab(q)} × ${q.crew} crew`,q.minHit?`${hr(q.hrs)} on site, ${fmtH(S.minHrs)} hr minimum`:`${hr(q.hrs)} on site`]);
+if(q.hrs>0)L.push(['Risk loading',q.risk+'% of labour',q.risk?`average of ${q.n} tree${q.n===1?'':'s'}`:'no loading']);
+q.ex.forEach(e=>{const u=e.qty===1?e.unit.replace(/s$/,''):e.unit;L.push([e.name,`× ${e.qty}${u?' '+u:''}`,''])});return L}
+function xeroText(){const q=calc();return 'For Xero\n'+xero(q).map(l=>`${l[0]}: ${l[1]}${l[2]?' ('+l[2]+')':''}`).join('\n')}
+function scope(){const o=[];const addr=[J.street,J.suburb].filter(Boolean).join(', ');
+o.push(`Scope of works${J.client?' — '+J.client:''}${addr?', '+addr:''}`);
+if(J.difficulty||J.dchips.length)o.push('Site: '+[J.difficulty,J.dchips.join(', ').toLowerCase()].filter(Boolean).join(' — '));
+if(J.dnote)o.push('Site note: '+J.dnote);
+J.trees.forEach((t,i)=>{o.push('');o.push(`T${i+1} — ${t.species||'Species to confirm'}`);
+t.works.forEach(w=>{const s=(S.works.find(x=>x.name===w)||{}).scope;o.push('• '+(s||w))});
+if(!t.works.length)o.push('• Works to confirm');
+if(t.haz.length)o.push('Hazards noted: '+t.haz.join(', ').toLowerCase());
+if(t.notes)o.push('Notes: '+t.notes)});
+return o.join('\n')}
+const nPhotos=()=>J.trees.reduce((a,t)=>a+t.photos.length,0);
+
+/* ---------- view helpers ---------- */
+const chip=(a,v,label,on)=>`<button class="chip${on?' on':''}" data-a="${a}" data-v="${v}">${esc(label)}</button>`;
+const stepper=(a,val,suf,k)=>{const kk=k!=null?` data-k="${k}"`:'';return `<span class="step"><button data-a="${a}" data-v="-1"${kk} aria-label="Less">−</button><b>${esc(val)}${esc(suf)}</b><button data-a="${a}" data-v="1"${kk} aria-label="More">+</button></span>`};
+const cellBg=p=>`background:color-mix(in srgb,#E8736A ${Math.round(Math.min(+p||0,30)/30*82)}%,#F3EDE3)`;
+const mxHead=()=>'<span></span>'+CONS.map(c=>`<span class="h">${c}</span>`).join('');
+const sampleNote=()=>J.sample?`<div class="note">This is a sample job. Start a <b>New job</b> from the Job tab when you're on site.</div>`:'';
+const ICON={job:'<path d="M9 3.5h6v3H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 5H6v15.5h12V5h-2M9 11h6M9 15h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+trees:'<path d="M12 21v-6m0 0c-4 0-6.5-2.6-6.5-5.7C5.5 6 8.4 3.7 12 3c3.6.7 6.5 3 6.5 6.3 0 3.1-2.5 5.7-6.5 5.7zM12 15l-3-3m3 1l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+quote:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8h6M9 12h6M9 16h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+set:'<path d="M4 7h10m4 0h2M4 17h4m4 0h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="10" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="1.8"/>'};
+const CAMICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+
+function renderTabs(){$('#tabs').innerHTML=[['job','Job'],['trees','Trees · '+J.trees.length],['quote','Summary'],['set','Settings']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${esc(l)}</button>`).join('')}
+function updateTop(){const q=calc();$('#base').textContent=`${base()}-${yymmdd()}`;$('#totTop').textContent=lab(q);$('#totSub').textContent=`${fmtH(q.hrs)} hrs · ${q.risk}% risk`}
+function render(){renderTabs();const m=$('#main');m.innerHTML=tab==='job'?vJob():tab==='trees'?vTrees():tab==='quote'?vQuote():vSet();hydrate(m);updateTop()}
+
+function vJob(){return `${sampleNote()}<h2>Job</h2>
+<div class="card">
+<label class="field"><span>Client name</span><input id="f-client" data-b="j.client" value="${esc(J.client)}" autocomplete="off" autocapitalize="words"></label>
+<div class="grid2"><label class="field"><span>Street address</span><input id="f-street" data-b="j.street" value="${esc(J.street)}" placeholder="14 Oak St" autocapitalize="words"></label>
+<label class="field"><span>Suburb</span><input id="f-suburb" data-b="j.suburb" value="${esc(J.suburb)}" autocapitalize="words"></label></div>
+<label class="field"><span>Phone or email</span><input id="f-contact" data-b="j.contact" value="${esc(J.contact)}" autocomplete="off"></label>
+<div class="row" style="justify-content:space-between"><span>Crew size</span>${stepper('crew',J.crew,'')}</div>
+</div>
+<h3>Site difficulty</h3>
+<div class="seg">${['Easy','Moderate','Difficult'].map(d=>`<button data-a="diff" data-v="${d}" class="${J.difficulty===d?'on':''}">${d}</button>`).join('')}</div>
+<div class="chips" style="margin-top:10px">${DCH.map((c,i)=>chip('dchip',i,c,J.dchips.includes(c))).join('')}</div>
+<label class="field" style="margin-top:12px"><span>Site note</span><textarea id="f-dnote" data-b="j.dnote" rows="2" placeholder="Access, parking, anything the crew should know">${esc(J.dnote)}</textarea></label>
+<p class="muted">Photos will be named <span class="mono" id="basePrev">${esc(base()+'-'+yymmdd())}</span>-T1-1.jpg</p>
+<h3>Job file</h3>
+<p class="muted" style="margin-top:0">${J.exportedAt?'Last exported '+esc(new Date(J.exportedAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'.':'Not exported yet.'} A job file holds the whole job and its photos, so you can save it to Drive and reopen it later.</p>
+<div class="grid2"><button class="btn alt" data-a="exportJob">Save file</button><button class="btn alt" data-a="importJob">Open file</button></div>
+<input type="file" id="f-import" accept=".json,application/json" hidden>
+<button class="btn danger block" data-a="newJob" style="margin-top:18px">New job</button>`}
+
+function vTrees(){const q=calc();return `${sampleNote()}<h2>Trees</h2>
+${J.trees.map((t,i)=>{const p=pct(t);return `<button class="tree" data-a="openTree" data-v="${i}"><span class="thumb">${t.photos[0]?`<img data-pid="${esc(t.photos[0].id)}" alt="">`:'T'+(i+1)}</span><span><span class="sp">T${i+1} · ${esc(t.species||'Species not set')}</span><span class="wk">${esc(t.works.join(', ')||'No works picked')}</span></span><span class="num"><b>${fmtH(t.hours)} h</b>${p}% · ${t.photos.length} ph</span></button>`}).join('')}
+<button class="btn add block" data-a="addTree">+ Add tree</button>
+<p class="muted" style="margin-top:14px">${J.trees.length} tree${J.trees.length===1?'':'s'} · ${fmtH(q.hrs)} hrs → ${esc(lab(q))} × ${q.crew} crew · risk loading ${q.risk}%</p>`}
+
+function missing(){const m=[];
+if(!J.client.trim())m.push(['Client name','goField','f-client']);
+if(!J.street.trim())m.push(['Street address','goField','f-street']);
+if(!J.suburb.trim())m.push(['Suburb','goField','f-suburb']);
+if(!J.difficulty)m.push(['Site difficulty not set','goField','f-dnote']);
+if(!J.trees.length)m.push(['No trees added','tab','trees']);
+J.trees.forEach((t,i)=>{const g=[];if(!t.photos.length)g.push('photo');if(!t.species)g.push('species');if(!t.works.length)g.push('works');if(!(+t.hours))g.push('hours');if(t.L==null)g.push('risk rating');
+if(g.length)m.push([`T${i+1}: no ${g.join(', ')}`,'openTree',String(i)])});return m}
+function treeCard(t,i){const p=pct(t);return `<button class="rcard" data-a="openTree" data-v="${i}"><span class="thumb">${t.photos[0]?`<img data-pid="${esc(t.photos[0].id)}" alt="">`:'T'+(i+1)}</span><span>
+<span class="sp">T${i+1} · ${esc(t.species||'Species not set')}</span>
+<span class="wk2">${esc(t.works.join(', ')||'No works picked')}</span>
+<span class="facts">${hr(t.hours)} · ${t.L!=null?`${p}% (${LIK[t.L]} × ${CON[t.C]})`:'not rated'} · ${t.photos.length} photo${t.photos.length===1?'':'s'}</span>
+${t.haz.length?`<span class="facts">Hazards: ${esc(t.haz.join(', ').toLowerCase())}</span>`:''}
+${t.notes?`<span class="nt">${esc(t.notes)}</span>`:''}</span></button>`}
+function vQuote(){const q=calc(),L=xero(q),m=missing(),site=[J.difficulty,J.dchips.join(', ').toLowerCase()].filter(Boolean).join(' — ');return `${sampleNote()}<h2>Summary</h2>
+${m.length?`<div class="miss"><b>${m.length} thing${m.length===1?'':'s'} missing</b>${m.map(x=>`<button data-a="${x[1]}" data-v="${esc(x[2])}"><span></span>${esc(x[0])}</button>`).join('')}</div>`:`<div class="miss ok"><b>Complete</b> Everything's filled in.</div>`}
+<div class="card"><div class="muted">Labour</div><div class="big">${esc(lab(q))}</div>
+<div class="kv"><span>Hours on site (all trees)</span><span class="v">${hr(q.hrs)}</span><span>Crew</span><span class="v">${q.crew}</span><span>Risk loading (${q.n} tree${q.n===1?'':'s'})</span><span class="v">${q.risk}%</span>${site?`<span>Site</span><span class="v" style="white-space:normal;font-family:inherit">${esc(site)}</span>`:''}</div>
+<p class="muted" style="margin:10px 0 0">Under ${esc(String(+(S.dayLen/2).toFixed(2)))} hrs bills in hours, ${esc(fmtH(S.minHrs))} hr minimum. Then half days, with up to ${esc(fmtH(S.dayLen))} hrs as a day. Loading is the average of every tree's rating.</p></div>
+<h3>Extras</h3><div class="card" style="padding-block:4px">${S.extras.map((e,i)=>`<div class="exrow"><span><b>${esc(e.name)}</b>${e.unit?`<br><span class="muted">${esc(e.unit)}</span>`:''}</span>${stepper('ext',J.extras[e.name]||0,'',i)}</div>`).join('')||'<p class="muted">Add extras in Settings.</p>'}</div>
+<h3 class="hc">For Xero <button class="lnk" data-a="copyX">Copy</button></h3><div class="scroll"><table class="lines"><tbody>${L.map(l=>`<tr><td><b>${esc(l[0])}</b>${l[2]?`<br><span class="muted">${esc(l[2])}</span>`:''}</td><td class="n">${esc(l[1])}</td></tr>`).join('')||'<tr><td class="muted">Add trees and hours to build the quote.</td></tr>'}</tbody></table></div>
+<div class="grid2" style="margin-top:14px"><button class="btn alt" data-a="exportJob">Save file</button><button class="btn cherry" data-a="exportAll">Export</button></div>
+<p class="muted" style="margin:6px 0 0">${J.exportedAt?'File saved '+esc(new Date(J.exportedAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):'File not saved yet'} · Export sends the scope, Xero note and ${nPhotos()} photo${nPhotos()===1?'':'s'}</p>
+<h3 class="hc">Trees <button class="lnk" data-a="copyS">Copy scope</button></h3>
+${J.trees.map(treeCard).join('')||'<p class="muted">No trees yet.</p>'}`}
+
+function vSet(){return `<h2>Settings</h2><p class="muted">Saved on this phone. Lists are examples: swap in your own.</p>
+<div class="card"><div class="grid2"><label class="field"><span>Hours in a day</span><input id="s-day" type="number" inputmode="decimal" step="0.5" data-b="s.dayLen" value="${esc(S.dayLen)}"></label><label class="field"><span>Minimum charge (hrs)</span><input id="s-min" type="number" inputmode="numeric" data-b="s.minHrs" value="${esc(S.minHrs)}"></label><label class="field"><span>Default crew</span><input id="s-crew" type="number" inputmode="numeric" data-b="s.crew" value="${esc(S.crew)}"></label></div></div>
+<h3>Risk loading matrix (%)</h3><div class="card"><div class="mx">${mxHead()}${LIK.map((l,i)=>`<span class="rl">${l}</span>`+CON.map((c,k)=>`<input id="m-${i}-${k}" class="cell" style="${cellBg(S.matrix[i][k])}" type="number" inputmode="numeric" data-b="m.${i}.${k}" value="${esc(S.matrix[i][k])}" aria-label="${l} × ${CON[k]}">`).join('')).join('')}</div><p class="muted" style="margin:8px 0 0">Likelihood down, consequence across. Applied to each tree's labour only.</p></div>
+<h3>Standard works</h3><p class="muted" style="margin-top:0">One per line: <b>Name | scope wording</b></p><textarea id="s-works" data-b="s.works" rows="10">${esc(S.works.map(w=>w.name+' | '+w.scope).join('\n'))}</textarea>
+<h3>Extras</h3><p class="muted" style="margin-top:0">One per line: <b>Name | unit</b> (use your Xero item names or codes)</p><textarea id="s-extras" data-b="s.extras" rows="6">${esc(S.extras.map(e=>e.unit?e.name+' | '+e.unit:e.name).join('\n'))}</textarea>
+<h3>Species list</h3><p class="muted" style="margin-top:0">One per line</p><textarea id="s-species" data-b="s.species" rows="8">${esc(S.species.join('\n'))}</textarea>
+<button class="btn danger block" data-a="resetSet" style="margin-top:18px">Reset to example settings</button>`}
+
+function vSheet(){const i=open,t=T(),p=pct(t);
+return `<header><h2>T${i+1}</h2><button class="btn cherry" data-a="closeTree">Done</button></header><div class="in">
+<h3 style="margin-top:6px">Photos</h3><div class="photos"><button class="camBtn" data-a="cam">${CAMICON}Camera</button>${t.photos.map(ph=>`<button class="thumb" data-a="viewPh" data-v="${esc(ph.id)}" aria-label="View photo"><img data-pid="${esc(ph.id)}" alt=""></button>`).join('')}</div>
+<h3>Species</h3><input id="t-species" data-b="t.species" list="splist" value="${esc(t.species)}" placeholder="Start typing or pick" autocomplete="off"><datalist id="splist">${S.species.map(s=>`<option value="${esc(s)}">`).join('')}</datalist>
+<h3>Works</h3><div class="chips">${S.works.map((w,k)=>chip('work',k,w.name,t.works.includes(w.name))).join('')}</div>
+<h3>Hours on this tree</h3><div class="row">${stepper('hrs',fmtH(t.hours),' h')}<span class="muted">Add time here for awkward access</span></div>
+<h3>Hazards</h3><div class="chips">${HAZ.map((h,k)=>chip('haz',k,h,t.haz.includes(h))).join('')}</div>
+<h3>Risk loading</h3><div class="mx">${mxHead()}${LIK.map((l,a)=>`<span class="rl">${l}</span>`+CON.map((c,b)=>`<button class="cell${t.L===a&&t.C===b?' sel':''}" style="${cellBg(S.matrix[a][b])}" data-a="cell" data-v="${a},${b}" aria-label="${l} × ${CON[b]}">${esc(S.matrix[a][b])}</button>`).join('')).join('')}</div>
+<p class="mxout">${t.L!=null?`<b>${LIK[t.L]} × ${CON[t.C]}</b> → ${p}% loading`:'Not rated, so 0%. Tap a cell.'}</p>
+<h3>Notes</h3><textarea id="t-notes" data-b="t.notes" rows="3" placeholder="Tap the keyboard mic to dictate">${esc(t.notes)}</textarea>
+<button class="btn danger block" data-a="delTree" style="margin-top:24px">Delete T${i+1}</button></div>`}
+
+/* ---------- photos ---------- */
+const urls=new Map();
+async function getURL(id){if(urls.has(id))return urls.get(id);const b=await idb.get(id);if(!b)return '';const u=URL.createObjectURL(b);urls.set(id,u);return u}
+function hydrate(r){r.querySelectorAll('img[data-pid]').forEach(im=>{getURL(im.dataset.pid).then(u=>{if(u)im.src=u}).catch(()=>{})})}
+async function viewPhoto(id){const u=await getURL(id);const v=$('#viewer');v.innerHTML=`<img src="${esc(u)}" alt="Tree photo"><div class="row"><button class="btn danger" data-a="vDel" data-v="${esc(id)}">Delete photo</button><button class="btn" data-a="vClose">Close</button></div>`;v.hidden=false}
+async function savePhotos(){const files=[],d=yymmdd();
+for(let i=0;i<J.trees.length;i++){const t=J.trees[i];for(let k=0;k<t.photos.length;k++){const b=await idb.get(t.photos[k].id).catch(()=>null);if(b)files.push(new File([b],`${base()}-${d}-T${i+1}-${k+1}.jpg`,{type:'image/jpeg'}))}}
+if(!files.length){toast('No photos yet');return}
+if(navigator.canShare&&navigator.canShare({files})){try{await navigator.share({files,title:base()});return}catch(e){if(e.name==='AbortError')return}}
+for(const f of files){const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();await new Promise(r=>setTimeout(r,400))}
+toast(files.length+' photos saved')}
+
+/* ---------- job file ---------- */
+const toDataURL=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(f.error);f.readAsDataURL(b)});
+async function offerFile(file){
+if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:file.name});return true}catch(e){if(e.name==='AbortError')return false}}
+const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
+async function exportJob(){toast('Preparing job file…');const photos={};
+for(const t of J.trees)for(const ph of t.photos){const b=await idb.get(ph.id).catch(()=>null);if(b)photos[ph.id]=await toDataURL(b)}
+const now=new Date().toISOString();const data={app:'arborfield-quote',version:1,exportedAt:now,settings:{dayLen:S.dayLen},job:Object.assign({},J,{exportedAt:now}),photos};
+const file=new File([JSON.stringify(data)],`${base()}-${yymmdd()}-job.json`,{type:'application/json'});
+if(await offerFile(file)){J.exportedAt=now;save();render();toast('File saved')}}
+async function importJob(file){let data;try{data=JSON.parse(await file.text())}catch(e){toast('That file could not be read');return}
+if(!data||data.app!=='arborfield-quote'||!data.job||!Array.isArray(data.job.trees)){toast('Not an ArborField job file');return}
+try{await idb.clear()}catch(e){}urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();
+let n=0;for(const [id,d] of Object.entries(data.photos||{})){try{const b=await (await fetch(d)).blob();await idb.put(id,b);n++}catch(e){}}
+J=Object.assign(blankJob(),data.job,{sample:false});J.trees.forEach(t=>{t.photos=(t.photos||[]).filter(p=>data.photos&&data.photos[p.id]);t.works=t.works||[];t.haz=t.haz||[]});
+save();tab='trees';store('afq-tab',tab);render();toast(`Opened ${J.trees.length} trees, ${n} photos`)}
+document.addEventListener('change',e=>{if(e.target.id==='f-import'&&e.target.files[0]){importJob(e.target.files[0]);e.target.value=''}});
+
+/* ---------- misc ---------- */
+let tt=0;function toast(s){const t=$('#toast');t.textContent=s;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800)}
+function arm(b,fn,msg){if(b.dataset.armed){delete b.dataset.armed;fn();return}const old=b.textContent;b.dataset.armed='1';b.textContent=msg||'Tap again to confirm';setTimeout(()=>{if(b.isConnected&&b.dataset.armed){delete b.dataset.armed;b.textContent=old}},3000)}
+async function copy(t){try{await navigator.clipboard.writeText(t);toast('Copied')}catch(e){const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();toast(ok?'Copied':'Copy failed')}}
+async function photoFiles(){const files=[],d=yymmdd();
+for(let i=0;i<J.trees.length;i++){const t=J.trees[i];for(let k=0;k<t.photos.length;k++){const b=await idb.get(t.photos[k].id).catch(()=>null);if(b)files.push(new File([b],`${base()}-${d}-T${i+1}-${k+1}.jpg`,{type:'image/jpeg'}))}}return files}
+async function exportAll(){const text=xeroText()+'\n\n'+scope(),title='Quote — '+base(),files=await photoFiles();
+if(navigator.share){
+if(files.length&&navigator.canShare&&navigator.canShare({files,text})){try{await navigator.share({files,text,title});return}catch(e){if(e.name==='AbortError')return}}
+if(!files.length){try{await navigator.share({title,text});return}catch(e){if(e.name==='AbortError')return}}}
+await copy(text);if(files.length)await savePhotos();}
+async function shareText(){const text=scope()+'\n\n'+xeroText();if(navigator.share){try{await navigator.share({title:'Quote — '+base(),text})}catch(e){}}else copy(text)}
+const toggle=(arr,v)=>{const i=arr.indexOf(v);if(i<0)arr.push(v);else arr.splice(i,1)};
+const parseLines=v=>v.split('\n').map(l=>l.split('|').map(x=>x.trim())).filter(p=>p[0]);
+function openTree(i){open=i;const sh=$('#sheet');sh.innerHTML=vSheet();hydrate(sh);sh.hidden=false;sh.scrollTop=0;document.body.style.overflow='hidden'}
+function renderSheet(){const sh=$('#sheet'),st=sh.scrollTop;sh.innerHTML=vSheet();hydrate(sh);sh.scrollTop=st;updateTop()}
+
+/* ---------- actions ---------- */
+const ACT={
+tab:v=>{tab=v;store('afq-tab',v);render();scrollTo(0,0)},
+crew:v=>{J.crew=Math.max(1,Math.min(12,(+J.crew||1)+(+v)));save();render()},
+diff:v=>{J.difficulty=J.difficulty===v?'':v;save();render()},
+dchip:v=>{toggle(J.dchips,DCH[+v]);save();render()},
+addTree:()=>{J.trees.push({species:'',works:[],hours:1,haz:[],L:null,C:null,notes:'',photos:[]});save();openTree(J.trees.length-1)},
+openTree:v=>openTree(+v),
+closeTree:()=>{open=null;$('#sheet').hidden=true;document.body.style.overflow='';render()},
+work:v=>{toggle(T().works,S.works[+v].name);save();renderSheet()},
+haz:v=>{toggle(T().haz,HAZ[+v]);save();renderSheet()},
+hrs:v=>{const t=T();t.hours=Math.max(0,Math.round((+t.hours||0)+(+v)));save();renderSheet()},
+cell:v=>{const [a,b]=v.split(',').map(Number),t=T();if(t.L===a&&t.C===b){t.L=null;t.C=null}else{t.L=a;t.C=b}save();renderSheet()},
+delTree:(v,b)=>arm(b,async()=>{for(const ph of T().photos){try{await idb.del(ph.id)}catch(e){}}J.trees.splice(open,1);save();ACT.closeTree()},'Tap again: deletes tree and photos'),
+cam:()=>openCam(),
+viewPh:v=>viewPhoto(v),
+vClose:()=>{$('#viewer').hidden=true},
+vDel:(v,b)=>arm(b,async()=>{const t=T();t.photos=t.photos.filter(p=>p.id!==v);try{await idb.del(v)}catch(e){}save();$('#viewer').hidden=true;renderSheet()},'Tap again to delete'),
+ext:(v,b)=>{const e=S.extras[+b.dataset.k];if(!e)return;const n=Math.max(0,(+J.extras[e.name]||0)+(+v));if(n)J.extras[e.name]=n;else delete J.extras[e.name];save();render()},
+copyX:()=>copy(xeroText()),
+copyS:()=>copy(scope()),
+share:()=>shareText(),
+photos:()=>savePhotos(),
+exportJob:()=>exportJob().catch(()=>toast('Save failed')),
+exportAll:()=>exportAll().catch(()=>toast('Export failed')),
+goField:v=>{tab='job';store('afq-tab',tab);render();const el=document.getElementById(v);if(el){el.scrollIntoView({block:'center'});if(v!=='f-dnote')el.focus({preventScroll:true})}},
+importJob:(v,b)=>{const go=()=>$('#f-import').click();if(J.sample||(!J.trees.length&&!J.client))go();else arm(b,go,'Tap again: replaces this job')},
+newJob:(v,b)=>arm(b,async()=>{try{await idb.clear()}catch(e){}urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();J=blankJob();save();tab='job';store('afq-tab',tab);render();toast('New job started')},J.exportedAt||J.sample?'Tap again: clears trees and photos':'Not exported! Tap again to clear anyway'),
+resetSet:(v,b)=>arm(b,()=>{S=clone(DEF);store('afq-settings',S);render();toast('Settings reset')}),
+camClose:()=>closeCam(),
+snap:()=>snap(),
+camLines:()=>{Cam.lines=!Cam.lines;$('#bLines').classList.toggle('on',Cam.lines)},
+camAuto:()=>{Cam.auto=!Cam.auto;$('#bAuto').classList.toggle('on',Cam.auto);toast(Cam.auto?'Auto: fires when level and steady':'Auto off')}};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=ACT[b.dataset.a];if(f)f(b.dataset.v,b,e)});
+document.addEventListener('input',e=>{const el=e.target,k=el.dataset&&el.dataset.b;if(!k)return;const v=el.value,[ns,a,b]=k.split('.');
+if(ns==='j'){J[a]=v;save();const bp=$('#basePrev');if(bp)bp.textContent=base()+'-'+yymmdd()}
+else if(ns==='t'){T()[a]=v;save()}
+else if(ns==='s'){if(a==='dayLen')S.dayLen=Math.max(1,+v||8.5);else if(a==='minHrs')S.minHrs=Math.max(0,+v||0);else if(a==='crew')S.crew=Math.max(1,Math.round(+v)||1);
+else if(a==='works')S.works=parseLines(v).map(([n,s])=>({name:n,scope:s||''}));
+else if(a==='extras')S.extras=parseLines(v).map(([n,u])=>({name:n,unit:u||''}));
+else if(a==='species')S.species=v.split('\n').map(x=>x.trim()).filter(Boolean);
+store('afq-settings',S);updateTop()}
+else if(ns==='m'){const n=Math.max(0,Math.min(100,+v||0));S.matrix[+a][+b]=n;el.style.cssText=cellBg(n);store('afq-settings',S);updateTop()}});
+
+/* ---------- camera ---------- */
+const vid=$('#vid'),ov=$('#ov'),rad=Math.PI/180;
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const Cam={stream:null,geo:null,pos:null,roll:0,pitch:0,head:null,absSeen:false,hist:[],auto:false,lines:true,raf:0,got:false,opened:0,lastSnap:0,readySince:0,busy:false};
+const norm=a=>((a+180)%360+360)%360-180;
+const card=h=>['N','NE','E','SE','S','SW','W','NW'][Math.round(((h%360)+360)%360/45)%8];
+function heading(al,be,ga){const x=(be||0)*rad,y=(ga||0)*rad,z=(al||0)*rad;const cX=Math.cos(x),cY=Math.cos(y),cZ=Math.cos(z),sX=Math.sin(x),sY=Math.sin(y),sZ=Math.sin(z);
+const Vx=-cZ*sY-sZ*sX*cY,Vy=-sZ*sY+cZ*sX*cY;return (Math.atan2(Vx,Vy)/rad+360)%360}
+function onMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null||g.y==null)return;const s=IOS?-1:1;const ax=g.x*s,ay=g.y*s,az=(g.z||0)*s;
+const so=(screen.orientation&&screen.orientation.angle)||(+window.orientation||0);const r=norm(Math.atan2(-ax,ay)/rad+so);
+if(!Cam.got){Cam.roll=r;Cam.got=true}else Cam.roll=norm(Cam.roll+norm(r-Cam.roll)*0.25);
+Cam.pitch=Cam.pitch*0.8+(-Math.atan2(az,Math.hypot(ax,ay))/rad)*0.2;
+const n=performance.now();Cam.hist.push([n,Cam.roll]);while(Cam.hist.length&&n-Cam.hist[0][0]>700)Cam.hist.shift()}
+function onAbs(e){if(e.alpha==null)return;Cam.absSeen=true;Cam.head=heading(e.alpha,e.beta,e.gamma)}
+function onRel(e){if(e.webkitCompassHeading!=null&&e.webkitCompassHeading>=0)Cam.head=e.webkitCompassHeading;else if(e.absolute&&!Cam.absSeen&&e.alpha!=null)Cam.head=heading(e.alpha,e.beta,e.gamma)}
+function steady(){const h=Cam.hist;if(h.length<5)return false;let lo=1e9,hi=-1e9;h.forEach(p=>{lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])});return hi-lo<0.5}
+function camMsg(s){const m=$('#cammsg');m.textContent=s;m.hidden=false}
+function camCount(){const n=T().photos.length;$('#camcount').textContent=`T${open+1} · ${n} photo${n===1?'':'s'}`}
+async function openCam(){$('#cam').hidden=false;$('#cammsg').hidden=true;Object.assign(Cam,{got:false,hist:[],head:null,absSeen:false,readySince:0,opened:performance.now()});
+try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function')await DeviceMotionEvent.requestPermission();if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')await DeviceOrientationEvent.requestPermission()}catch(e){}
+addEventListener('devicemotion',onMotion);addEventListener('deviceorientationabsolute',onAbs);addEventListener('deviceorientation',onRel);
+if('geolocation' in navigator)Cam.geo=navigator.geolocation.watchPosition(p=>{Cam.pos=p.coords},()=>{},{enableHighAccuracy:true,maximumAge:5000,timeout:30000});
+if('wakeLock' in navigator)navigator.wakeLock.request('screen').then(l=>{Cam.lock=l}).catch(()=>{});
+camCount();cancelAnimationFrame(Cam.raf);Cam.raf=requestAnimationFrame(loop);
+try{if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)throw new Error('insecure');
+Cam.stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1920}}});vid.srcObject=Cam.stream;await vid.play()}
+catch(e){camMsg(location.protocol==='https:'?'Camera blocked. Allow camera access for this site in the browser settings, then try again.':'The camera needs this page opened over https, for example from GitHub Pages.')}}
+function closeCam(){if(Cam.stream)Cam.stream.getTracks().forEach(t=>t.stop());Cam.stream=null;vid.srcObject=null;
+if(Cam.geo!=null&&navigator.geolocation)navigator.geolocation.clearWatch(Cam.geo);Cam.geo=null;
+removeEventListener('devicemotion',onMotion);removeEventListener('deviceorientationabsolute',onAbs);removeEventListener('deviceorientation',onRel);
+if(Cam.lock){Cam.lock.release().catch(()=>{});Cam.lock=null}
+cancelAnimationFrame(Cam.raf);$('#cam').hidden=true;renderSheet()}
+function seg(x,x1,y1,x2,y2,c,w,d){x.beginPath();x.setLineDash(d);x.strokeStyle=c;x.lineWidth=w;x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();x.setLineDash([])}
+function label(x,s,px,py,fs){x.lineWidth=fs*.3;x.strokeStyle='rgba(0,0,0,.65)';x.strokeText(s,px,py);x.fillStyle='#fff';x.fillText(s,px,py)}
+function drawLines(x,W,H,roll,lw,lv,oyF){const cx=W/2,oy=H*oyF,R=Math.hypot(W,H)*1.2;x.save();x.lineCap='round';
+const fs=Math.max(14,Math.round(Math.min(W,H)/34));x.font=`500 ${fs}px "DM Mono",monospace`;x.textAlign='center';x.textBaseline='middle';
+[-15,-10,-5,5,10,15].forEach(a=>{const t=(a-roll)*rad;seg(x,cx,oy,cx+Math.sin(t)*R,oy-Math.cos(t)*R,'rgba(0,0,0,.35)',lw*2.2,[lw*5,lw*4]);seg(x,cx,oy,cx+Math.sin(t)*R,oy-Math.cos(t)*R,'rgba(232,115,106,.95)',lw*(a%10===0?1.3:.9),[lw*5,lw*4]);const d=oy*(.42+Math.abs(a)/5*.15);label(x,Math.abs(a)+'°',cx+Math.sin(t)*d,oy-Math.cos(t)*d,fs)});
+const t=-roll*rad,ux=Math.sin(t),uy=-Math.cos(t),px=Math.cos(t),py=Math.sin(t),col=lv?'#7DE3A6':'#fff';
+seg(x,cx-ux*H*.15,oy-uy*H*.15,cx+ux*R,oy+uy*R,'rgba(0,0,0,.55)',lw*3.4,[]);seg(x,cx-ux*H*.15,oy-uy*H*.15,cx+ux*R,oy+uy*R,col,lw*1.7,[]);
+const hw=Math.min(W,H)*.16;seg(x,cx-px*hw,oy-py*hw,cx+px*hw,oy+py*hw,'rgba(0,0,0,.55)',lw*3.4,[]);seg(x,cx-px*hw,oy-py*hw,cx+px*hw,oy+py*hw,col,lw*1.7,[]);
+x.restore()}
+function hud(lv,st){const t=$('#tilt');let big,small;
+if(!Cam.got){big='—';small=performance.now()-Cam.opened>2500?'No tilt sensor: lines follow the screen':'Starting sensors…'}
+else{big=Math.abs(Cam.roll).toFixed(1)+'°';small=lv?(st?'Level · steady':'Level · hold steady'):(Cam.roll>0?'Rotate left':'Rotate right');if(Math.abs(Cam.pitch)>8)small+=` · pointing ${Cam.pitch>0?'up':'down'} ${Math.round(Math.abs(Cam.pitch))}°`}
+const h=`<b>${big}</b><span>${small}</span>`;if(t._h!==h){t.innerHTML=h;t._h=h}t.classList.toggle('lv',lv&&Cam.got);
+const m=$('#cmeta'),g=Cam.pos?`GPS ±${Math.round(Cam.pos.accuracy)} m`:'GPS …',hd=Cam.head!=null?`${Math.round(Cam.head)}°M ${card(Cam.head)}`:'Hdg —',mh=`${g}<br>${hd}`;if(m._h!==mh){m.innerHTML=mh;m._h=mh}}
+function loop(){Cam.raf=requestAnimationFrame(loop);const w=ov.clientWidth,h=ov.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
+if(ov.width!==Math.round(w*dpr)||ov.height!==Math.round(h*dpr)){ov.width=Math.round(w*dpr);ov.height=Math.round(h*dpr)}
+const x=ov.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+const lv=Cam.got&&Math.abs(Cam.roll)<1,st=steady();if(Cam.lines)drawLines(x,w,h,Cam.got?Cam.roll:0,2,lv,.74);hud(lv,st);
+const ready=lv&&st;$('#shutter').classList.toggle('ready',ready);
+if(Cam.auto&&ready){const n=performance.now();if(!Cam.readySince)Cam.readySince=n;if(n-Cam.readySince>700&&n-Cam.lastSnap>2500)snap()}else Cam.readySince=0}
+function stamp(d){const o=-d.getTimezoneOffset(),sg=o>=0?'+':'-',a=Math.abs(o);return `${pad(d.getDate())} ${MON[d.getMonth()]} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} UTC${sg}${pad(Math.floor(a/60))}:${pad(a%60)}`}
+function footer(x,W,H,fs,fh,L,R){x.fillStyle='#1E2A3B';x.fillRect(0,H,W,fh);x.fillStyle='#E8736A';x.fillRect(0,H,W,Math.max(3,Math.round(fs*.18)));
+x.font=`500 ${fs}px "DM Mono",monospace`;x.fillStyle='#fff';x.textBaseline='middle';const y1=H+fh*.4,y2=H+fh*.73;
+x.textAlign='left';x.fillText(L[0],fs,y1);x.fillText(L[1],fs,y2);x.textAlign='right';x.fillText(R[0],W-fs,y1);x.fillText(R[1],W-fs,y2)}
+async function snap(){if(Cam.busy||open==null)return;if(!vid.videoWidth){toast('Camera not ready');return}Cam.busy=true;Cam.lastSnap=performance.now();
+try{const W=vid.videoWidth,H=vid.videoHeight,fs=Math.max(16,Math.round(W/46)),fh=Math.round(fs*3.4);const c=document.createElement('canvas');c.width=W;c.height=H+fh;const x=c.getContext('2d');
+x.drawImage(vid,0,0,W,H);const roll=Cam.got?Cam.roll:0;if(Cam.lines)drawLines(x,W,H,roll,Math.max(2,W/360),Cam.got&&Math.abs(roll)<1,.9);
+const now=new Date(),t=T(),p=Cam.pos;let b0=`T${open+1} · ${base()}`;if(b0.length>34)b0=b0.slice(0,33)+'…';
+footer(x,W,H,fs,fh,[b0,stamp(now)],[p?`${p.latitude.toFixed(6)}, ${p.longitude.toFixed(6)} ±${Math.round(p.accuracy)} m`:'GPS: no fix',`${Cam.head!=null?'Hdg '+Math.round(Cam.head)+'°M '+card(Cam.head):'Hdg n/a'} · Cam tilt ${Cam.got?roll.toFixed(1)+'°':'n/a'}`]);
+const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(!blob)throw new Error('encode');
+const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await idb.put(id,blob);
+t.photos.push({id,time:now.toISOString(),lat:p?p.latitude:null,lon:p?p.longitude:null,acc:p?p.accuracy:null,head:Cam.head,tilt:Cam.got?+roll.toFixed(1):null,lines:Cam.lines});save();camCount();
+const f=$('#flash');f.style.transition='none';f.style.opacity='.85';requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .35s';f.style.opacity='0'}));if(navigator.vibrate)navigator.vibrate(30)}
+catch(e){toast('Photo failed to save')}finally{Cam.busy=false}}
+
+/* ---------- boot ---------- */
+if(document.fonts&&document.fonts.load)document.fonts.load('500 20px "DM Mono"').catch(()=>{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+render();
+})();
+</script>
+</body>
+</html>
