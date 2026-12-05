@@ -211,7 +211,7 @@ return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)
 const pad=n=>String(n).padStart(2,'0');
 function today(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
 function blankJob(){return{sample:false,client:'',street:'',suburb:'',statePc:'',contact:'',email:'',crew:S.crew,difficulty:'',dchips:[],dnote:'',trees:[],extras:{},date:today()}}
-function sampleJob(){const j=blankJob();return Object.assign(j,{sample:true,client:'Jo Example',street:'14 Oak St',suburb:'Merewether',statePc:'NSW 2291',contact:'0400 000 000',email:'jo@example.com',difficulty:'Moderate',dchips:['Tight access'],dnote:'Side gate 1.1 m wide. Park on street.',
+function sampleJob(){const j=blankJob();return Object.assign(j,{sample:true,client:'Jo Example',street:'14 Oak St',suburb:'Merewether',statePc:'NSW 2291',contact:'',email:'',difficulty:'Moderate',dchips:['Tight access'],dnote:'Side gate 1.1 m wide. Park on street.',
 trees:[{species:'Eucalyptus globulus (Blue Gum)',works:['Deadwood','Crown lift'],hours:3,haz:['Over structure'],L:2,C:3,notes:'Large limb over carport.',photos:[]},
 {species:'Pinus radiata (Radiata Pine)',works:['Remove to ground','Stump grind'],hours:5,haz:['Needs rigging','Near power'],L:3,C:3,notes:'Dismantle and rig over fence. Service line to house on north side.',photos:[]}],
 extras:{'Green waste':2,'Truck':1,'Chipper':1}})}
@@ -282,7 +282,7 @@ function vJob(){return `${sampleNote()}<h2>Job</h2>
 <label class="field"><span>Street address</span><input id="f-street" data-b="j.street" value="${esc(J.street)}" placeholder="14 Oak St" autocapitalize="words"></label>
 <div class="grid2"><label class="field"><span>Suburb</span><input id="f-suburb" data-b="j.suburb" value="${esc(J.suburb)}" autocapitalize="words"></label>
 <label class="field"><span>State and postcode</span><input id="f-statepc" data-b="j.statePc" value="${esc(J.statePc||'')}" placeholder="NSW 2291" autocapitalize="characters"></label></div>
-<label class="field"><span>Mobile / phone</span><input id="f-contact" data-b="j.contact" type="tel" inputmode="tel" value="${esc(fmtPhone(J.contact))}" placeholder="0400 000 000" autocomplete="off"></label>
+<label class="field"><span>Mobile / phone</span><input id="f-contact" data-b="j.contact" type="tel" inputmode="tel" value="${esc(fmtPhone(J.contact))}" autocomplete="off"></label>
 <label class="field"><span>Email</span><input id="f-email" data-b="j.email" type="email" inputmode="email" value="${esc(J.email||'')}" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
 <div class="row" style="justify-content:space-between"><span>Crew size</span>${stepper('crew',J.crew,'')}</div>
 </div>
