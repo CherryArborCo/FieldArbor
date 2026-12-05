@@ -7,6 +7,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ArborField Quote</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
@@ -114,13 +115,15 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 "DM Sans",s
 .cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff;overflow:hidden}
 .cam video,.cam canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .hud{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 24px;background:linear-gradient(rgba(0,0,0,.6),transparent);display:flex;justify-content:space-between;gap:10px}
-.tilt b{display:block;font:500 42px/1 "DM Mono",monospace}
-.tilt span{font-size:15px}
+.hud{padding-bottom:16px!important;background:linear-gradient(rgba(0,0,0,.45),transparent)!important}
+.tilt{background:rgba(0,0,0,.35);border-radius:10px;padding:5px 9px;align-self:flex-start}
+.tilt b{display:inline;font:500 18px/1.2 "DM Mono",monospace;margin-right:6px}
+.tilt span{font-size:13px}
 .tilt.lv b{color:#7DE3A6}
-.meta{text-align:right;font:500 14px/1.6 "DM Mono",monospace;white-space:nowrap}
+.meta{text-align:right;font:500 12px/1.5 "DM Mono",monospace;white-space:nowrap;background:rgba(0,0,0,.35);border-radius:10px;padding:5px 9px;align-self:flex-start}
 .camctl{position:absolute;left:0;right:0;bottom:0;padding:24px 16px calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.65));display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
 .camctl .r{display:flex;gap:8px;justify-content:flex-end}
-.cbtn{border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;border-radius:999px;padding:10px 14px;font-size:15px;min-height:46px;justify-self:start}
+.cbtn{white-space:nowrap;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;border-radius:999px;padding:10px 14px;font-size:15px;min-height:46px;justify-self:start}
 .cbtn.on{background:#fff;color:#000}
 .shutter{width:80px;height:80px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.2);transition:background .15s,box-shadow .15s}
 .shutter.ready{background:var(--cherry);box-shadow:0 0 0 5px #7DE3A6}
@@ -144,7 +147,7 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 "DM Sans",s
 <div class="hud"><div class="tilt" id="tilt"><b>—</b><span>Starting sensors…</span></div><div class="meta" id="cmeta"></div></div>
 <div class="cammsg" id="cammsg" hidden></div>
 <div class="camcount" id="camcount"></div>
-<div class="camctl"><button class="cbtn" data-a="camClose">Done</button><button class="shutter" id="shutter" data-a="snap" aria-label="Take photo"></button><div class="r"><button class="cbtn on" id="bLines" data-a="camLines">Lines</button><button class="cbtn" id="bAuto" data-a="camAuto">Auto</button></div></div>
+<div class="camctl"><button class="cbtn" data-a="camClose">Done</button><button class="shutter" id="shutter" data-a="snap" aria-label="Take photo"></button><div class="r"><button class="cbtn" id="bLines" data-a="camLines">Lean</button><button class="cbtn" id="bAuto" data-a="camAuto">Auto</button></div></div>
 <div class="flash" id="flash"></div>
 </div>
 <div class="viewer" id="viewer" hidden></div>
@@ -271,7 +274,7 @@ function vJob(){return `${sampleNote()}<h2>Job</h2>
 <p class="muted">Photos will be named <span class="mono" id="basePrev">${esc(base()+'-'+yymmdd())}</span>-T1-1.jpg</p>
 <h3>Job file</h3>
 <p class="muted" style="margin-top:0">${J.exportedAt?'Last exported '+esc(new Date(J.exportedAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'.':'Not exported yet.'} A job file holds the whole job and its photos, so you can save it to Drive and reopen it later.</p>
-<div class="grid2"><button class="btn alt" data-a="exportJob">Save file</button><button class="btn alt" data-a="importJob">Open file</button></div>
+<div class="grid2"><button class="btn alt" data-a="exportJob">Save backup</button><button class="btn alt" data-a="importJob">Open backup</button></div>
 <input type="file" id="f-import" accept=".json,application/json" hidden>
 <button class="btn danger block" data-a="newJob" style="margin-top:18px">New job</button>`}
 
@@ -301,8 +304,8 @@ ${m.length?`<div class="miss"><b>${m.length} thing${m.length===1?'':'s'} missing
 <p class="muted" style="margin:10px 0 0">Under ${esc(String(+(S.dayLen/2).toFixed(2)))} hrs bills in hours, ${esc(fmtH(S.minHrs))} hr minimum. Then half days, with up to ${esc(fmtH(S.dayLen))} hrs as a day. Loading is the average of every tree's rating.</p></div>
 <h3>Extras</h3><div class="card" style="padding-block:4px">${S.extras.map((e,i)=>`<div class="exrow"><span><b>${esc(e.name)}</b>${e.unit?`<br><span class="muted">${esc(e.unit)}</span>`:''}</span>${stepper('ext',J.extras[e.name]||0,'',i)}</div>`).join('')||'<p class="muted">Add extras in Settings.</p>'}</div>
 <h3 class="hc">For Xero <button class="lnk" data-a="copyX">Copy</button></h3><div class="scroll"><table class="lines"><tbody>${L.map(l=>`<tr><td><b>${esc(l[0])}</b>${l[2]?`<br><span class="muted">${esc(l[2])}</span>`:''}</td><td class="n">${esc(l[1])}</td></tr>`).join('')||'<tr><td class="muted">Add trees and hours to build the quote.</td></tr>'}</tbody></table></div>
-<div class="grid2" style="margin-top:14px"><button class="btn alt" data-a="exportJob">Save file</button><button class="btn cherry" data-a="exportAll">Export</button></div>
-<p class="muted" style="margin:6px 0 0">${J.exportedAt?'File saved '+esc(new Date(J.exportedAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):'File not saved yet'} · Export sends the scope, Xero note and ${nPhotos()} photo${nPhotos()===1?'':'s'}</p>
+<div class="grid2" style="margin-top:14px"><button class="btn alt" data-a="exportJob">Save backup</button><button class="btn cherry" data-a="exportPdf">Export PDF</button></div>
+<p class="muted" style="margin:6px 0 0"><b>Export PDF</b> makes one PDF with this summary, the scope and ${nPhotos()} photo${nPhotos()===1?'':'s'}. <b>Save backup</b> saves a file you can reopen in this app (${J.exportedAt?'last saved '+esc(new Date(J.exportedAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):'not saved yet'}). ${nPhotos()?'<button class="lnk" data-a="photos">Save full-size photos</button>':''}</p>
 <h3 class="hc">Trees <button class="lnk" data-a="copyS">Copy scope</button></h3>
 ${J.trees.map(treeCard).join('')||'<p class="muted">No trees yet.</p>'}`}
 
@@ -347,7 +350,47 @@ async function exportJob(){toast('Preparing job file…');const photos={};
 for(const t of J.trees)for(const ph of t.photos){const b=await idb.get(ph.id).catch(()=>null);if(b)photos[ph.id]=await toDataURL(b)}
 const now=new Date().toISOString();const data={app:'arborfield-quote',version:1,exportedAt:now,settings:{dayLen:S.dayLen},job:Object.assign({},J,{exportedAt:now}),photos};
 const file=new File([JSON.stringify(data)],`${base()}-${yymmdd()}-job.json`,{type:'application/json'});
-if(await offerFile(file)){J.exportedAt=now;save();render();toast('File saved')}}
+if(await offerFile(file)){J.exportedAt=now;save();render();toast('Backup saved')}}
+/* ---------- PDF ---------- */
+async function shrink(blob,maxW){const im=await createImageBitmap(blob);const s=Math.min(1,maxW/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(im.close)im.close();return{d:c.toDataURL('image/jpeg',.72),w:c.width,h:c.height}}
+const pdfTxt=s=>String(s??'').replace(/→/g,'->').replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
+async function exportPdf(){if(!window.jspdf)throw new Error('nolib');const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+const PW=210,PH=297,M=16,CW=PW-2*M,NAVY=[44,62,90],CH=[232,115,106],INK=[30,42,59],MUT=[98,107,124],LINE=[224,216,202];let y=0;
+const q=calc(),addr=[J.street,J.suburb].filter(Boolean).join(', '),site=[J.difficulty,J.dchips.join(', ').toLowerCase()].filter(Boolean).join(' — ');
+const need=h=>{if(y+h>PH-18){doc.addPage();y=M}};
+const text=(s,x,opt={})=>{doc.setFont('helvetica',opt.b?'bold':'normal');doc.setFontSize(opt.fs||10);doc.setTextColor(...(opt.c||INK));const L=doc.splitTextToSize(pdfTxt(s),opt.w||CW);const lh=(opt.fs||10)*0.42;L.forEach(l=>{need(lh);doc.text(l,x,y+lh*.8);y+=lh});return L.length};
+const rule=()=>{need(4);doc.setDrawColor(...LINE);doc.setLineWidth(.3);doc.line(M,y+1.5,PW-M,y+1.5);y+=4};
+const head=s=>{y+=3;need(12);doc.setFillColor(...CH);doc.rect(M,y+1,3,5,'F');text(s,M+6,{b:true,fs:13,c:NAVY});y+=1.5};
+/* header band */
+doc.setFillColor(...NAVY);doc.rect(0,0,PW,30,'F');doc.setFillColor(...CH);doc.rect(0,30,PW,1.2,'F');
+doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('Quote notes',M,14);
+doc.setFont('helvetica','normal');doc.setFontSize(10);doc.text(pdfTxt(`${base()}-${yymmdd()}`),M,22);
+const d=new Date(J.date||today());doc.text(`${d.getDate()} ${MON[d.getMonth()]} ${d.getFullYear()}`,PW-M,14,{align:'right'});
+doc.text('Cherry Arbor Co.',PW-M,22,{align:'right'});y=38;
+/* client */
+text(J.client||'Client not set',M,{b:true,fs:12});if(addr)text(addr,M);if(J.contact)text(J.contact,M,{c:MUT});
+if(site){y+=1;text('Site: '+site,M)}if(J.dnote)text('Site note: '+J.dnote,M,{c:MUT});
+/* summary */
+head('Summary');const rows=xero(q);if(!rows.length)text('No trees or hours yet.',M,{c:MUT});
+rows.forEach(r=>{need(7);const top=y;text(r[0],M,{b:true,w:60});const yl=y;y=top;text(r[1],M+62,{w:CW-62});if(r[2]){text(r[2],M+62,{fs:9,c:MUT,w:CW-62})}y=Math.max(y,yl)+1;rule()});
+/* trees */
+head('Scope of works');
+for(let i=0;i<J.trees.length;i++){const t=J.trees[i];need(18);y+=1;
+text(`T${i+1} — ${t.species||'Species to confirm'}`,M,{b:true,fs:11.5});
+text(`${hr(t.hours)} · risk ${t.L!=null?pct(t)+'% ('+LIK[t.L]+' × '+CON[t.C]+')':'not rated'}`,M,{fs:9,c:MUT});y+=1;
+(t.works.length?t.works:['Works to confirm']).forEach(w=>{const s=(S.works.find(x=>x.name===w)||{}).scope||w;const top=y;text('•',M+1);y=top;text(s,M+5,{w:CW-5})});
+if(t.haz.length){y+=.5;text('Hazards: '+t.haz.join(', ').toLowerCase(),M,{fs:9.5,c:MUT})}
+if(t.notes){y+=.5;text('Notes: '+t.notes,M,{fs:9.5})}
+if(t.photos.length){y+=2;const gap=4,pw=(CW-2*gap)/3;let col=0,rowH=0;
+for(let k=0;k<t.photos.length;k++){const b=await idb.get(t.photos[k].id).catch(()=>null);if(!b)continue;const im=await shrink(b,900),ph=pw*im.h/im.w;
+if(col===0){need(ph+6);rowH=0}doc.addImage(im.d,'JPEG',M+col*(pw+gap),y,pw,ph);doc.setFontSize(7.5);doc.setTextColor(...MUT);doc.text(`T${i+1}-${k+1}`,M+col*(pw+gap),y+ph+3);rowH=Math.max(rowH,ph+5);
+col++;if(col===3){col=0;y+=rowH}}if(col)y+=rowH}
+y+=2;rule()}
+if(!J.trees.length)text('No trees added.',M,{c:MUT});
+/* footers */
+const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...MUT);doc.text('ArborField Quote · not a quote to the client; prices are set in Xero',M,PH-8);doc.text(`${p} / ${n}`,PW-M,PH-8,{align:'right'})}
+const file=new File([doc.output('blob')],`${base()}-${yymmdd()}-quote.pdf`,{type:'application/pdf'});
+if(await offerFile(file))toast('PDF ready')}
 async function importJob(file){let data;try{data=JSON.parse(await file.text())}catch(e){toast('That file could not be read');return}
 if(!data||data.app!=='arborfield-quote'||!data.job||!Array.isArray(data.job.trees)){toast('Not an ArborField job file');return}
 try{await idb.clear()}catch(e){}urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();
@@ -398,13 +441,14 @@ share:()=>shareText(),
 photos:()=>savePhotos(),
 exportJob:()=>exportJob().catch(()=>toast('Save failed')),
 exportAll:()=>exportAll().catch(()=>toast('Export failed')),
+exportPdf:(v,b)=>{if(b.disabled)return;b.disabled=true;const o=b.textContent;b.textContent='Making PDF…';exportPdf().catch(e=>toast(e&&e.message==='nolib'?'PDF needs signal the first time':'PDF failed')).finally(()=>{b.disabled=false;b.textContent=o})},
 goField:v=>{tab='job';store('afq-tab',tab);render();const el=document.getElementById(v);if(el){el.scrollIntoView({block:'center'});if(v!=='f-dnote')el.focus({preventScroll:true})}},
 importJob:(v,b)=>{const go=()=>$('#f-import').click();if(J.sample||(!J.trees.length&&!J.client))go();else arm(b,go,'Tap again: replaces this job')},
 newJob:(v,b)=>arm(b,async()=>{try{await idb.clear()}catch(e){}urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();J=blankJob();save();tab='job';store('afq-tab',tab);render();toast('New job started')},J.exportedAt||J.sample?'Tap again: clears trees and photos':'Not exported! Tap again to clear anyway'),
 resetSet:(v,b)=>arm(b,()=>{S=clone(DEF);store('afq-settings',S);render();toast('Settings reset')}),
 camClose:()=>closeCam(),
 snap:()=>snap(),
-camLines:()=>{Cam.lines=!Cam.lines;$('#bLines').classList.toggle('on',Cam.lines)},
+camLines:()=>{Cam.lines=!Cam.lines;$('#bLines').classList.toggle('on',Cam.lines);toast(Cam.lines?'Lean lines on: they appear in the photo':'Lean lines off')},
 camAuto:()=>{Cam.auto=!Cam.auto;$('#bAuto').classList.toggle('on',Cam.auto);toast(Cam.auto?'Auto: fires when level and steady':'Auto off')}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=ACT[b.dataset.a];if(f)f(b.dataset.v,b,e)});
 document.addEventListener('input',e=>{const el=e.target,k=el.dataset&&el.dataset.b;if(!k)return;const v=el.value,[ns,a,b]=k.split('.');
@@ -420,7 +464,7 @@ else if(ns==='m'){const n=Math.max(0,Math.min(100,+v||0));S.matrix[+a][+b]=n;el.
 /* ---------- camera ---------- */
 const vid=$('#vid'),ov=$('#ov'),rad=Math.PI/180;
 const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-const Cam={stream:null,geo:null,pos:null,roll:0,pitch:0,head:null,absSeen:false,hist:[],auto:false,lines:true,raf:0,got:false,opened:0,lastSnap:0,readySince:0,busy:false};
+const Cam={stream:null,geo:null,pos:null,roll:0,pitch:0,head:null,absSeen:false,hist:[],auto:false,lines:false,raf:0,got:false,opened:0,lastSnap:0,readySince:0,busy:false};
 const norm=a=>((a+180)%360+360)%360-180;
 const card=h=>['N','NE','E','SE','S','SW','W','NW'][Math.round(((h%360)+360)%360/45)%8];
 function heading(al,be,ga){const x=(be||0)*rad,y=(ga||0)*rad,z=(al||0)*rad;const cX=Math.cos(x),cY=Math.cos(y),cZ=Math.cos(z),sX=Math.sin(x),sY=Math.sin(y),sZ=Math.sin(z);
@@ -452,7 +496,7 @@ cancelAnimationFrame(Cam.raf);$('#cam').hidden=true;renderSheet()}
 function seg(x,x1,y1,x2,y2,c,w,d){x.beginPath();x.setLineDash(d);x.strokeStyle=c;x.lineWidth=w;x.moveTo(x1,y1);x.lineTo(x2,y2);x.stroke();x.setLineDash([])}
 function label(x,s,px,py,fs){x.lineWidth=fs*.3;x.strokeStyle='rgba(0,0,0,.65)';x.strokeText(s,px,py);x.fillStyle='#fff';x.fillText(s,px,py)}
 function drawLines(x,W,H,roll,lw,lv,oyF){const cx=W/2,oy=H*oyF,R=Math.hypot(W,H)*1.2;x.save();x.lineCap='round';
-const fs=Math.max(14,Math.round(Math.min(W,H)/34));x.font=`500 ${fs}px "DM Mono",monospace`;x.textAlign='center';x.textBaseline='middle';
+const fs=Math.max(12,Math.round(Math.min(W,H)/40));x.font=`500 ${fs}px "DM Mono",monospace`;x.textAlign='center';x.textBaseline='middle';
 [-15,-10,-5,5,10,15].forEach(a=>{const t=(a-roll)*rad;seg(x,cx,oy,cx+Math.sin(t)*R,oy-Math.cos(t)*R,'rgba(0,0,0,.35)',lw*2.2,[lw*5,lw*4]);seg(x,cx,oy,cx+Math.sin(t)*R,oy-Math.cos(t)*R,'rgba(232,115,106,.95)',lw*(a%10===0?1.3:.9),[lw*5,lw*4]);const d=oy*(.42+Math.abs(a)/5*.15);label(x,Math.abs(a)+'°',cx+Math.sin(t)*d,oy-Math.cos(t)*d,fs)});
 const t=-roll*rad,ux=Math.sin(t),uy=-Math.cos(t),px=Math.cos(t),py=Math.sin(t),col=lv?'#7DE3A6':'#fff';
 seg(x,cx-ux*H*.15,oy-uy*H*.15,cx+ux*R,oy+uy*R,'rgba(0,0,0,.55)',lw*3.4,[]);seg(x,cx-ux*H*.15,oy-uy*H*.15,cx+ux*R,oy+uy*R,col,lw*1.7,[]);
@@ -466,19 +510,22 @@ const m=$('#cmeta'),g=Cam.pos?`GPS ±${Math.round(Cam.pos.accuracy)} m`:'GPS …
 function loop(){Cam.raf=requestAnimationFrame(loop);const w=ov.clientWidth,h=ov.clientHeight,dpr=Math.min(2,devicePixelRatio||1);
 if(ov.width!==Math.round(w*dpr)||ov.height!==Math.round(h*dpr)){ov.width=Math.round(w*dpr);ov.height=Math.round(h*dpr)}
 const x=ov.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
-const lv=Cam.got&&Math.abs(Cam.roll)<1,st=steady();if(Cam.lines)drawLines(x,w,h,Cam.got?Cam.roll:0,2,lv,.74);hud(lv,st);
+const lv=Cam.got&&Math.abs(Cam.roll)<1,st=steady();if(Cam.lines)drawLines(x,w,h,Cam.got?Cam.roll:0,1.4,lv,.74);hud(lv,st);
 const ready=lv&&st;$('#shutter').classList.toggle('ready',ready);
 if(Cam.auto&&ready){const n=performance.now();if(!Cam.readySince)Cam.readySince=n;if(n-Cam.readySince>700&&n-Cam.lastSnap>2500)snap()}else Cam.readySince=0}
-function stamp(d){const o=-d.getTimezoneOffset(),sg=o>=0?'+':'-',a=Math.abs(o);return `${pad(d.getDate())} ${MON[d.getMonth()]} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} UTC${sg}${pad(Math.floor(a/60))}:${pad(a%60)}`}
+/* Photo time is always eastern Australian time (Australia/Sydney: AEST, or AEDT in daylight saving) */
+function stamp(d){try{const P={};new Intl.DateTimeFormat('en-AU',{timeZone:'Australia/Sydney',day:'2-digit',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',timeZoneName:'short'}).formatToParts(d).forEach(p=>P[p.type]=p.value);
+let z=P.timeZoneName||'';if(!/^AE[DS]T$/.test(z))z=/11/.test(z)?'AEDT':'AEST';return `${P.day} ${P.month} ${P.year} ${P.hour}:${P.minute}:${P.second} ${z}`}
+catch(e){const o=-d.getTimezoneOffset(),sg=o>=0?'+':'-',a=Math.abs(o);return `${pad(d.getDate())} ${MON[d.getMonth()]} ${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} UTC${sg}${pad(Math.floor(a/60))}:${pad(a%60)}`}}
 function footer(x,W,H,fs,fh,L,R){x.fillStyle='#1E2A3B';x.fillRect(0,H,W,fh);x.fillStyle='#E8736A';x.fillRect(0,H,W,Math.max(3,Math.round(fs*.18)));
 x.font=`500 ${fs}px "DM Mono",monospace`;x.fillStyle='#fff';x.textBaseline='middle';const y1=H+fh*.4,y2=H+fh*.73;
 x.textAlign='left';x.fillText(L[0],fs,y1);x.fillText(L[1],fs,y2);x.textAlign='right';x.fillText(R[0],W-fs,y1);x.fillText(R[1],W-fs,y2)}
 async function snap(){if(Cam.busy||open==null)return;if(!vid.videoWidth){toast('Camera not ready');return}Cam.busy=true;Cam.lastSnap=performance.now();
-try{const W=vid.videoWidth,H=vid.videoHeight,fs=Math.max(16,Math.round(W/46)),fh=Math.round(fs*3.4);const c=document.createElement('canvas');c.width=W;c.height=H+fh;const x=c.getContext('2d');
-x.drawImage(vid,0,0,W,H);const roll=Cam.got?Cam.roll:0;if(Cam.lines)drawLines(x,W,H,roll,Math.max(2,W/360),Cam.got&&Math.abs(roll)<1,.9);
+try{const MAXPX=1600,sc=Math.min(1,MAXPX/Math.max(vid.videoWidth,vid.videoHeight)),W=Math.round(vid.videoWidth*sc),H=Math.round(vid.videoHeight*sc),fs=Math.max(16,Math.round(W/46)),fh=Math.round(fs*3.4);const c=document.createElement('canvas');c.width=W;c.height=H+fh;const x=c.getContext('2d');
+x.imageSmoothingQuality='high';x.drawImage(vid,0,0,W,H);const roll=Cam.got?Cam.roll:0;if(Cam.lines)drawLines(x,W,H,roll,Math.max(2,W/360),Cam.got&&Math.abs(roll)<1,.9);
 const now=new Date(),t=T(),p=Cam.pos;let b0=`T${open+1} · ${base()}`;if(b0.length>34)b0=b0.slice(0,33)+'…';
 footer(x,W,H,fs,fh,[b0,stamp(now)],[p?`${p.latitude.toFixed(6)}, ${p.longitude.toFixed(6)} ±${Math.round(p.accuracy)} m`:'GPS: no fix',`${Cam.head!=null?'Hdg '+Math.round(Cam.head)+'°M '+card(Cam.head):'Hdg n/a'} · Cam tilt ${Cam.got?roll.toFixed(1)+'°':'n/a'}`]);
-const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.88));if(!blob)throw new Error('encode');
+const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));if(!blob)throw new Error('encode');
 const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await idb.put(id,blob);
 t.photos.push({id,time:now.toISOString(),lat:p?p.latitude:null,lon:p?p.longitude:null,acc:p?p.accuracy:null,head:Cam.head,tilt:Cam.got?+roll.toFixed(1):null,lines:Cam.lines});save();camCount();
 const f=$('#flash');f.style.transition='none';f.style.opacity='.85';requestAnimationFrame(()=>requestAnimationFrame(()=>{f.style.transition='opacity .35s';f.style.opacity='0'}));if(navigator.vibrate)navigator.vibrate(30)}
