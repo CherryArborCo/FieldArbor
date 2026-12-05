@@ -1,0 +1,25 @@
+/* ArborField Quote: camera look
+   Edit the values below, upload this file to the quote folder, and refresh the app.
+   Sizes are for the phone screen; photos scale them up to match.
+   To go back to the defaults, delete a line (or this whole file). */
+
+:root{
+  /* Level readout (top left) and GPS / heading tag (top right) */
+  --hud-readout-size: 14px;   /* the "2.4°" number */
+  --hud-label-size: 11px;     /* "Rotate left", "Level · steady" */
+  --hud-meta-size: 10px;      /* GPS and heading text */
+  --hud-bg: 0.35;             /* tag background darkness, 0 = clear, 1 = black */
+
+  /* Lean lines (only shown when Lean is switched on) */
+  --lean-line-width: 1;       /* line thickness in px */
+  --lean-label-size: 10;      /* the 5° / 10° / 15° labels, in px */
+  --lean-step: 5;             /* degrees between guides: 5 draws 5°, 10°, 15° (the camera's − + buttons override this on the phone) */
+  --lean-count: 3;            /* how many guides each side */
+  --lean-origin: 0.80;        /* where the lines fan from: 0 = top of screen, 1 = bottom */
+  --lean-crossbar: 0.08;      /* width of the level crossbar, as a share of the screen */
+
+  /* Colours */
+  --lean-guide-colour: #E8736A;   /* angle guides (cherry) */
+  --lean-true-colour: #FFFFFF;    /* true vertical line */
+  --lean-level-colour: #7DE3A6;   /* true vertical when the phone is level */
+}
