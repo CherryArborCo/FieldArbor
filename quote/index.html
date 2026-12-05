@@ -530,9 +530,10 @@ function heading(al,be,ga){const x=(be||0)*rad,y=(ga||0)*rad,z=(al||0)*rad;const
 const Vx=-cZ*sY-sZ*sX*cY,Vy=-sZ*sY+cZ*sX*cY;return (Math.atan2(Vx,Vy)/rad+360)%360}
 function onMotion(e){const g=e.accelerationIncludingGravity;if(!g||g.x==null||g.y==null)return;const s=IOS?-1:1;const ax=g.x*s,ay=g.y*s,az=(g.z||0)*s;
 const so=(screen.orientation&&screen.orientation.angle)||(+window.orientation||0);const r=norm(Math.atan2(-ax,ay)/rad+so);
-if(!Cam.got){Cam.roll=r;Cam.got=true}else Cam.roll=norm(Cam.roll+norm(r-Cam.roll)*0.25);
-Cam.pitch=Cam.pitch*0.8+(-Math.atan2(az,Math.hypot(ax,ay))/rad)*0.2;
-const n=performance.now();Cam.hist.push([n,Cam.roll]);while(Cam.hist.length&&n-Cam.hist[0][0]>700)Cam.hist.shift()}
+/* time-based smoothing: --lean-smoothing seconds in theme.css (higher = steadier, slower) */
+const n=performance.now(),dt=Math.min(.5,Math.max(0,(n-(Cam.lastM||n))/1000));Cam.lastM=n;const k=1-Math.exp(-dt/Math.max(.02,STY.smooth));
+const pt=-Math.atan2(az,Math.hypot(ax,ay))/rad;
+if(!Cam.got){Cam.roll=r;Cam.pitch=pt;Cam.got=true}else{Cam.roll=norm(Cam.roll+norm(r-Cam.roll)*k);Cam.pitch+=(pt-Cam.pitch)*k}Cam.hist.push([n,Cam.roll]);while(Cam.hist.length&&n-Cam.hist[0][0]>700)Cam.hist.shift()}
 function onAbs(e){if(e.alpha==null)return;Cam.absSeen=true;Cam.head=heading(e.alpha,e.beta,e.gamma)}
 function onRel(e){if(e.webkitCompassHeading!=null&&e.webkitCompassHeading>=0)Cam.head=e.webkitCompassHeading;else if(e.absolute&&!Cam.absSeen&&e.alpha!=null)Cam.head=heading(e.alpha,e.beta,e.gamma)}
 function steady(){const h=Cam.hist;if(h.length<5)return false;let lo=1e9,hi=-1e9;h.forEach(p=>{lo=Math.min(lo,p[1]);hi=Math.max(hi,p[1])});return hi-lo<0.5}
@@ -547,7 +548,7 @@ function restartGeo(){if(Cam.geo!=null)navigator.geolocation.clearWatch(Cam.geo)
 function gpsText(){const p=Cam.pos;if(p)return `${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}<br>±${Math.round(p.accuracy)} m`;
 if(Cam.gerr===1)return 'GPS blocked:<br>allow location for this site';if(Cam.gerr==='none')return 'No GPS on this device';if(Cam.gerr===2)return 'GPS unavailable:<br>is Location on?';
 return 'GPS searching…'+(Cam.gerr===3?'<br>try moving outside':'')}
-async function openCam(){STY=readStyle();$('#cam').hidden=false;$('#leanstep').hidden=!Cam.lines;$('#lsv').textContent=leanStep()+'°';$('#cammsg').hidden=true;Object.assign(Cam,{got:false,hist:[],head:null,absSeen:false,readySince:0,opened:performance.now()});
+async function openCam(){STY=readStyle();$('#cam').hidden=false;$('#leanstep').hidden=!Cam.lines;$('#lsv').textContent=leanStep()+'°';$('#cammsg').hidden=true;Object.assign(Cam,{got:false,lastM:0,hist:[],head:null,absSeen:false,readySince:0,opened:performance.now()});
 try{if(window.DeviceMotionEvent&&typeof DeviceMotionEvent.requestPermission==='function')await DeviceMotionEvent.requestPermission();if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')await DeviceOrientationEvent.requestPermission()}catch(e){}
 addEventListener('devicemotion',onMotion);addEventListener('deviceorientationabsolute',onAbs);addEventListener('deviceorientation',onRel);
 startGeo();
@@ -565,7 +566,7 @@ function seg(x,x1,y1,x2,y2,c,w,d){x.beginPath();x.setLineDash(d);x.strokeStyle=c
 function label(x,s,px,py,fs){x.lineWidth=fs*.3;x.strokeStyle='rgba(0,0,0,.65)';x.strokeText(s,px,py);x.fillStyle='#fff';x.fillText(s,px,py)}
 /* Lean line look comes from theme.css (read each time the camera opens) */
 function readStyle(){const cs=getComputedStyle(document.documentElement),g=(n,d)=>{const v=cs.getPropertyValue(n).trim();return v||d},num=(n,d)=>{const v=parseFloat(g(n,''));return isFinite(v)?v:d};
-return{lw:num('--lean-line-width',1),fs:num('--lean-label-size',10),step:Math.min(15,Math.max(1,Math.round(num('--lean-step',5)))),count:Math.min(6,Math.max(1,Math.round(num('--lean-count',3)))),origin:Math.min(.98,Math.max(.1,num('--lean-origin',.8))),bar:Math.max(0,num('--lean-crossbar',.08)),
+return{smooth:Math.min(2,Math.max(0,num('--lean-smoothing',.35))),lw:num('--lean-line-width',1),fs:num('--lean-label-size',10),step:Math.min(15,Math.max(1,Math.round(num('--lean-step',5)))),count:Math.min(6,Math.max(1,Math.round(num('--lean-count',3)))),origin:Math.min(.98,Math.max(.1,num('--lean-origin',.8))),bar:Math.max(0,num('--lean-crossbar',.08)),
 guide:g('--lean-guide-colour','#E8736A'),truth:g('--lean-true-colour','#FFFFFF'),level:g('--lean-level-colour','#7DE3A6')}}
 let STY=readStyle();
 /* Lean step: the phone's own choice (camera − +) wins over theme.css */
