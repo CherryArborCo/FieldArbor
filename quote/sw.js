@@ -1,5 +1,5 @@
 // ArborField Quote: offline cache. Network first, falls back to the cached copy when there's no signal.
-const CACHE = 'afq-v1';
+const CACHE = 'afq-v2';
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(['./', './index.html'])).then(() => self.skipWaiting()));
 });
