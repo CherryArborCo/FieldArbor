@@ -209,6 +209,7 @@ const CONS=['Insig.','Minor','Mod.','Major','Catas.'];
 const HAZ=['Deadwood / decay','Lean','Over structure','Near power','Near road / footpath','Poor access','Needs rigging','Unstable ground'];
 const DCH=['Steep block','Tight access','No truck access','Long carry to chipper','Traffic management','Overhead lines','Soft ground'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const APP_VERSION='261206-2040';
 const DEF={dayLen:8.5,crew:2,minHrs:2,matrixV:2,
 matrix:[[0,0,0,8,15],[0,0,8,15,22],[0,8,15,22,27],[8,15,22,27,30],[15,22,27,30,30]],
 works:[
@@ -373,7 +374,8 @@ function vSet(){return `<h2>Settings</h2><p class="muted">Saved on this phone. L
 <h3>Standard works</h3><p class="muted" style="margin-top:0">One per line: <b>Name | scope wording</b></p><textarea id="s-works" data-b="s.works" rows="10">${esc(S.works.map(w=>w.name+' | '+w.scope).join('\n'))}</textarea>
 <h3>Extras</h3><p class="muted" style="margin-top:0">One per line: <b>Name | unit</b> (use your Xero item names or codes)</p><textarea id="s-extras" data-b="s.extras" rows="6">${esc(S.extras.map(e=>e.unit?e.name+' | '+e.unit:e.name).join('\n'))}</textarea>
 <h3>Species list</h3><p class="muted" style="margin-top:0">One per line</p><textarea id="s-species" data-b="s.species" rows="8">${esc(S.species.join('\n'))}</textarea>
-<button class="btn danger block" data-a="resetSet" style="margin-top:18px">Reset to example settings</button>`}
+<button class="btn danger block" data-a="resetSet" style="margin-top:18px">Reset to example settings</button>
+<p class="muted" style="text-align:center;margin-top:18px">App version ${APP_VERSION} · theme ${getComputedStyle(document.documentElement).getPropertyValue('--lean-dash').trim()?'loaded':'not found'}</p>`}
 
 function vSheet(){const i=open,t=T(),p=pct(t);
 return `<header><h2>T${i+1}</h2><button class="btn cherry" data-a="closeTree">Done</button></header><div class="in">
