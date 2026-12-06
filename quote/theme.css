@@ -11,7 +11,7 @@
   --hud-bg: 0.35;             /* tag background darkness, 0 = clear, 1 = black */
 
   /* Steadiness of the level readout and lean lines */
-  --lean-smoothing: 0.35;     /* seconds: 0.15 = quick and twitchy, 0.35 = steady, 0.8 = very calm but slow to catch up */
+  --lean-smoothing: 0.45;     /* seconds: 0.15 = quick and twitchy, 0.35 = steady, 0.8 = very calm but slow to catch up */
 
   /* Lean lines (only shown when Lean is switched on) */
   --lean-line-width: 1;       /* line thickness in px */
