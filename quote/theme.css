@@ -42,7 +42,7 @@
   --hud-label-size: 11px;     /* "Rotate left", "Level · steady" */
   --hud-meta-size: 10px;      /* GPS and heading text */
   --hud-bg: 0.35;             /* tag background darkness: 0 = clear, 1 = black */
-  --lean-smoothing: 0.35;     /* steadiness in seconds: 0.15 = quick and twitchy, 0.35 = steady, 0.8 = very calm but slow */
+  --lean-smoothing: 0.45;     /* steadiness in seconds: 0.15 = quick and twitchy, 0.35 = steady, 0.8 = very calm but slow */
 
   /* ---------- 4. Camera buttons ---------- */
   --cam-shutter-ready: #E8736A;   /* shutter fill when level and steady */
@@ -51,15 +51,15 @@
 
   /* ---------- 5. Lean lines (only shown when Lean is on) ---------- */
   --lean-step: 5;             /* degrees between guides: 5 draws 5°, 10°, 15° (the camera's − + buttons override this on the phone) */
-  --lean-count: 3;            /* how many guides each side */
-  --lean-length: 0.5;         /* how far the lines reach up, as a share of screen height: 0.3 = short, 0.5 = half, 1 = full */
-  --lean-origin: 0.80;        /* where the lines fan from: 0 = top of screen, 1 = bottom */
-  --lean-line-width: 2;       /* guide line thickness, in px on the phone screen */
-  --lean-true-width: 1.8;     /* true vertical and crossbar thickness, as a multiple of the guide width */
-  --lean-dash: 4;             /* 0 = solid guides; 4 = dashed (bigger number = longer dashes) */
+  --lean-count: 2;            /* how many guides each side */
+  --lean-length: 0.3;         /* how far the lines reach up, as a share of screen height: 0.3 = short, 0.5 = half, 1 = full */
+  --lean-origin: 0.60;        /* where the lines fan from: 0 = top of screen, 1 = bottom */
+  --lean-line-width: 4;       /* guide line thickness, in px on the phone screen */
+  --lean-true-width: 2;     /* true vertical and crossbar thickness, as a multiple of the guide width */
+  --lean-dash: 6;             /* 0 = solid guides; 4 = dashed (bigger number = longer dashes) */
   --lean-outline: 0;          /* dark edge around lines and labels: 0 = none (solid colour only), 0.5 = soft, 1 = strong */
-  --lean-crossbar: 0.08;      /* width of the level crossbar, as a share of the screen (0 = none) */
-  --lean-label-size: 13;      /* the 5° / 10° / 15° labels, in px */
+  --lean-crossbar: 0.15;      /* width of the level crossbar, as a share of the screen (0 = none) */
+  --lean-label-size: 14;      /* the 5° / 10° / 15° labels, in px */
   --lean-label-weight: 700;   /* 700 = bold, 500 = regular */
   --lean-guide-colour: #FF3B30;   /* angle guides */
   --lean-label-colour: #FFFFFF;   /* angle labels */
