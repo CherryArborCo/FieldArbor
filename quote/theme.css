@@ -54,7 +54,7 @@
   --lean-count: 2;            /* how many guides each side */
   --lean-length: 0.3;         /* how far the lines reach up, as a share of screen height: 0.3 = short, 0.5 = half, 1 = full */
   --lean-origin: 0.60;        /* where the lines fan from: 0 = top of screen, 1 = bottom */
-  --lean-line-width: 4;       /* guide line thickness, in px on the phone screen */
+  --lean-line-width: 8;       /* guide line thickness, in px on the phone screen */
   --lean-true-width: 2;     /* true vertical and crossbar thickness, as a multiple of the guide width */
   --lean-dash: 6;             /* 0 = solid guides; 4 = dashed (bigger number = longer dashes) */
   --lean-outline: 0;          /* dark edge around lines and labels: 0 = none (solid colour only), 0.5 = soft, 1 = strong */
@@ -74,8 +74,8 @@
 
   /* ---------- 7. Photo markup ---------- */
   --mark-colours: #FF3B30 #FFD400 #FFFFFF #34C759;   /* swatches, left to right (up to 6, separated by spaces) */
-  --mark-thin: 3;             /* thin line thickness, in px on the phone screen */
-  --mark-thick: 5;            /* thick line thickness */
+  --mark-thin: 2;             /* thin line thickness, in px on the phone screen */
+  --mark-thick: 4;            /* thick line thickness */
   --mark-text-size: 16;       /* label size in px (thick makes it 1.5x) */
   --mark-outline: 0;          /* edge around marks: 0 = none (solid colour only), 0.45 = soft dark edge, 1 = strong */
   --mk-bg: #14181F;           /* editor background behind the photo */
