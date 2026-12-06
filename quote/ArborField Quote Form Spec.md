@@ -78,6 +78,9 @@ Replaces a plain photo field. Opens full screen from the tree step.
 - **Lean** toggle in the camera turns the lean lines on; **off by default**. Lines only appear in the photo when on
 - Compact level readout (top left) and GPS/heading (top right) so they don't block the view
 - **Lean step** − + control (cherry buttons) appears in the camera when Lean is on: 1° to 15° between guides, 3 guides each side by default. Saved on the phone and overrides theme.css; Settings shows both values with "Copy for theme.css" and "Use theme.css value"
+- **Lean lines are solid colour** (no dark edge), bolder: 2 px dashed guides, a heavier solid true vertical, bold 13 px labels. They reach half the screen height by default (`--lean-length`)
+- theme.css is organised in 8 numbered sections (app colours, fonts, camera readouts, camera buttons, lean lines, photo stamp, photo markup, PDF incl. title and company text)
+- **Photo stamp** colours and text size are set in theme.css
 - **Smoothing:** time-based, so it feels the same on any phone; strength set by `--lean-smoothing` in theme.css (default 0.35 s)
 - **theme.css** (separate file in the quote folder) holds every camera size and colour, plus smoothing: readout and tag sizes, line width, label size, which angles to draw, fan origin, crossbar width, colours. Edit it on GitHub and refresh. If it's missing, built-in defaults apply
 - No image stabilisation: web pages can't reach the phone's stabilisation, so the steady check stands in for it

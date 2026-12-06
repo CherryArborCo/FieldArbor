@@ -1,14 +1,26 @@
-/* ArborField Quote: theme
+/* ============================================================
+   ArborField Quote: theme
    Everything you might want to adjust by hand lives here.
-   Edit a value, upload this file to the quote folder, and refresh the app.
+
+   How to change something:
+     1. Edit a value on GitHub (pencil icon), keep the ; at the end
+     2. Commit, wait a minute, refresh the app
    Delete a line (or this whole file) to go back to the built-in default.
-   Colours are hex codes like #2C3E5A; pick them at https://htmlcolorcodes.com */
+   Colours are hex codes like #2C3E5A: pick them at https://htmlcolorcodes.com
+
+   Contents
+     1. App colours        5. Lean lines
+     2. Fonts              6. Photo stamp
+     3. Camera readouts    7. Photo markup
+     4. Camera buttons     8. PDF
+   ============================================================ */
 
 :root{
-  /* ---------- App colours (Cherry Arbor Design System v2) ---------- */
+
+  /* ---------- 1. App colours (Cherry Arbor Design System v2) ---------- */
   --navy: #2C3E5A;        /* header, buttons, selected chips */
   --navy2: #1E2A3B;       /* darker navy: text, toasts */
-  --cherry: #E8736A;      /* accent buttons (Camera, Export PDF, Done) */
+  --cherry: #E8736A;      /* accent buttons (Camera, Save PDF, Done) */
   --cherry2: #B9483F;     /* darker cherry: links, warnings */
   --cream: #FAF6EF;       /* page background */
   --ink: #1E2A3B;         /* main text */
@@ -16,38 +28,68 @@
   --line: #E6DFD2;        /* light dividers */
   --edge: #D3C9B8;        /* input and button borders */
   --tint: #F3EDE3;        /* stepper buttons, empty photo tiles */
+  --matrix-colour: #E8736A;   /* risk matrix cells (stronger = higher loading) */
 
-  /* ---------- Fonts ----------
+  /* ---------- 2. Fonts ----------
      DM Sans is used throughout. DM Mono is also loaded (used for the photo stamp).
      Anything else must be a font already on the phone, e.g. system-ui, Georgia, monospace. */
   --font-head: "DM Sans", system-ui, sans-serif;     /* header and page titles */
   --font-body: "DM Sans", system-ui, sans-serif;     /* everything else */
   --font-mono: "DM Sans", system-ui, sans-serif;     /* numbers and base name (set to "DM Mono", monospace for a typewriter look) */
 
-  /* ---------- Photo markup ---------- */
-  --mark-colours: #FF3B30 #FFD400 #FFFFFF #34C759;   /* swatches, left to right (up to 6, separated by spaces) */
-  --mark-thin: 3;           /* thin line thickness, in px on the phone screen */
-  --mark-thick: 5;          /* thick line thickness */
-  --mark-text-size: 16;     /* label size in px (thick makes it 1.5x) */
-  --mark-outline: 0.45;     /* dark edge around marks so they read over foliage: 0 = none, 1 = solid */
-
-  /* ---------- Camera: level readout (top left) and GPS / heading tag (top right) ---------- */
+  /* ---------- 3. Camera readouts: level (top left), GPS and heading (top right) ---------- */
   --hud-readout-size: 14px;   /* the "2.4°" number */
   --hud-label-size: 11px;     /* "Rotate left", "Level · steady" */
   --hud-meta-size: 10px;      /* GPS and heading text */
-  --hud-bg: 0.35;             /* tag background darkness, 0 = clear, 1 = black */
+  --hud-bg: 0.35;             /* tag background darkness: 0 = clear, 1 = black */
+  --lean-smoothing: 0.35;     /* steadiness in seconds: 0.15 = quick and twitchy, 0.35 = steady, 0.8 = very calm but slow */
 
-  /* ---------- Camera: steadiness ---------- */
-  --lean-smoothing: 0.35;     /* seconds: 0.15 = quick and twitchy, 0.35 = steady, 0.8 = very calm but slow to catch up */
+  /* ---------- 4. Camera buttons ---------- */
+  --cam-shutter-ready: #E8736A;   /* shutter fill when level and steady */
+  --cam-ready-ring: #7DE3A6;      /* ring around the shutter when ready */
+  --cam-step-button: #E8736A;     /* the − and + lean step buttons */
 
-  /* ---------- Camera: lean lines (only shown when Lean is on) ---------- */
+  /* ---------- 5. Lean lines (only shown when Lean is on) ---------- */
   --lean-step: 5;             /* degrees between guides: 5 draws 5°, 10°, 15° (the camera's − + buttons override this on the phone) */
   --lean-count: 3;            /* how many guides each side */
-  --lean-line-width: 1;       /* line thickness in px */
-  --lean-label-size: 10;      /* the 5° / 10° / 15° labels, in px */
+  --lean-length: 0.5;         /* how far the lines reach up, as a share of screen height: 0.3 = short, 0.5 = half, 1 = full */
   --lean-origin: 0.80;        /* where the lines fan from: 0 = top of screen, 1 = bottom */
-  --lean-crossbar: 0.08;      /* width of the level crossbar, as a share of the screen */
-  --lean-guide-colour: #E8736A;   /* angle guides */
+  --lean-line-width: 2;       /* guide line thickness, in px on the phone screen */
+  --lean-true-width: 1.8;     /* true vertical and crossbar thickness, as a multiple of the guide width */
+  --lean-dash: 4;             /* 0 = solid guides; 4 = dashed (bigger number = longer dashes) */
+  --lean-outline: 0;          /* dark edge around lines and labels: 0 = none (solid colour only), 0.5 = soft, 1 = strong */
+  --lean-crossbar: 0.08;      /* width of the level crossbar, as a share of the screen (0 = none) */
+  --lean-label-size: 13;      /* the 5° / 10° / 15° labels, in px */
+  --lean-label-weight: 700;   /* 700 = bold, 500 = regular */
+  --lean-guide-colour: #FF3B30;   /* angle guides */
+  --lean-label-colour: #FFFFFF;   /* angle labels */
   --lean-true-colour: #FFFFFF;    /* true vertical line */
-  --lean-level-colour: #7DE3A6;   /* true vertical when the phone is level */
+  --lean-level-colour: #34C759;   /* true vertical when the phone is level */
+
+  /* ---------- 6. Photo stamp (the bar burned into the bottom of every photo) ---------- */
+  --stamp-bg: #1E2A3B;        /* bar colour */
+  --stamp-accent: #E8736A;    /* thin strip along the top of the bar */
+  --stamp-text: #FFFFFF;      /* text colour */
+  --stamp-size: 1;            /* text size: 0.8 = smaller, 1.2 = larger */
+
+  /* ---------- 7. Photo markup ---------- */
+  --mark-colours: #FF3B30 #FFD400 #FFFFFF #34C759;   /* swatches, left to right (up to 6, separated by spaces) */
+  --mark-thin: 3;             /* thin line thickness, in px on the phone screen */
+  --mark-thick: 5;            /* thick line thickness */
+  --mark-text-size: 16;       /* label size in px (thick makes it 1.5x) */
+  --mark-outline: 0;          /* edge around marks: 0 = none (solid colour only), 0.45 = soft dark edge, 1 = strong */
+  --mk-bg: #14181F;           /* editor background behind the photo */
+  --mk-bar: #1E2A3B;          /* editor toolbar */
+  --mk-ring: #FFFFFF;         /* ring around the selected colour */
+  --mk-ring-width: 2.5px;     /* thickness of that ring */
+  --mk-ring-gap: 3px;         /* dark gap between the colour and the ring (0px = no gap) */
+
+  /* ---------- 8. PDF ---------- */
+  --pdf-title: "Quote notes";         /* big title in the header band */
+  --pdf-company: "Cherry Arbor Co.";  /* top right of the header band */
+  --pdf-header: #2C3E5A;      /* header band */
+  --pdf-accent: #E8736A;      /* strip under the header and section markers */
+  --pdf-text: #1E2A3B;        /* main text */
+  --pdf-muted: #626B7C;       /* secondary text */
+  --pdf-rule: #E0D8CA;        /* divider lines */
 }
