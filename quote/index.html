@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>ArborField Quote</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
@@ -133,9 +134,13 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 .mkt svg{width:22px;height:22px}
 .mkt.on{background:#fff;color:var(--navy2)}
 .mkc{width:38px;height:38px;border-radius:50%;border:0;flex:none;position:relative;transition:transform .12s}
-.mkc.on{box-shadow:0 0 0 3px #fff}
+.mkc.on{box-shadow:0 0 0 3px #1E2A3B,0 0 0 5.5px #fff}
 .mks{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;min-height:40px;padding:0 12px;font-size:14px;white-space:nowrap}
 .mkact .btn{flex:1}
+.kjob{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch;margin-bottom:8px}
+.kjo{text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:56px}
+.kjo b{display:block}
+.kjd{border:1px solid #EBC3BE;background:#fff;color:var(--cherry2);border-radius:12px;padding:0 12px;font-weight:700}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy2);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
 .cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff;overflow:hidden}
@@ -229,13 +234,16 @@ species:['Unknown','Eucalyptus obliqua (Messmate)','Eucalyptus globulus (Blue Gu
 /* ---------- storage ---------- */
 const load=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}};
 const store=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){toast('Could not save on this phone')}};
-const idb=(()=>{let dp;const open=()=>dp||(dp=new Promise((res,rej)=>{const r=indexedDB.open('afq-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
-const tx=async(mode,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction('p',mode);const q=fn(t.objectStore('p'));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
-return{put:(k,v)=>tx('readwrite',s=>s.put(v,k)),get:k=>tx('readonly',s=>s.get(k)),del:k=>tx('readwrite',s=>s.delete(k)),clear:()=>tx('readwrite',s=>s.clear())}})();
+/* phone storage: 'p' = photos, 'jobs' = jobs put aside (never wiped by New job or Open backup) */
+const idb=(()=>{let dp;const open=()=>dp||(dp=new Promise((res,rej)=>{const r=indexedDB.open('afq-photos',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('p'))d.createObjectStore('p');if(!d.objectStoreNames.contains('jobs'))d.createObjectStore('jobs')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+const tx=async(st,mode,fn)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction(st,mode);const q=fn(t.objectStore(st));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
+return{put:(k,v)=>tx('p','readwrite',s=>s.put(v,k)),get:k=>tx('p','readonly',s=>s.get(k)),del:k=>tx('p','readwrite',s=>s.delete(k)),
+jput:(k,v)=>tx('jobs','readwrite',s=>s.put(v,k)),jdel:k=>tx('jobs','readwrite',s=>s.delete(k)),jall:()=>tx('jobs','readonly',s=>s.getAll())}})();
+const newId=pre=>pre+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
 const pad=n=>String(n).padStart(2,'0');
 function today(){const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
-function blankJob(){return{sample:false,client:'',street:'',suburb:'',statePc:'',contact:'',email:'',crew:S.crew,difficulty:'',dchips:[],dnote:'',trees:[],extras:{},date:today()}}
+function blankJob(){return{id:newId('j'),sample:false,client:'',street:'',suburb:'',statePc:'',contact:'',email:'',crew:S.crew,difficulty:'',dchips:[],dnote:'',trees:[],extras:{},date:today()}}
 function sampleJob(){const j=blankJob();return Object.assign(j,{sample:true,client:'Jo Example',street:'14 Oak St',suburb:'Merewether',statePc:'NSW 2291',contact:'',email:'',difficulty:'Moderate',dchips:['Tight access'],dnote:'Side gate 1.1 m wide. Park on street.',
 trees:[{species:'Eucalyptus globulus (Blue Gum)',works:['Deadwood','Crown lift'],hours:3,haz:['Over structure'],L:2,C:3,notes:'Large limb over carport.',photos:[]},
 {species:'Pinus radiata (Radiata Pine)',works:['Remove to ground','Stump grind'],hours:5,haz:['Needs rigging','Near power'],L:3,C:3,notes:'Dismantle and rig over fence. Service line to house on north side.',photos:[]}],
@@ -316,11 +324,14 @@ function vJob(){return `${sampleNote()}<h2>Job</h2>
 <div class="chips" style="margin-top:10px">${DCH.map((c,i)=>chip('dchip',i,c,J.dchips.includes(c))).join('')}</div>
 <label class="field" style="margin-top:12px"><span>Site note</span><textarea id="f-dnote" data-b="j.dnote" rows="2" placeholder="Access, parking, anything the crew should know">${esc(J.dnote)}</textarea></label>
 <p class="muted">Photos will be named <span class="mono" id="basePrev">${esc(base()+'-'+yymmdd())}</span>-T1-1.jpg</p>
-<h3>Job file</h3>
-<p class="muted" style="margin-top:0">${J.exportedAt?'Last exported '+esc(new Date(J.exportedAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'.':'Not exported yet.'} A job file holds the whole job and its photos, so you can save it to Drive and reopen it later.</p>
+<h3>Backup</h3>
+<p class="muted" style="margin-top:0">Save backup puts a ZIP job pack on your device: the job, a Photos folder and the PDF. Open backup loads one back. ${J.exportedAt?'Last saved '+esc(new Date(J.exportedAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))+'.':'Not saved yet.'}</p>
 <div class="grid2"><button class="btn alt" data-a="exportJob">Save backup</button><button class="btn alt" data-a="importJob">Open backup</button></div>
-<input type="file" id="f-import" accept=".json,application/json" hidden>
-<button class="btn danger block" data-a="newJob" style="margin-top:18px">New job</button>`}
+<input type="file" id="f-import" accept=".zip,.json,application/zip,application/json" hidden>
+<button class="btn block" data-a="newJob" style="margin-top:12px">New job</button>
+<h3>Jobs on this phone</h3>
+${JOBS.length?JOBS.map(j=>`<div class="kjob"><button class="kjo" data-a="openJob" data-v="${esc(j.id)}"><b>${esc(jobName(j))}</b><span class="muted">${j.trees.length} tree${j.trees.length===1?'':'s'} · ${j.trees.reduce((a,t)=>a+t.photos.length,0)} photos · ${esc(new Date(j.updatedAt||Date.now()).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'}))}</span></button><button class="kjd" data-a="delJob" data-v="${esc(j.id)}" aria-label="Delete job">Delete</button></div>`).join(''):'<p class="muted" style="margin-top:0">None yet. When you start a new job or open a backup, the current job is kept here instead of being wiped.</p>'}
+<p class="muted">${esc(STOREMSG)}</p>`}
 
 function vTrees(){const q=calc();return `${sampleNote()}<h2>Trees</h2>
 ${J.trees.map((t,i)=>{const p=pct(t);return `<button class="tree" data-a="openTree" data-v="${i}"><span class="thumb">${t.photos[0]?`<img data-pid="${esc(t.photos[0].id)}" alt="">`:'T'+(i+1)}</span><span><span class="sp">T${i+1} · ${esc(t.species||'Species not set')}</span><span class="wk">${esc(t.works.join(', ')||'No works picked')}</span></span><span class="num"><b>${fmtH(t.hours)} h</b>${p}% · ${t.photos.length} ph</span></button>`}).join('')}
@@ -348,8 +359,8 @@ ${m.length?`<div class="miss"><b>${m.length} thing${m.length===1?'':'s'} missing
 <p class="muted" style="margin:10px 0 0">Under ${esc(String(+(S.dayLen/2).toFixed(2)))} hrs bills in hours, ${esc(fmtH(S.minHrs))} hr minimum. Then half days, with up to ${esc(fmtH(S.dayLen))} hrs as a day. Loading is the average of every tree's rating.</p></div>
 <h3>Extras</h3><div class="card" style="padding-block:4px">${S.extras.map((e,i)=>`<div class="exrow"><span><b>${esc(e.name)}</b>${e.unit?`<br><span class="muted">${esc(e.unit)}</span>`:''}</span>${stepper('ext',J.extras[e.name]||0,'',i)}</div>`).join('')||'<p class="muted">Add extras in Settings.</p>'}</div>
 <h3 class="hc">For Xero <button class="lnk" data-a="copyX">Copy</button></h3><div class="scroll"><table class="lines"><tbody>${L.map(l=>`<tr><td><b>${esc(l[0])}</b>${l[2]?`<br><span class="muted">${esc(l[2])}</span>`:''}</td><td class="n">${esc(l[1])}</td></tr>`).join('')||'<tr><td class="muted">Add trees and hours to build the quote.</td></tr>'}</tbody></table></div>
-<div class="grid2" style="margin-top:14px"><button class="btn alt" data-a="exportJob">Save backup</button><button class="btn cherry" data-a="exportPdf">Export PDF</button></div>
-<p class="muted" style="margin:6px 0 0"><b>Export PDF</b> makes one PDF with this summary, the scope and ${nPhotos()} photo${nPhotos()===1?'':'s'}. <b>Save backup</b> saves a file you can reopen in this app (${J.exportedAt?'last saved '+esc(new Date(J.exportedAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):'not saved yet'}). ${nPhotos()?'<button class="lnk" data-a="photos">Save full-size photos</button>':''}</p>
+<div class="grid2" style="margin-top:14px"><button class="btn alt" data-a="exportJob">Save backup</button><button class="btn cherry" data-a="exportPdf">Save PDF</button></div>
+<p class="muted" style="margin:6px 0 0"><b>Save PDF</b> saves one PDF with this summary, the scope and ${nPhotos()} photo${nPhotos()===1?'':'s'} to your device (<button class="lnk" data-a="exportPdf" data-share="1" style="min-height:0;padding:0">or share it</button>). <b>Save backup</b> saves a file you can reopen in this app (${J.exportedAt?'last saved '+esc(new Date(J.exportedAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):'not saved yet'}). ${nPhotos()?'<button class="lnk" data-a="photos">Save full-size photos</button>':''}</p>
 <h3 class="hc">Trees <button class="lnk" data-a="copyS">Copy scope</button></h3>
 ${J.trees.map(treeCard).join('')||'<p class="muted">No trees yet.</p>'}`}
 
@@ -392,7 +403,7 @@ const MKTOOLS=[['pen','Pen','<path d="M4 20l4-1 11-11-3-3L5 16z" fill="none" str
 /* Markup look comes from theme.css: colours, line weights, outline */
 function mkStyle(){const cs=getComputedStyle(document.documentElement),g=n=>cs.getPropertyValue(n).trim(),num=(n,d)=>{const v=parseFloat(g(n));return isFinite(v)?v:d};
 const cols=g('--mark-colours').replace(/["']/g,'').split(/[\s,]+/).filter(c=>/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c));
-return{cols:cols.length?cols.slice(0,6):['#FF3B30','#FFD400','#FFFFFF','#34C759'],thin:num('--mark-thin',3),thick:num('--mark-thick',5),text:num('--mark-text-size',16),outline:Math.min(1,Math.max(0,num('--mark-outline',.45)))}}
+return{cols:cols.length?cols.slice(0,6):['#FF3B30','#FFD400','#FFFFFF','#34C759'],thin:num('--mark-thin',3),thick:num('--mark-thick',5),text:num('--mark-text-size',16),outline:Math.min(1,Math.max(0,num('--mark-outline',0)))}}
 let MKS=mkStyle();
 const MK={ph:null,img:null,marks:[],tool:'pen',col:MKS.cols[0],thick:false,cur:null,tp:null};
 const isDark=c=>{const h=c.replace('#','');const f=h.length===3?h.split('').map(x=>x+x).join(''):h;const n=parseInt(f,16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000<80};
@@ -465,18 +476,31 @@ toast(files.length+' photos saved')}
 
 /* ---------- job file ---------- */
 const toDataURL=b=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(f.error);f.readAsDataURL(b)});
+/* Save straight to the device: a Save As window where the browser has one (computers), otherwise Downloads
+   (on Android, Chrome's "Ask where to save files" setting turns this into a choose-a-folder step). */
+async function saveFile(file){
+if(window.showSaveFilePicker){const ext=file.name.split('.').pop(),mime=file.type||'application/octet-stream';
+try{const h=await showSaveFilePicker({suggestedName:file.name,types:[{description:ext.toUpperCase()+' file',accept:{[mime]:['.'+ext]}}]});const w=await h.createWritable();await w.write(file);await w.close();return true}
+catch(e){if(e.name==='AbortError')return false}}
+const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
 async function offerFile(file){
 if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:file.name});return true}catch(e){if(e.name==='AbortError')return false}}
 const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
-async function exportJob(){toast('Preparing job file…');const photos={};
-for(const t of J.trees)for(const ph of t.photos)for(const id of [ph.id,ph.orig].filter(Boolean)){const b=await idb.get(id).catch(()=>null);if(b)photos[id]=await toDataURL(b)}
-const now=new Date().toISOString();const data={app:'arborfield-quote',version:1,exportedAt:now,settings:{dayLen:S.dayLen},job:Object.assign({},J,{exportedAt:now}),photos};
-const file=new File([JSON.stringify(data)],`${base()}-${yymmdd()}-job.json`,{type:'application/json'});
-if(await offerFile(file)){J.exportedAt=now;save();render();toast('Backup saved')}}
+/* ZIP job pack: <Base-YYMMDD>/job.json, <Base-YYMMDD>-quote.pdf, Photos/<Base-YYMMDD>-T1-1.jpg, Photos/Originals/... */
+async function exportJob(){if(!window.JSZip)throw new Error('nozip');toast('Packing job…');const nm=`${base()}-${yymmdd()}`,zip=new JSZip(),dir=zip.folder(nm),photos={};
+for(let i=0;i<J.trees.length;i++){const t=J.trees[i];for(let k=0;k<t.photos.length;k++){const ph=t.photos[k],f=`${nm}-T${i+1}-${k+1}.jpg`;
+const b=await idb.get(ph.id).catch(()=>null);if(b){dir.file('Photos/'+f,b,{binary:true,compression:'STORE'});photos[ph.id]='Photos/'+f}
+if(ph.orig){const o=await idb.get(ph.orig).catch(()=>null);if(o){dir.file('Photos/Originals/'+f,o,{binary:true,compression:'STORE'});photos[ph.orig]='Photos/Originals/'+f}}}}
+const now=new Date().toISOString();
+dir.file('job.json',JSON.stringify({app:'arborfield-quote',version:2,exportedAt:now,settings:{dayLen:S.dayLen},job:Object.assign({},J,{exportedAt:now}),photos},null,1));
+if(window.jspdf){try{dir.file(`${nm}-quote.pdf`,await buildPdf(),{binary:true,compression:'STORE'})}catch(e){}}
+const blob=await zip.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}});
+const file=new File([blob],`${nm}-job.zip`,{type:'application/zip'});
+if(await saveFile(file)){J.exportedAt=now;save();render();toast('Backup saved to your device')}}
 /* ---------- PDF ---------- */
 async function shrink(blob,maxW){const im=await createImageBitmap(blob);const s=Math.min(1,maxW/im.width),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);if(im.close)im.close();return{d:c.toDataURL('image/jpeg',.72),w:c.width,h:c.height}}
 const pdfTxt=s=>String(s??'').replace(/→/g,'->').replace(/[‘’]/g,"'").replace(/[“”]/g,'"');
-async function exportPdf(){if(!window.jspdf)throw new Error('nolib');const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
+async function buildPdf(){const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:'a4'});
 const PW=210,PH=297,M=16,CW=PW-2*M,NAVY=[44,62,90],CH=[232,115,106],INK=[30,42,59],MUT=[98,107,124],LINE=[224,216,202];let y=0;
 const q=calc(),addr=[J.street,[J.suburb,J.statePc].filter(Boolean).join(' ')].filter(Boolean).join(', '),site=[J.difficulty,J.dchips.join(', ').toLowerCase()].filter(Boolean).join(' — ');
 const need=h=>{if(y+h>PH-18){doc.addPage();y=M}};
@@ -511,14 +535,32 @@ y+=2;rule()}
 if(!J.trees.length)text('No trees added.',M,{c:MUT});
 /* footers */
 const n=doc.getNumberOfPages();for(let p=1;p<=n;p++){doc.setPage(p);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...MUT);doc.text('ArborField Quote · not a quote to the client; prices are set in Xero',M,PH-8);doc.text(`${p} / ${n}`,PW-M,PH-8,{align:'right'})}
-const file=new File([doc.output('blob')],`${base()}-${yymmdd()}-quote.pdf`,{type:'application/pdf'});
-if(await offerFile(file))toast('PDF ready')}
-async function importJob(file){let data;try{data=JSON.parse(await file.text())}catch(e){toast('That file could not be read');return}
+return doc.output('blob')}
+async function exportPdf(share){if(!window.jspdf)throw new Error('nolib');const file=new File([await buildPdf()],`${base()}-${yymmdd()}-quote.pdf`,{type:'application/pdf'});
+if(share){if(await offerFile(file))toast('PDF ready')}else if(await saveFile(file))toast('PDF saved to your device')}
+async function importJob(file){let data,getPhoto;
+try{if(/\.zip$/i.test(file.name)||file.type.includes('zip')){if(!window.JSZip){toast('Opening a ZIP needs signal the first time');return}
+const zip=await JSZip.loadAsync(file);const jf=Object.values(zip.files).find(f=>!f.dir&&/(^|\/)job\.json$/.test(f.name));if(!jf){toast('No job found in that ZIP');return}
+const root=jf.name.replace(/job\.json$/,'');data=JSON.parse(await jf.async('string'));getPhoto=async ref=>{const f=zip.file(root+ref);return f?new Blob([await f.async('arraybuffer')],{type:'image/jpeg'}):null}}
+else{data=JSON.parse(await file.text());getPhoto=async ref=>(await fetch(ref)).blob()}}
+catch(e){toast('That file could not be read');return}
 if(!data||data.app!=='arborfield-quote'||!data.job||!Array.isArray(data.job.trees)){toast('Not an ArborField job file');return}
-try{await idb.clear()}catch(e){}urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();
-let n=0;for(const [id,d] of Object.entries(data.photos||{})){try{const b=await (await fetch(d)).blob();await idb.put(id,b);n++}catch(e){}}
-J=Object.assign(blankJob(),data.job,{sample:false});J.trees.forEach(t=>{t.photos=(t.photos||[]).filter(p=>data.photos&&data.photos[p.id]);t.photos.forEach(p=>{if(p.orig&&!data.photos[p.orig]){delete p.orig;delete p.marks}});t.works=t.works||[];t.haz=t.haz||[]});
-save();tab='trees';store('afq-tab',tab);render();toast(`Opened ${J.trees.length} trees, ${n} photos`)}
+await keepCurrent();
+const map={};let n=0;for(const [id,ref] of Object.entries(data.photos||{})){try{const b=await getPhoto(ref);if(b){const nid=newId('p');await idb.put(nid,b);map[id]=nid;n++}}catch(e){}}
+J=Object.assign(blankJob(),data.job,{sample:false,id:newId('j')});
+J.trees.forEach(t=>{t.photos=(t.photos||[]).filter(p=>map[p.id]).map(p=>{const q=Object.assign({},p,{id:map[p.id]});if(p.orig&&map[p.orig])q.orig=map[p.orig];else{delete q.orig;delete q.marks}return q});t.works=t.works||[];t.haz=t.haz||[]});
+save();await refreshJobs();tab='trees';store('afq-tab',tab);render();toast(`Opened ${J.trees.length} trees, ${n} photos`)}
+
+/* ---------- jobs kept on this phone ---------- */
+let JOBS=[],STOREMSG='';
+const jobName=j=>{const c=s=>String(s||'').replace(/[^A-Za-z0-9-]/g,'');const sur=(j.client||'').trim().split(/\s+/).pop()||'';return [c(sur),c(j.street),c(j.suburb)].filter(Boolean).join('-')||'Untitled job'};
+const hasContent=j=>j&&(j.sample?j.trees.some(t=>t.photos.length):(j.client||j.street||j.trees.length));
+async function keepCurrent(){if(!hasContent(J))return;J.id=J.id||newId('j');await idb.jput(J.id,Object.assign(clone(J),{updatedAt:Date.now()}))}
+async function refreshJobs(){try{JOBS=((await idb.jall())||[]).filter(j=>j&&j.id!==J.id).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))}catch(e){JOBS=[]}
+if(navigator.storage&&navigator.storage.estimate){try{const e=await navigator.storage.estimate();STOREMSG=`About ${Math.max(1,Math.round((e.usage||0)/1048576))} MB used on this phone. Delete old jobs once they're backed up.`}catch(_){}}}
+async function openJob(id){const j=JOBS.find(x=>x.id===id);if(!j)return;await keepCurrent();await idb.jdel(id);J=Object.assign(blankJob(),j);delete J.updatedAt;save();await refreshJobs();tab='trees';store('afq-tab',tab);render();toast('Opened '+jobName(J))}
+async function delJob(id){const j=JOBS.find(x=>x.id===id);if(!j)return;for(const t of j.trees)for(const ph of t.photos){for(const k of [ph.id,ph.orig].filter(Boolean)){try{await idb.del(k)}catch(e){}}}
+await idb.jdel(id);await refreshJobs();render();toast('Job deleted')}
 document.addEventListener('change',e=>{if(e.target.id==='f-import'&&e.target.files[0]){importJob(e.target.files[0]);e.target.value=''}});
 
 /* ---------- phone numbers: 0400 000 000 · 02 4900 0000 · 1300 000 000 ---------- */
@@ -601,14 +643,16 @@ copyX:()=>copy(xeroText()),
 copyS:()=>copy(scope()),
 share:()=>shareText(),
 photos:()=>savePhotos(),
-exportJob:()=>exportJob().catch(()=>toast('Save failed')),
+exportJob:()=>exportJob().catch(e=>toast(e&&e.message==='nozip'?'Backup needs signal the first time':'Backup failed')),
 pickAddr:v=>{const a=ADDR[+v];if(a)fillAddr(a)},
 hereAddr:()=>hereAddr(),
 exportAll:()=>exportAll().catch(()=>toast('Export failed')),
-exportPdf:(v,b)=>{if(b.disabled)return;b.disabled=true;const o=b.textContent;b.textContent='Making PDF…';exportPdf().catch(e=>toast(e&&e.message==='nolib'?'PDF needs signal the first time':'PDF failed')).finally(()=>{b.disabled=false;b.textContent=o})},
+exportPdf:(v,b)=>{if(b.disabled)return;b.disabled=true;const o=b.textContent;b.textContent='Making PDF…';exportPdf(b.dataset.share==='1').catch(e=>toast(e&&e.message==='nolib'?'PDF needs signal the first time':'PDF failed')).finally(()=>{b.disabled=false;b.textContent=o})},
 goField:v=>{tab='job';store('afq-tab',tab);render();const el=document.getElementById(v);if(el){el.scrollIntoView({block:'center'});if(v!=='f-dnote')el.focus({preventScroll:true})}},
-importJob:(v,b)=>{const go=()=>$('#f-import').click();if(J.sample||(!J.trees.length&&!J.client))go();else arm(b,go,'Tap again: replaces this job')},
-newJob:(v,b)=>arm(b,async()=>{try{await idb.clear()}catch(e){}urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();J=blankJob();save();tab='job';store('afq-tab',tab);render();toast('New job started')},J.exportedAt||J.sample?'Tap again: clears trees and photos':'Not exported! Tap again to clear anyway'),
+importJob:()=>$('#f-import').click(),
+newJob:(v,b)=>arm(b,async()=>{await keepCurrent();J=blankJob();save();await refreshJobs();tab='job';store('afq-tab',tab);render();scrollTo(0,0);toast(hasContent(JOBS[0])?'New job. Last one kept on this phone':'New job started')},'Tap again: start a new job'),
+openJob:v=>openJob(v).catch(()=>toast('Could not open that job')),
+delJob:(v,b)=>arm(b,()=>delJob(v).catch(()=>toast('Could not delete')),'Tap again: delete'),
 resetSet:(v,b)=>arm(b,()=>{S=clone(DEF);store('afq-settings',S);render();toast('Settings reset')}),
 camClose:()=>closeCam(),
 snap:()=>snap(),
@@ -718,7 +762,9 @@ catch(e){toast('Photo failed to save')}finally{Cam.busy=false}}
 /* ---------- boot ---------- */
 if(document.fonts&&document.fonts.load)document.fonts.load('500 20px "DM Mono"').catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
-render();
+if(!J.id){J.id=newId('j');store('afq-job',J)}
+try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
+render();refreshJobs().then(()=>{if(tab==='job')render()});
 })();
 </script>
 </body>

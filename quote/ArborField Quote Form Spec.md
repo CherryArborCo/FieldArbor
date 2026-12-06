@@ -26,8 +26,11 @@ Capture everything needed to price a job **on site, during the walk-round**, so 
    - Labour, crew, risk loading and site line
    - Extras (quantities)
    - For Xero note (Copy)
-   - **Save backup** (reopenable .json) and **Export PDF**, nothing else. Everything auto-saves on the phone as you go
-   - Export PDF: one A4 PDF with client and site, summary, scope per tree, hazards, notes and photos (3 across). Shared via the share sheet; falls back to the Downloads folder
+   - **Save backup** (reopenable .json) and **Save PDF**, nothing else. Everything auto-saves on the phone as you go
+   - Save PDF: one A4 PDF with client and site, summary, scope per tree, hazards, notes and photos (3 across). Saves straight to the device: Downloads on Android (Chrome's "Ask where to save files" setting gives a folder picker), a Save As window on computers. A small "or share it" link opens the share sheet instead
+   - **Save backup** saves a **ZIP job pack** straight to the device: `Base-YYMMDD-job.zip` unzips to a `Base-YYMMDD/` folder holding `job.json`, `Base-YYMMDD-quote.pdf`, `Photos/` (marked-up versions) and `Photos/Originals/` (unmarked originals of any marked photo)
+   - **Open backup** loads a ZIP (or an older .json) from the device; photos get fresh IDs so the same pack can be opened twice safely
+   - **Jobs on this phone** (Job tab): New job and Open backup never wipe anything; the current job is put aside in this list. Tap to reopen (the job you were on is put aside in its place); Delete removes a job and its photos. Shows roughly how much storage is used. The app asks Chrome for persistent storage so the phone is less likely to clear it
    - Small link to save full-size photos separately
    - Trees as reference cards (photo, species, works, hours, risk, hazards, notes), tap to edit; Copy scope
 
@@ -84,6 +87,7 @@ Replaces a plain photo field. Opens full screen from the tree step.
 ### Photo markup
 
 - Open any photo → **Mark up**. Tools: pen, arrow, circle, straight line, text. Colours: red, yellow, white, black (swatches have no outline; the selected one is enlarged with a dot). Thin / thick. Undo, Cancel, Save
+- **Text is typed straight onto the photo:** with Text picked, tap the photo and a box appears there. Drag the box to move it; tap outside (or Enter) to place. Tap an existing label with Text picked to edit or move it again. Colour and thin/thick can change mid-edit. The editor fits above the keyboard while typing
 - Marks get a soft dark edge so they read over foliage and sky (adjustable or off in theme.css)
 - **theme.css** now also holds app colours, fonts and markup colours, line weights, text size and edge strength
 - The original photo is always kept; marks stay editable on re-open; **Remove markup** restores the original
