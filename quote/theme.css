@@ -18,14 +18,14 @@
   --tint: #F3EDE3;        /* stepper buttons, empty photo tiles */
 
   /* ---------- Fonts ----------
-     Playfair Display, DM Sans and DM Mono are loaded by the app.
+     DM Sans is used throughout. DM Mono is also loaded (used for the photo stamp).
      Anything else must be a font already on the phone, e.g. system-ui, Georgia, monospace. */
-  --font-head: "Playfair Display", Georgia, serif;   /* page titles */
+  --font-head: "DM Sans", system-ui, sans-serif;     /* header and page titles */
   --font-body: "DM Sans", system-ui, sans-serif;     /* everything else */
-  --font-mono: "DM Mono", monospace;                 /* numbers, base name */
+  --font-mono: "DM Sans", system-ui, sans-serif;     /* numbers and base name (set to "DM Mono", monospace for a typewriter look) */
 
   /* ---------- Photo markup ---------- */
-  --mark-colours: #FF3B30 #FFD400 #FFFFFF #111111;   /* swatches, left to right (up to 6, separated by spaces) */
+  --mark-colours: #FF3B30 #FFD400 #FFFFFF #34C759;   /* swatches, left to right (up to 6, separated by spaces) */
   --mark-thin: 3;           /* thin line thickness, in px on the phone screen */
   --mark-thick: 5;          /* thick line thickness */
   --mark-text-size: 16;     /* label size in px (thick makes it 1.5x) */

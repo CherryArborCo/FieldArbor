@@ -10,24 +10,24 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&display=swap" rel="stylesheet">
 <style>
 /* Cherry Arbor Design System v2: Playfair Display, DM Mono, navy, warm cream, cherry accent */
-:root{--navy:#2C3E5A;--navy2:#1E2A3B;--cherry:#E8736A;--cherry2:#B9483F;--cream:#FAF6EF;--line:#E6DFD2;--edge:#D3C9B8;--ink:#1E2A3B;--muted:#626B7C;--tint:#F3EDE3;--gut:max(16px,env(safe-area-inset-left,0px));--font-head:"Playfair Display",Georgia,serif;--font-body:"DM Sans",system-ui,sans-serif;--font-mono:"DM Mono",monospace;color-scheme:light}
+:root{--navy:#2C3E5A;--navy2:#1E2A3B;--cherry:#E8736A;--cherry2:#B9483F;--cream:#FAF6EF;--line:#E6DFD2;--edge:#D3C9B8;--ink:#1E2A3B;--muted:#626B7C;--tint:#F3EDE3;--gut:max(16px,env(safe-area-inset-left,0px));--font-head:"DM Sans",system-ui,sans-serif;--font-body:"DM Sans",system-ui,sans-serif;--font-mono:"DM Sans",system-ui,sans-serif;color-scheme:light}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 [hidden]{display:none!important}
-body{background:var(--cream);color:var(--ink);font:16px/1.5 var(--font-body);padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));overflow-x:clip}
+body{font-variant-numeric:tabular-nums;background:var(--cream);color:var(--ink);font:16px/1.5 var(--font-body);padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) var(--gut) 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.top h1{font:700 22px/1.1 var(--font-head);margin:0}
+.top h1{font:700 21px/1.15 var(--font-head);margin:0;letter-spacing:-.01em}
 .top .base{font:500 13px var(--font-mono);opacity:.8;margin-top:4px;overflow-wrap:anywhere}
 .top .tot{text-align:right;white-space:nowrap}
 .top .tot b{display:block;font:500 22px var(--font-mono)}
 .top .tot span{font-size:13px;opacity:.75}
 main{padding:16px var(--gut) 24px;max-width:720px;margin:0 auto}
-h2{font:600 28px/1.15 var(--font-head);margin:6px 0 14px;color:var(--navy)}
+h2{font:700 26px/1.15 var(--font-head);letter-spacing:-.015em;margin:6px 0 14px;color:var(--navy)}
 h3{font-size:15px;font-weight:700;margin:22px 0 8px;color:var(--navy)}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
 .field{display:block;margin-bottom:12px}
@@ -120,17 +120,20 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 .addrres button small{display:block;color:var(--muted);font-size:13px}
 .addrres .msg{padding:11px 12px;color:var(--muted);font-size:14px}
 .mk{position:fixed;inset:0;z-index:55;background:#14181F;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
-.mkstage{flex:1;min-height:0;display:grid;place-items:center;padding:8px}
+.mkstage{flex:1;min-height:0;display:grid;place-items:center;padding:8px;position:relative}
 .mkstage canvas{max-width:100%;max-height:100%;width:auto;height:auto;touch-action:none;border-radius:6px;display:block}
-.mktext{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 12px;background:#1E2A3B}
+.mkedit{position:absolute;transform:translateY(-50%);font-family:"DM Sans",system-ui,sans-serif;font-weight:700;line-height:1.2;white-space:pre;min-width:1.2em;padding:2px 6px;border:1.5px dashed rgba(255,255,255,.85);border-radius:6px;background:rgba(0,0,0,.12);outline:none;touch-action:none;caret-color:#fff;cursor:move;z-index:2}
+.mkedit:empty::before{content:"Type here";opacity:.55}
+.mk.typing #mktools,.mk.typing .mkact{display:none}
+.mkhint{color:rgba(255,255,255,.7);font-size:13px;text-align:center;display:none}
+.mk.typing .mkhint{display:block}
 .mkbar{background:#1E2A3B;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
 .mkrow{display:flex;gap:6px;justify-content:space-between;align-items:center}
 .mkt{flex:1;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;border-radius:10px;min-height:46px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px}
 .mkt svg{width:22px;height:22px}
 .mkt.on{background:#fff;color:var(--navy2)}
 .mkc{width:38px;height:38px;border-radius:50%;border:0;flex:none;position:relative;transition:transform .12s}
-.mkc.on{transform:scale(1.18)}
-.mkc.on::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;mix-blend-mode:difference}
+.mkc.on{box-shadow:0 0 0 3px #1E2A3B,0 0 0 5.5px #fff}
 .mks{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;min-height:40px;padding:0 12px;font-size:14px;white-space:nowrap}
 .mkact .btn{flex:1}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy2);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
@@ -181,9 +184,9 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 </div>
 <div class="viewer" id="viewer" hidden></div>
 <div class="mk" id="mk" hidden>
-<div class="mkstage"><canvas id="mkc"></canvas></div>
-<div class="mktext" id="mktext" hidden><input id="mkt" placeholder="Type a label" enterkeyhint="done" autocomplete="off"><button class="btn cherry" data-a="mkTextOk">Add</button></div>
+<div class="mkstage"><canvas id="mkc"></canvas><div class="mkedit" id="mked" contenteditable="true" spellcheck="false" autocapitalize="sentences" enterkeyhint="done" hidden></div></div>
 <div class="mkbar">
+<div class="mkhint">Drag the box to move it · tap outside to place</div>
 <div class="mkrow" id="mktools"></div>
 <div class="mkrow" id="mkcols"></div>
 <div class="mkrow mkact"><button class="btn alt" data-a="mkCancel">Cancel</button><button class="btn cherry" data-a="mkSave">Save</button></div>
@@ -341,7 +344,7 @@ ${t.notes?`<span class="nt">${esc(t.notes)}</span>`:''}</span></button>`}
 function vQuote(){const q=calc(),L=xero(q),m=missing(),site=[J.difficulty,J.dchips.join(', ').toLowerCase()].filter(Boolean).join(' — ');return `${sampleNote()}<h2>Summary</h2>
 ${m.length?`<div class="miss"><b>${m.length} thing${m.length===1?'':'s'} missing</b>${m.map(x=>`<button data-a="${x[1]}" data-v="${esc(x[2])}"><span></span>${esc(x[0])}</button>`).join('')}</div>`:`<div class="miss ok"><b>Complete</b> Everything's filled in.</div>`}
 <div class="card"><div class="muted">Labour</div><div class="big">${esc(lab(q))}</div>
-<div class="kv"><span>Hours on site (all trees)</span><span class="v">${hr(q.hrs)}</span><span>Crew</span><span class="v">${q.crew}</span><span>Risk loading (${q.n} tree${q.n===1?'':'s'})</span><span class="v">${q.risk}%</span>${site?`<span>Site</span><span class="v" style="white-space:normal;font-family:inherit">${esc(site)}</span>`:''}</div>
+<div class="kv"><span>Hours on site</span><span class="v">${hr(q.hrs)}</span><span>Crew</span><span class="v">${q.crew}</span><span>Risk loading</span><span class="v">${q.risk}%</span>${site?`<span>Site</span><span class="v" style="white-space:normal;font-family:inherit">${esc(site)}</span>`:''}</div>
 <p class="muted" style="margin:10px 0 0">Under ${esc(String(+(S.dayLen/2).toFixed(2)))} hrs bills in hours, ${esc(fmtH(S.minHrs))} hr minimum. Then half days, with up to ${esc(fmtH(S.dayLen))} hrs as a day. Loading is the average of every tree's rating.</p></div>
 <h3>Extras</h3><div class="card" style="padding-block:4px">${S.extras.map((e,i)=>`<div class="exrow"><span><b>${esc(e.name)}</b>${e.unit?`<br><span class="muted">${esc(e.unit)}</span>`:''}</span>${stepper('ext',J.extras[e.name]||0,'',i)}</div>`).join('')||'<p class="muted">Add extras in Settings.</p>'}</div>
 <h3 class="hc">For Xero <button class="lnk" data-a="copyX">Copy</button></h3><div class="scroll"><table class="lines"><tbody>${L.map(l=>`<tr><td><b>${esc(l[0])}</b>${l[2]?`<br><span class="muted">${esc(l[2])}</span>`:''}</td><td class="n">${esc(l[1])}</td></tr>`).join('')||'<tr><td class="muted">Add trees and hours to build the quote.</td></tr>'}</tbody></table></div>
@@ -389,7 +392,7 @@ const MKTOOLS=[['pen','Pen','<path d="M4 20l4-1 11-11-3-3L5 16z" fill="none" str
 /* Markup look comes from theme.css: colours, line weights, outline */
 function mkStyle(){const cs=getComputedStyle(document.documentElement),g=n=>cs.getPropertyValue(n).trim(),num=(n,d)=>{const v=parseFloat(g(n));return isFinite(v)?v:d};
 const cols=g('--mark-colours').replace(/["']/g,'').split(/[\s,]+/).filter(c=>/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c));
-return{cols:cols.length?cols.slice(0,6):['#FF3B30','#FFD400','#FFFFFF','#111111'],thin:num('--mark-thin',3),thick:num('--mark-thick',5),text:num('--mark-text-size',16),outline:Math.min(1,Math.max(0,num('--mark-outline',.45)))}}
+return{cols:cols.length?cols.slice(0,6):['#FF3B30','#FFD400','#FFFFFF','#34C759'],thin:num('--mark-thin',3),thick:num('--mark-thick',5),text:num('--mark-text-size',16),outline:Math.min(1,Math.max(0,num('--mark-outline',.45)))}}
 let MKS=mkStyle();
 const MK={ph:null,img:null,marks:[],tool:'pen',col:MKS.cols[0],thick:false,cur:null,tp:null};
 const isDark=c=>{const h=c.replace('#','');const f=h.length===3?h.split('').map(x=>x+x).join(''):h;const n=parseInt(f,16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000<80};
@@ -408,17 +411,43 @@ if(MKS.outline>0){path();x.strokeStyle=halo(m.col);x.lineWidth=w*1.9;x.stroke()}
 function mkRender(){const x=mkc.getContext('2d');x.drawImage(MK.img,0,0);MK.marks.forEach(m=>mkDraw(x,m));if(MK.cur)mkDraw(x,MK.cur)}
 const mkPt=e=>{const r=mkc.getBoundingClientRect();return[(e.clientX-r.left)*mkc.width/r.width,(e.clientY-r.top)*mkc.height/r.height]};
 mkc.addEventListener('pointerdown',e=>{if(!MK.img)return;e.preventDefault();const p=mkPt(e);
-if(MK.tool==='text'){MK.tp=p;$('#mktext').hidden=false;const i=$('#mkt');i.value='';i.focus();return}
+if(ED){edCommit();return}
+if(MK.tool==='text'){const hit=textHit(p);if(hit>=0){const m=MK.marks.splice(hit,1)[0];mkRender();edOpen(m.p[0],m.s,m.col,m.thick,m)}else edOpen(p,'',MK.col,MK.thick);return}
 mkc.setPointerCapture(e.pointerId);MK.cur={t:MK.tool,col:MK.col,thick:MK.thick,p:[p,p]};if(MK.tool==='pen')MK.cur.p=[p];mkRender()});
 mkc.addEventListener('pointermove',e=>{if(!MK.cur)return;const p=mkPt(e);if(MK.cur.t==='pen')MK.cur.p.push(p);else MK.cur.p[1]=p;mkRender()});
 const mkEnd=()=>{if(!MK.cur)return;const c=MK.cur,a=c.p[0],b=c.p[c.p.length-1];MK.cur=null;if(c.t==='pen'||Math.hypot(b[0]-a[0],b[1]-a[1])>mkc.width/80)MK.marks.push(c);mkRender();mkBar()};
 mkc.addEventListener('pointerup',mkEnd);mkc.addEventListener('pointercancel',mkEnd);
-$('#mkt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ACT.mkTextOk()}});
+/* ---- text typed straight onto the photo; drag to move; tap outside or Enter to place ---- */
+let ED=null;const mked=$('#mked');
+function textHit(p){const x=mkc.getContext('2d'),k=mkc.width/390;for(let i=MK.marks.length-1;i>=0;i--){const m=MK.marks[i];if(m.t!=='text')continue;const fs=MKS.text*k*(m.thick?1.5:1);x.font=`700 ${fs}px "DM Sans",system-ui,sans-serif`;const w=x.measureText(m.s).width,[mx,my]=m.p[0];
+if(p[0]>=mx-fs*.3&&p[0]<=mx+w+fs*.3&&Math.abs(p[1]-my)<=fs*.75)return i}return -1}
+function edPlace(){if(!ED)return;const r=mkc.getBoundingClientRect(),s=mkc.parentElement.getBoundingClientRect(),sc=r.width/mkc.width;
+mked.style.left=(r.left-s.left+ED.p[0]*sc-7.5)+'px';mked.style.top=(r.top-s.top+ED.p[1]*sc)+'px';
+const fs=MKS.text*(r.width/390)*(ED.thick?1.5:1);mked.style.fontSize=fs+'px';mked.style.color=ED.col;
+const h=halo(ED.col);mked.style.textShadow=MKS.outline>0?`0 0 2px ${h},0 0 4px ${h}`:'none'}
+function edOpen(p,text,col,thick,orig){ED={p:[p[0],p[1]],col,thick,orig:orig||null};mked.textContent=text||'';mked.hidden=false;$('#mk').classList.add('typing');edPlace();requestAnimationFrame(edPlace);caretEnd()}
+function edCommit(){if(!ED)return;const s=mked.textContent.replace(/\s+/g,' ').trim();if(s)MK.marks.push({t:'text',col:ED.col,thick:ED.thick,p:[ED.p],s});edClose();mkRender();mkBar()}
+function edClose(){ED=null;mked.blur();mked.hidden=true;mked.textContent='';$('#mk').classList.remove('typing')}
+mked.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();edCommit()}});
+mked.addEventListener('paste',e=>{e.preventDefault();const t=(e.clipboardData||window.clipboardData).getData('text');document.execCommand('insertText',false,t.replace(/\s+/g,' '))});
+let edDrag=null;
+/* press on the box: drag moves it; a tap without moving puts the cursor back at the end of the text */
+function caretEnd(){mked.focus();try{const r=document.createRange();r.selectNodeContents(mked);r.collapse(false);const sel=getSelection();sel.removeAllRanges();sel.addRange(r)}catch(e){}}
+mked.addEventListener('pointerdown',e=>{if(!ED)return;e.preventDefault();edDrag={x:e.clientX,y:e.clientY,p:[...ED.p],moving:false};try{mked.setPointerCapture(e.pointerId)}catch(_){}});
+mked.addEventListener('pointermove',e=>{if(!edDrag)return;const dx=e.clientX-edDrag.x,dy=e.clientY-edDrag.y;if(!edDrag.moving&&Math.hypot(dx,dy)<6)return;
+edDrag.moving=true;e.preventDefault();const sc=mkc.getBoundingClientRect().width/mkc.width;
+ED.p=[Math.min(mkc.width,Math.max(0,edDrag.p[0]+dx/sc)),Math.min(mkc.height,Math.max(0,edDrag.p[1]+dy/sc))];edPlace()});
+mked.addEventListener('pointerup',e=>{if(!edDrag)return;edDrag=null;e.preventDefault();caretEnd()});
+mked.addEventListener('pointercancel',()=>{edDrag=null});
+/* keep the editor above the on-screen keyboard and the box in place when the photo resizes */
+const mkFit=()=>{const m=$('#mk');if(m.hidden||!window.visualViewport)return;m.style.height=visualViewport.height+'px';m.style.top=visualViewport.offsetTop+'px';m.style.bottom='auto'};
+if(window.visualViewport){visualViewport.addEventListener('resize',mkFit);visualViewport.addEventListener('scroll',mkFit)}
+const mkRO=new ResizeObserver(()=>edPlace());mkRO.observe(mkc);mkRO.observe(mkc.parentElement);
 async function mkOpen(id){const ph=T().photos.find(p=>p.id===id);if(!ph)return;const b=await idb.get(ph.orig||ph.id).catch(()=>null);if(!b){toast('Photo not found');return}
 MKS=mkStyle();if(!MKS.cols.includes(MK.col))MK.col=MKS.cols[0];MK.ph=ph;MK.img=await createImageBitmap(b);MK.marks=clone(ph.marks||[]);MK.cur=null;mkc.width=MK.img.width;mkc.height=MK.img.height;
-$('#viewer').hidden=true;$('#mktext').hidden=true;$('#mk').hidden=false;mkBar();mkRender()}
-function mkClose(){$('#mk').hidden=true;if(MK.img&&MK.img.close)MK.img.close();MK.img=null;MK.ph=null}
-async function mkSave(){const ph=MK.ph;if(!ph)return;MK.cur=null;
+$('#viewer').hidden=true;edClose();$('#mk').hidden=false;mkFit();mkBar();mkRender()}
+function mkClose(){const m=$('#mk');m.hidden=true;m.style.height='';m.style.top='';m.style.bottom='';if(MK.img&&MK.img.close)MK.img.close();MK.img=null;MK.ph=null}
+async function mkSave(){const ph=MK.ph;if(!ph)return;edCommit();MK.cur=null;
 if(!MK.marks.length){if(ph.orig)await mkRemove(ph.id);mkClose();return}
 mkRender();const blob=await new Promise(r=>mkc.toBlob(r,'image/jpeg',.85));if(!blob){toast('Could not save markup');return}
 const nid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await idb.put(nid,blob);
@@ -560,12 +589,11 @@ viewPh:v=>viewPhoto(v),
 vClose:()=>{$('#viewer').hidden=true},
 mkOpen:v=>mkOpen(v).catch(()=>toast('Could not open photo')),
 mkRemove:(v,b)=>arm(b,()=>mkRemove(v),'Tap again: remove marks'),
-mkTool:v=>{MK.tool=v;$('#mktext').hidden=true;mkBar()},
-mkCol:v=>{MK.col=v;mkBar()},
-mkThick:()=>{MK.thick=!MK.thick;mkBar()},
-mkUndo:()=>{MK.marks.pop();mkRender();mkBar()},
-mkTextOk:()=>{const s=$('#mkt').value.trim();if(s&&MK.tp){MK.marks.push({t:'text',col:MK.col,thick:MK.thick,p:[MK.tp],s});mkRender();mkBar()}$('#mktext').hidden=true;$('#mkt').blur()},
-mkCancel:()=>mkClose(),
+mkTool:v=>{edCommit();MK.tool=v;mkBar()},
+mkCol:v=>{MK.col=v;if(ED){ED.col=v;edPlace();mked.focus()}mkBar()},
+mkThick:()=>{MK.thick=!MK.thick;if(ED){ED.thick=MK.thick;edPlace();mked.focus()}mkBar()},
+mkUndo:()=>{if(ED){const o=ED.orig;edClose();if(o)MK.marks.push(o)}else MK.marks.pop();mkRender();mkBar()},
+mkCancel:()=>{edClose();mkClose()},
 mkSave:()=>mkSave().catch(()=>toast('Could not save markup')),
 vDel:(v,b)=>arm(b,async()=>{const t=T(),ph=t.photos.find(p=>p.id===v);t.photos=t.photos.filter(p=>p.id!==v);try{await idb.del(v);if(ph&&ph.orig)await idb.del(ph.orig)}catch(e){}save();$('#viewer').hidden=true;renderSheet()},'Tap again to delete'),
 ext:(v,b)=>{const e=S.extras[+b.dataset.k];if(!e)return;const n=Math.max(0,(+J.extras[e.name]||0)+(+v));if(n)J.extras[e.name]=n;else delete J.extras[e.name];save();render()},
