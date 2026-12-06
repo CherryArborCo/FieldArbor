@@ -1,0 +1,155 @@
+# ArborField Quote Form — Spec v1
+
+**Date:** 5 December 2026
+**Owner:** Paul, Cherry Arbor Co.
+
+## Purpose
+
+Capture everything needed to price a job **on site, during the walk-round**, so the quote is nearly finished before leaving. The evening task becomes check, adjust and send in Xero, not reconstructing the site from notes and photos.
+
+## Principles
+
+- Faster than Google Keep, or it won't get used
+- No database, no login, no sync. Works offline on a phone
+- About one minute per tree
+- No prices in the app. It captures time, crew, risk and quantities; Xero holds item codes and prices
+- The form only asks for the judgement calls made on site
+- Out of scope: Priority Dial, QTRA/BTRA, client records, job management
+
+## Flow
+
+1. **Job** — client name, address, contact
+2. **Site difficulty** — rating plus reason chips
+3. **Trees** — add one tree at a time (repeat)
+4. **Summary** — reads like a report, top to bottom:
+   - Missing items (tappable: client, address, site difficulty, and per tree photo, species, works, hours, risk rating)
+   - Labour, crew, risk loading and site line
+   - Extras (quantities)
+   - For Xero note (Copy)
+   - **Save backup** (reopenable .json) and **Export PDF**, nothing else. Everything auto-saves on the phone as you go
+   - Export PDF: one A4 PDF with client and site, summary, scope per tree, hazards, notes and photos (3 across). Shared via the share sheet; falls back to the Downloads folder
+   - Small link to save full-size photos separately
+   - Trees as reference cards (photo, species, works, hours, risk, hazards, notes), tap to edit; Copy scope
+
+## Fields
+
+### Job
+
+| Field | Input |
+|---|---|
+| Client name | Text |
+| Find address | Search as you type (OpenStreetMap via Photon, Australia only), or the location button fills it from GPS. Street types shortened (Street → St) |
+| Street address · Suburb · State and postcode | Filled by lookup, always editable for manual entry |
+| Mobile / phone | Auto-spaced: 0400 000 000 · 02 4900 0000 · 1300 000 000; +61 converted to 0 |
+| Email | Text |
+| Crew size | Stepper (default 2) |
+
+### Site difficulty (expectation-setting, not a price input)
+
+- **Rating:** Easy / Moderate / Difficult
+- **Chips:** steep block, tight access, no truck access, long carry to chipper, traffic management, overhead lines, soft ground
+- **Note:** optional free text
+- Time for difficult sites goes into the tree hour estimates
+
+### Per tree
+
+| Field | Input |
+|---|---|
+| Photo(s) | Taken in-form, auto-labelled T1, T2… |
+| Species | Pick list, or "Unknown" |
+| Works | Multi-select from standard works list |
+| Hours | Stepper, 1 hr steps |
+| Hazard chips | Deadwood/decay, lean, over structure, near power, near road/footpath, poor access, needs rigging, unstable ground |
+| Risk rating | One tap on the 5×5 matrix → loading % |
+| Notes | Free text (phone dictation) |
+
+### In-form camera (per tree)
+
+Replaces a plain photo field. Opens full screen from the tree step.
+
+- **Live overlay:** a true-vertical line set by gravity (not by how the phone is held), plus 5°, 10° and 15° lean guides fanning from the base of frame
+- **Level readout:** phone tilt shown live; turns green within 1° of vertical. Also flags when the camera is pointing up or down
+- **Steady check:** the shutter lights up when the phone is level and still. Optional **Auto** mode fires once it has been level and steady for about 0.7 s
+- **Burned-in footer:** tree number and base name, date and time in eastern Australian time (AEST/AEDT, Australia/Sydney, whatever the phone's own setting), GPS lat/long with accuracy, compass heading (magnetic), and phone tilt at capture
+- **Photo size:** capped at 1600 px on the long side, JPEG quality 0.8 (roughly 250–450 KB each)
+- **Lean** toggle in the camera turns the lean lines on; **off by default**. Lines only appear in the photo when on
+- Compact level readout (top left) and GPS/heading (top right) so they don't block the view
+- **Lean step** − + control (cherry buttons) appears in the camera when Lean is on: 1° to 15° between guides, 3 guides each side by default. Saved on the phone and overrides theme.css; Settings shows both values with "Copy for theme.css" and "Use theme.css value"
+- **Smoothing:** time-based, so it feels the same on any phone; strength set by `--lean-smoothing` in theme.css (default 0.35 s)
+- **theme.css** (separate file in the quote folder) holds every camera size and colour, plus smoothing: readout and tag sizes, line width, label size, which angles to draw, fan origin, crossbar width, colours. Edit it on GitHub and refresh. If it's missing, built-in defaults apply
+- No image stabilisation: web pages can't reach the phone's stabilisation, so the steady check stands in for it
+- Field note: lean shows fully only when shot side-on to its direction. Take two shots about 90° apart; the heading stamp records which way each faced
+- Needs HTTPS and a one-time camera, location and motion permission
+
+### Photo markup
+
+- Open any photo → **Mark up**. Tools: pen, arrow, circle, straight line, text. Colours: red, yellow, white, black (swatches have no outline; the selected one is enlarged with a dot). Thin / thick. Undo, Cancel, Save
+- Marks get a soft dark edge so they read over foliage and sky (adjustable or off in theme.css)
+- **theme.css** now also holds app colours, fonts and markup colours, line weights, text size and edge strength
+- The original photo is always kept; marks stay editable on re-open; **Remove markup** restores the original
+- The marked version is used in the PDF, photo exports and the backup (the backup carries the original too)
+
+### Extras (separate line items)
+
+Green waste (loads), truck, chipper, plus others. Each is a quantity only. Names can match Xero item names or codes.
+
+## Time and risk logic
+
+```
+Hours on site = Σ tree hours
+Short job     = under half a day (4.25 hrs) → billed in hours, minimum charge 2 hrs (setting; some use 3)
+Days          = otherwise rounded up to half days, where a day = 8.5 hrs (setting)
+                e.g. 5 hrs → 1 day · 8.5 hrs → 1 day · 9 hrs → 1½ days
+Risk loading  = Σ tree % ÷ number of trees   (unrated trees count as 0%; rounded to whole %)
+```
+
+- Output is hours or days × crew; the rate and final prices are set in Xero
+- Risk loading is one percentage applied to the labour line in Xero, never to extras
+- Averaging across all trees means low-risk trees pull the loading down, so customers aren't charged at the worst tree's rate (decided: keep it fair). If a nasty tree is under-loaded, add time to its hours rather than bend the average
+
+## Risk loading matrix (v2, steep-early, 30% max)
+
+| Likelihood ↓ / Consequence → | Insignificant | Minor | Moderate | Major | Catastrophic |
+|---|---|---|---|---|---|
+| **Rare** | 0% | 0% | 0% | 8% | 15% |
+| **Unlikely** | 0% | 0% | 8% | 15% | 22% |
+| **Possible** | 0% | 8% | 15% | 22% | 27% |
+| **Likely** | 8% | 15% | 22% | 27% | 30% |
+| **Expected** | 15% | 22% | 27% | 30% | 30% |
+
+Stored as an editable lookup table. Check against three or four recent jobs before relying on it.
+
+## Output
+
+**Export** opens the share sheet with the Xero note, scope and all photos in one go. **Save file** saves the job file. Together they cover:
+
+1. **For Xero** — a short note, e.g.:
+   - Labour: 1½ days × 2 crew (10 hrs on site)
+   - Risk loading: 7% of labour
+   - Chipper × 1 day · Green waste × 2 loads
+2. **Scope of works** — per tree: number, species, works, notes
+3. **Site line** — e.g. "Site: Difficult — no truck access, long carry"
+4. **Photos** — named to the CAC filing guide (Surname-NoStreet-Suburb, YYMMDD) with the tree number appended
+
+5. **Job file** — one .json file with the whole job and photos, to save to Drive and reopen later. New job warns if the current job hasn't been exported
+
+Share via the phone's share sheet (copy, email to self, or save to Drive).
+
+## Settings (set once)
+
+- Hours in a day (default 8.5), minimum charge in hours (default 2) and default crew
+- Standard works list with scope wording
+- Extras list (name and unit)
+- Species pick list
+- Risk matrix percentages
+
+## Build approach (to confirm)
+
+A single web page hosted on GitHub Pages (HTTPS, required for camera, GPS and motion sensors), with a small offline cache so it opens without signal once loaded. Job data stays on the phone until exported; photos are stored on the phone too. No backend. An APK can come later if the form proves itself in the field.
+
+## Still needed from Paul
+
+- Standard works list and preferred scope wording for each
+- Full extras list, named to match Xero items
+- Common species list
+- Sign-off on the matrix percentages

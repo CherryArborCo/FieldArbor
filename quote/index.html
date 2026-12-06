@@ -13,21 +13,21 @@
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
 /* Cherry Arbor Design System v2: Playfair Display, DM Mono, navy, warm cream, cherry accent */
-:root{--navy:#2C3E5A;--navy2:#1E2A3B;--cherry:#E8736A;--cherry2:#B9483F;--cream:#FAF6EF;--line:#E6DFD2;--edge:#D3C9B8;--ink:#1E2A3B;--muted:#626B7C;--tint:#F3EDE3;--gut:max(16px,env(safe-area-inset-left,0px));color-scheme:light}
+:root{--navy:#2C3E5A;--navy2:#1E2A3B;--cherry:#E8736A;--cherry2:#B9483F;--cream:#FAF6EF;--line:#E6DFD2;--edge:#D3C9B8;--ink:#1E2A3B;--muted:#626B7C;--tint:#F3EDE3;--gut:max(16px,env(safe-area-inset-left,0px));--font-head:"Playfair Display",Georgia,serif;--font-body:"DM Sans",system-ui,sans-serif;--font-mono:"DM Mono",monospace;color-scheme:light}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 [hidden]{display:none!important}
-body{background:var(--cream);color:var(--ink);font:16px/1.5 "DM Sans",system-ui,sans-serif;padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));overflow-x:clip}
+body{background:var(--cream);color:var(--ink);font:16px/1.5 var(--font-body);padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 .top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) var(--gut) 12px;display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
-.top h1{font:700 22px/1.1 "Playfair Display",Georgia,serif;margin:0}
-.top .base{font:500 13px "DM Mono",monospace;opacity:.8;margin-top:4px;overflow-wrap:anywhere}
+.top h1{font:700 22px/1.1 var(--font-head);margin:0}
+.top .base{font:500 13px var(--font-mono);opacity:.8;margin-top:4px;overflow-wrap:anywhere}
 .top .tot{text-align:right;white-space:nowrap}
-.top .tot b{display:block;font:500 22px "DM Mono",monospace}
+.top .tot b{display:block;font:500 22px var(--font-mono)}
 .top .tot span{font-size:13px;opacity:.75}
 main{padding:16px var(--gut) 24px;max-width:720px;margin:0 auto}
-h2{font:600 28px/1.15 "Playfair Display",Georgia,serif;margin:6px 0 14px;color:var(--navy)}
+h2{font:600 28px/1.15 var(--font-head);margin:6px 0 14px;color:var(--navy)}
 h3{font-size:15px;font-weight:700;margin:22px 0 8px;color:var(--navy)}
 .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px}
 .field{display:block;margin-bottom:12px}
@@ -46,7 +46,7 @@ input:focus,textarea:focus{outline:2px solid var(--cherry);outline-offset:-1px}
 .seg button.on{background:var(--navy);color:#fff}
 .step{display:inline-flex;align-items:center;border:1px solid var(--edge);border-radius:12px;background:#fff;overflow:hidden}
 .step button{width:48px;height:48px;border:0;background:var(--tint);font-size:22px;line-height:1}
-.step b{min-width:76px;text-align:center;font:500 18px "DM Mono",monospace;white-space:nowrap;padding:0 6px}
+.step b{min-width:76px;text-align:center;font:500 18px var(--font-mono);white-space:nowrap;padding:0 6px}
 .btn{border:0;border-radius:12px;padding:12px 16px;min-height:48px;font-weight:700;background:var(--navy);color:#fff}
 .btn.alt{background:#fff;color:var(--navy);border:1px solid var(--edge)}
 .btn.cherry{background:var(--cherry);color:#fff}
@@ -54,14 +54,14 @@ input:focus,textarea:focus{outline:2px solid var(--cherry);outline-offset:-1px}
 .btn.block{display:block;width:100%}
 .btn:active,.chip:active,.cell:active,.tree:active{transform:scale(.98)}
 .muted{color:var(--muted);font-size:14px}
-.mono{font-family:"DM Mono",monospace}
+.mono{font-family:var(--font-mono)}
 .note{background:#FFF4E5;border:1px solid #F0D7A8;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px}
 .tree{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;width:100%;text-align:left}
-.thumb{width:64px;height:64px;border-radius:10px;background:var(--tint);display:grid;place-items:center;color:var(--muted);font:500 18px "DM Mono",monospace;overflow:hidden}
+.thumb{width:64px;height:64px;border-radius:10px;background:var(--tint);display:grid;place-items:center;color:var(--muted);font:500 18px var(--font-mono);overflow:hidden}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
 .tree .sp{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tree .wk{display:block;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.tree .num{font:500 13px "DM Mono",monospace;text-align:right;white-space:nowrap;color:var(--muted)}
+.tree .num{font:500 13px var(--font-mono);text-align:right;white-space:nowrap;color:var(--muted)}
 .tree .num b{display:block;font-size:17px;color:var(--ink)}
 .add{border:2px dashed var(--edge);background:transparent;color:var(--navy)}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:4px max(8px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px))}
@@ -80,17 +80,17 @@ nav.tabs button.on svg{color:var(--cherry)}
 .mx{display:grid;grid-template-columns:78px repeat(5,minmax(0,1fr));gap:4px}
 .mx .h{font-size:13px;color:var(--muted);text-align:center;align-self:end;line-height:1.15;padding-bottom:2px}
 .mx .rl{font-size:13px;color:var(--muted);align-self:center;line-height:1.1}
-.cell{border:0;border-radius:8px;height:46px;font:500 15px "DM Mono",monospace;color:var(--ink);text-align:center;padding:0}
+.cell{border:0;border-radius:8px;height:46px;font:500 15px var(--font-mono);color:var(--ink);text-align:center;padding:0}
 .cell.sel{outline:3px solid var(--navy);outline-offset:1px;font-weight:700}
 .mxout{margin:10px 0 0;font-size:15px}
-.big{font:500 42px/1.1 "DM Mono",monospace;color:var(--navy);margin:2px 0 10px}
+.big{font:500 42px/1.1 var(--font-mono);color:var(--navy);margin:2px 0 10px}
 .kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;font-size:15px}
-.kv .v{font-family:"DM Mono",monospace;text-align:right;white-space:nowrap}
+.kv .v{font-family:var(--font-mono);text-align:right;white-space:nowrap}
 .scroll{overflow-x:auto}
 .lines{width:100%;border-collapse:collapse;font-size:14px;background:#fff;border-radius:12px}
 .lines td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
-.lines td.n{font-family:"DM Mono",monospace;text-align:right;white-space:nowrap}
-pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 "DM Sans",sans-serif;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:0}
+.lines td.n{font-family:var(--font-mono);text-align:right;white-space:nowrap}
+pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-body);background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;margin:0}
 .exrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
 .exrow:last-child{border-bottom:0}
 .exrow .step button{width:44px;height:44px}
@@ -119,6 +119,20 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 "DM Sans",s
 .addrres button+button{border-top:1px solid var(--line)}
 .addrres button small{display:block;color:var(--muted);font-size:13px}
 .addrres .msg{padding:11px 12px;color:var(--muted);font-size:14px}
+.mk{position:fixed;inset:0;z-index:55;background:#14181F;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.mkstage{flex:1;min-height:0;display:grid;place-items:center;padding:8px}
+.mkstage canvas{max-width:100%;max-height:100%;width:auto;height:auto;touch-action:none;border-radius:6px;display:block}
+.mktext{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:8px 12px;background:#1E2A3B}
+.mkbar{background:#1E2A3B;padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+.mkrow{display:flex;gap:6px;justify-content:space-between;align-items:center}
+.mkt{flex:1;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;border-radius:10px;min-height:46px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px}
+.mkt svg{width:22px;height:22px}
+.mkt.on{background:#fff;color:var(--navy2)}
+.mkc{width:38px;height:38px;border-radius:50%;border:0;flex:none;position:relative;transition:transform .12s}
+.mkc.on{transform:scale(1.18)}
+.mkc.on::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;mix-blend-mode:difference}
+.mks{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;min-height:40px;padding:0 12px;font-size:14px;white-space:nowrap}
+.mkact .btn{flex:1}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy2);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
 .cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff;overflow:hidden}
@@ -126,21 +140,21 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 "DM Sans",s
 .hud{position:absolute;left:0;right:0;top:0;padding:calc(12px + env(safe-area-inset-top,0px)) 16px 24px;background:linear-gradient(rgba(0,0,0,.6),transparent);display:flex;justify-content:space-between;gap:10px}
 .hud{padding-bottom:16px!important;background:linear-gradient(rgba(0,0,0,.45),transparent)!important}
 .tilt{background:rgba(0,0,0,var(--hud-bg,.35));border-radius:8px;padding:4px 8px;align-self:flex-start}
-.tilt b{display:inline;font:500 var(--hud-readout-size,14px)/1.2 "DM Mono",monospace;margin-right:6px}
+.tilt b{display:inline;font:500 var(--hud-readout-size,14px)/1.2 var(--font-mono);margin-right:6px}
 .tilt span{font-size:var(--hud-label-size,11px)}
 .tilt.lv b{color:var(--lean-level-colour,#7DE3A6)}
-.meta{text-align:right;font:500 var(--hud-meta-size,10px)/1.5 "DM Mono",monospace;white-space:nowrap;background:rgba(0,0,0,var(--hud-bg,.35));border-radius:8px;padding:4px 8px;align-self:flex-start}
+.meta{text-align:right;font:500 var(--hud-meta-size,10px)/1.5 var(--font-mono);white-space:nowrap;background:rgba(0,0,0,var(--hud-bg,.35));border-radius:8px;padding:4px 8px;align-self:flex-start}
 .camctl{position:absolute;left:0;right:0;bottom:0;padding:24px 16px calc(18px + env(safe-area-inset-bottom,0px));background:linear-gradient(transparent,rgba(0,0,0,.65));display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:10px}
 .camctl .r{display:flex;gap:8px;justify-content:flex-end}
 .cbtn{white-space:nowrap;border:1px solid rgba(255,255,255,.55);background:rgba(0,0,0,.35);color:#fff;border-radius:999px;padding:10px 14px;font-size:15px;min-height:46px;justify-self:start}
 .cbtn.on{background:#fff;color:#000}
 .shutter{width:80px;height:80px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.2);transition:background .15s,box-shadow .15s}
 .shutter.ready{background:var(--cherry);box-shadow:0 0 0 5px #7DE3A6}
-.camcount{position:absolute;left:16px;bottom:calc(124px + env(safe-area-inset-bottom,0px));font:500 14px "DM Mono",monospace;background:rgba(0,0,0,.5);padding:5px 11px;border-radius:999px}
+.camcount{position:absolute;left:16px;bottom:calc(124px + env(safe-area-inset-bottom,0px));font:500 14px var(--font-mono);background:rgba(0,0,0,.5);padding:5px 11px;border-radius:999px}
 .leanstep{position:absolute;right:16px;bottom:calc(116px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:4px;background:rgba(30,42,59,.75);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px}
-.leanstep button{width:40px;height:40px;border-radius:50%;border:0;background:var(--cherry);color:#fff;font:500 22px/1 "DM Sans",sans-serif;display:grid;place-items:center}
+.leanstep button{width:40px;height:40px;border-radius:50%;border:0;background:var(--cherry);color:#fff;font:500 22px/1 var(--font-body);display:grid;place-items:center}
 .leanstep button:active{background:var(--cherry2)}
-.leanstep b{min-width:46px;text-align:center;font:500 15px "DM Mono",monospace;color:#fff}
+.leanstep b{min-width:46px;text-align:center;font:500 15px var(--font-mono);color:#fff}
 .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
 .cammsg{position:absolute;left:24px;right:24px;top:42%;text-align:center;font-size:16px;background:rgba(0,0,0,.6);padding:14px;border-radius:12px}
 .viewer{position:fixed;inset:0;z-index:50;background:rgba(10,14,20,.97);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
@@ -166,6 +180,14 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 "DM Sans",s
 <div class="flash" id="flash"></div>
 </div>
 <div class="viewer" id="viewer" hidden></div>
+<div class="mk" id="mk" hidden>
+<div class="mkstage"><canvas id="mkc"></canvas></div>
+<div class="mktext" id="mktext" hidden><input id="mkt" placeholder="Type a label" enterkeyhint="done" autocomplete="off"><button class="btn cherry" data-a="mkTextOk">Add</button></div>
+<div class="mkbar">
+<div class="mkrow" id="mktools"></div>
+<div class="mkrow" id="mkcols"></div>
+<div class="mkrow mkact"><button class="btn alt" data-a="mkCancel">Cancel</button><button class="btn cherry" data-a="mkSave">Save</button></div>
+</div></div>
 <div class="toast" id="toast" role="status"></div>
 <script>
 (()=>{
@@ -355,7 +377,56 @@ return `<header><h2>T${i+1}</h2><button class="btn cherry" data-a="closeTree">Do
 const urls=new Map();
 async function getURL(id){if(urls.has(id))return urls.get(id);const b=await idb.get(id);if(!b)return '';const u=URL.createObjectURL(b);urls.set(id,u);return u}
 function hydrate(r){r.querySelectorAll('img[data-pid]').forEach(im=>{getURL(im.dataset.pid).then(u=>{if(u)im.src=u}).catch(()=>{})})}
-async function viewPhoto(id){const u=await getURL(id);const v=$('#viewer');v.innerHTML=`<img src="${esc(u)}" alt="Tree photo"><div class="row"><button class="btn danger" data-a="vDel" data-v="${esc(id)}">Delete photo</button><button class="btn" data-a="vClose">Close</button></div>`;v.hidden=false}
+async function viewPhoto(id){const u=await getURL(id);const ph=T().photos.find(p=>p.id===id)||{};const v=$('#viewer');
+v.innerHTML=`<img src="${esc(u)}" alt="Tree photo"><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn danger" data-a="vDel" data-v="${esc(id)}">Delete</button>${ph.orig?`<button class="btn alt" data-a="mkRemove" data-v="${esc(id)}">Remove markup</button>`:''}<button class="btn cherry" data-a="mkOpen" data-v="${esc(id)}">Mark up</button><button class="btn" data-a="vClose">Close</button></div>`;v.hidden=false}
+
+/* ---------- photo markup (original kept; marks stay editable) ---------- */
+const MKTOOLS=[['pen','Pen','<path d="M4 20l4-1 11-11-3-3L5 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'],
+['arrow','Arrow','<path d="M5 19L19 5M10 5h9v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'],
+['circle','Circle','<ellipse cx="12" cy="12" rx="8" ry="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'],
+['line','Line','<path d="M4 18L20 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'],
+['text','Text','<path d="M5 6h14M12 6v13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>']];
+/* Markup look comes from theme.css: colours, line weights, outline */
+function mkStyle(){const cs=getComputedStyle(document.documentElement),g=n=>cs.getPropertyValue(n).trim(),num=(n,d)=>{const v=parseFloat(g(n));return isFinite(v)?v:d};
+const cols=g('--mark-colours').replace(/["']/g,'').split(/[\s,]+/).filter(c=>/^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c));
+return{cols:cols.length?cols.slice(0,6):['#FF3B30','#FFD400','#FFFFFF','#111111'],thin:num('--mark-thin',3),thick:num('--mark-thick',5),text:num('--mark-text-size',16),outline:Math.min(1,Math.max(0,num('--mark-outline',.45)))}}
+let MKS=mkStyle();
+const MK={ph:null,img:null,marks:[],tool:'pen',col:MKS.cols[0],thick:false,cur:null,tp:null};
+const isDark=c=>{const h=c.replace('#','');const f=h.length===3?h.split('').map(x=>x+x).join(''):h;const n=parseInt(f,16);return((n>>16)*299+((n>>8)&255)*587+(n&255)*114)/1000<80};
+const halo=c=>isDark(c)?`rgba(255,255,255,${MKS.outline})`:`rgba(0,0,0,${MKS.outline})`;
+const mkc=$('#mkc');
+function mkBar(){$('#mktools').innerHTML=MKTOOLS.map(([k,l,s])=>`<button class="mkt${MK.tool===k?' on':''}" data-a="mkTool" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg>${l}</button>`).join('');
+$('#mkcols').innerHTML=MKS.cols.map(c=>`<button class="mkc${MK.col===c?' on':''}" style="background:${c}" data-a="mkCol" data-v="${c}" aria-label="Colour"></button>`).join('')+`<button class="mks" data-a="mkThick">${MK.thick?'Thick':'Thin'}</button><button class="mks" data-a="mkUndo"${MK.marks.length?'':' disabled style="opacity:.4"'}>Undo</button>`}
+function mkDraw(x,m){const W=mkc.width,k=W/390,w=(m.thick?MKS.thick:MKS.thin)*k;x.save();x.lineCap='round';x.lineJoin='round';
+if(m.t==='text'){const fs=MKS.text*k*(m.thick?1.5:1);x.font=`700 ${fs}px "DM Sans",system-ui,sans-serif`;x.textBaseline='middle';if(MKS.outline>0){x.lineWidth=fs*.22;x.strokeStyle=halo(m.col);x.strokeText(m.s,m.p[0][0],m.p[0][1])}x.fillStyle=m.col;x.fillText(m.s,m.p[0][0],m.p[0][1]);x.restore();return}
+const path=()=>{x.beginPath();const p=m.p,a=p[0],b=p[p.length-1];
+if(m.t==='pen'){x.moveTo(a[0],a[1]);for(let i=1;i<p.length-1;i++){const mx=(p[i][0]+p[i+1][0])/2,my=(p[i][1]+p[i+1][1])/2;x.quadraticCurveTo(p[i][0],p[i][1],mx,my)}x.lineTo(b[0],b[1])}
+else if(m.t==='line'){x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1])}
+else if(m.t==='arrow'){x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);const an=Math.atan2(b[1]-a[1],b[0]-a[0]),h=w*6;x.moveTo(b[0],b[1]);x.lineTo(b[0]-h*Math.cos(an-.5),b[1]-h*Math.sin(an-.5));x.moveTo(b[0],b[1]);x.lineTo(b[0]-h*Math.cos(an+.5),b[1]-h*Math.sin(an+.5))}
+else if(m.t==='circle'){x.ellipse((a[0]+b[0])/2,(a[1]+b[1])/2,Math.max(1,Math.abs(b[0]-a[0])/2),Math.max(1,Math.abs(b[1]-a[1])/2),0,0,Math.PI*2)}};
+if(MKS.outline>0){path();x.strokeStyle=halo(m.col);x.lineWidth=w*1.9;x.stroke()}path();x.strokeStyle=m.col;x.lineWidth=w;x.stroke();x.restore()}
+function mkRender(){const x=mkc.getContext('2d');x.drawImage(MK.img,0,0);MK.marks.forEach(m=>mkDraw(x,m));if(MK.cur)mkDraw(x,MK.cur)}
+const mkPt=e=>{const r=mkc.getBoundingClientRect();return[(e.clientX-r.left)*mkc.width/r.width,(e.clientY-r.top)*mkc.height/r.height]};
+mkc.addEventListener('pointerdown',e=>{if(!MK.img)return;e.preventDefault();const p=mkPt(e);
+if(MK.tool==='text'){MK.tp=p;$('#mktext').hidden=false;const i=$('#mkt');i.value='';i.focus();return}
+mkc.setPointerCapture(e.pointerId);MK.cur={t:MK.tool,col:MK.col,thick:MK.thick,p:[p,p]};if(MK.tool==='pen')MK.cur.p=[p];mkRender()});
+mkc.addEventListener('pointermove',e=>{if(!MK.cur)return;const p=mkPt(e);if(MK.cur.t==='pen')MK.cur.p.push(p);else MK.cur.p[1]=p;mkRender()});
+const mkEnd=()=>{if(!MK.cur)return;const c=MK.cur,a=c.p[0],b=c.p[c.p.length-1];MK.cur=null;if(c.t==='pen'||Math.hypot(b[0]-a[0],b[1]-a[1])>mkc.width/80)MK.marks.push(c);mkRender();mkBar()};
+mkc.addEventListener('pointerup',mkEnd);mkc.addEventListener('pointercancel',mkEnd);
+$('#mkt').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();ACT.mkTextOk()}});
+async function mkOpen(id){const ph=T().photos.find(p=>p.id===id);if(!ph)return;const b=await idb.get(ph.orig||ph.id).catch(()=>null);if(!b){toast('Photo not found');return}
+MKS=mkStyle();if(!MKS.cols.includes(MK.col))MK.col=MKS.cols[0];MK.ph=ph;MK.img=await createImageBitmap(b);MK.marks=clone(ph.marks||[]);MK.cur=null;mkc.width=MK.img.width;mkc.height=MK.img.height;
+$('#viewer').hidden=true;$('#mktext').hidden=true;$('#mk').hidden=false;mkBar();mkRender()}
+function mkClose(){$('#mk').hidden=true;if(MK.img&&MK.img.close)MK.img.close();MK.img=null;MK.ph=null}
+async function mkSave(){const ph=MK.ph;if(!ph)return;MK.cur=null;
+if(!MK.marks.length){if(ph.orig)await mkRemove(ph.id);mkClose();return}
+mkRender();const blob=await new Promise(r=>mkc.toBlob(r,'image/jpeg',.85));if(!blob){toast('Could not save markup');return}
+const nid='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await idb.put(nid,blob);
+if(ph.orig){try{await idb.del(ph.id)}catch(e){}}else ph.orig=ph.id;
+const u=urls.get(ph.id);if(u&&ph.id!==ph.orig){URL.revokeObjectURL(u)}urls.delete(ph.id);
+ph.id=nid;ph.marks=clone(MK.marks);save();mkClose();renderSheet();toast('Markup saved. Original kept')}
+async function mkRemove(id){const ph=T().photos.find(p=>p.id===id);if(!ph||!ph.orig)return;try{await idb.del(ph.id)}catch(e){}
+const u=urls.get(ph.id);if(u)URL.revokeObjectURL(u);urls.delete(ph.id);ph.id=ph.orig;delete ph.orig;delete ph.marks;save();$('#viewer').hidden=true;renderSheet();toast('Back to the original')}
 async function savePhotos(){const files=[],d=yymmdd();
 for(let i=0;i<J.trees.length;i++){const t=J.trees[i];for(let k=0;k<t.photos.length;k++){const b=await idb.get(t.photos[k].id).catch(()=>null);if(b)files.push(new File([b],`${base()}-${d}-T${i+1}-${k+1}.jpg`,{type:'image/jpeg'}))}}
 if(!files.length){toast('No photos yet');return}
@@ -369,7 +440,7 @@ async function offerFile(file){
 if(navigator.canShare&&navigator.canShare({files:[file]})){try{await navigator.share({files:[file],title:file.name});return true}catch(e){if(e.name==='AbortError')return false}}
 const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
 async function exportJob(){toast('Preparing job file…');const photos={};
-for(const t of J.trees)for(const ph of t.photos){const b=await idb.get(ph.id).catch(()=>null);if(b)photos[ph.id]=await toDataURL(b)}
+for(const t of J.trees)for(const ph of t.photos)for(const id of [ph.id,ph.orig].filter(Boolean)){const b=await idb.get(id).catch(()=>null);if(b)photos[id]=await toDataURL(b)}
 const now=new Date().toISOString();const data={app:'arborfield-quote',version:1,exportedAt:now,settings:{dayLen:S.dayLen},job:Object.assign({},J,{exportedAt:now}),photos};
 const file=new File([JSON.stringify(data)],`${base()}-${yymmdd()}-job.json`,{type:'application/json'});
 if(await offerFile(file)){J.exportedAt=now;save();render();toast('Backup saved')}}
@@ -417,7 +488,7 @@ async function importJob(file){let data;try{data=JSON.parse(await file.text())}c
 if(!data||data.app!=='arborfield-quote'||!data.job||!Array.isArray(data.job.trees)){toast('Not an ArborField job file');return}
 try{await idb.clear()}catch(e){}urls.forEach(u=>URL.revokeObjectURL(u));urls.clear();
 let n=0;for(const [id,d] of Object.entries(data.photos||{})){try{const b=await (await fetch(d)).blob();await idb.put(id,b);n++}catch(e){}}
-J=Object.assign(blankJob(),data.job,{sample:false});J.trees.forEach(t=>{t.photos=(t.photos||[]).filter(p=>data.photos&&data.photos[p.id]);t.works=t.works||[];t.haz=t.haz||[]});
+J=Object.assign(blankJob(),data.job,{sample:false});J.trees.forEach(t=>{t.photos=(t.photos||[]).filter(p=>data.photos&&data.photos[p.id]);t.photos.forEach(p=>{if(p.orig&&!data.photos[p.orig]){delete p.orig;delete p.marks}});t.works=t.works||[];t.haz=t.haz||[]});
 save();tab='trees';store('afq-tab',tab);render();toast(`Opened ${J.trees.length} trees, ${n} photos`)}
 document.addEventListener('change',e=>{if(e.target.id==='f-import'&&e.target.files[0]){importJob(e.target.files[0]);e.target.value=''}});
 
@@ -483,11 +554,20 @@ work:v=>{toggle(T().works,S.works[+v].name);save();renderSheet()},
 haz:v=>{toggle(T().haz,HAZ[+v]);save();renderSheet()},
 hrs:v=>{const t=T();t.hours=Math.max(0,Math.round((+t.hours||0)+(+v)));save();renderSheet()},
 cell:v=>{const [a,b]=v.split(',').map(Number),t=T();if(t.L===a&&t.C===b){t.L=null;t.C=null}else{t.L=a;t.C=b}save();renderSheet()},
-delTree:(v,b)=>arm(b,async()=>{for(const ph of T().photos){try{await idb.del(ph.id)}catch(e){}}J.trees.splice(open,1);save();ACT.closeTree()},'Tap again: deletes tree and photos'),
+delTree:(v,b)=>arm(b,async()=>{for(const ph of T().photos){try{await idb.del(ph.id);if(ph.orig)await idb.del(ph.orig)}catch(e){}}J.trees.splice(open,1);save();ACT.closeTree()},'Tap again: deletes tree and photos'),
 cam:()=>openCam(),
 viewPh:v=>viewPhoto(v),
 vClose:()=>{$('#viewer').hidden=true},
-vDel:(v,b)=>arm(b,async()=>{const t=T();t.photos=t.photos.filter(p=>p.id!==v);try{await idb.del(v)}catch(e){}save();$('#viewer').hidden=true;renderSheet()},'Tap again to delete'),
+mkOpen:v=>mkOpen(v).catch(()=>toast('Could not open photo')),
+mkRemove:(v,b)=>arm(b,()=>mkRemove(v),'Tap again: remove marks'),
+mkTool:v=>{MK.tool=v;$('#mktext').hidden=true;mkBar()},
+mkCol:v=>{MK.col=v;mkBar()},
+mkThick:()=>{MK.thick=!MK.thick;mkBar()},
+mkUndo:()=>{MK.marks.pop();mkRender();mkBar()},
+mkTextOk:()=>{const s=$('#mkt').value.trim();if(s&&MK.tp){MK.marks.push({t:'text',col:MK.col,thick:MK.thick,p:[MK.tp],s});mkRender();mkBar()}$('#mktext').hidden=true;$('#mkt').blur()},
+mkCancel:()=>mkClose(),
+mkSave:()=>mkSave().catch(()=>toast('Could not save markup')),
+vDel:(v,b)=>arm(b,async()=>{const t=T(),ph=t.photos.find(p=>p.id===v);t.photos=t.photos.filter(p=>p.id!==v);try{await idb.del(v);if(ph&&ph.orig)await idb.del(ph.orig)}catch(e){}save();$('#viewer').hidden=true;renderSheet()},'Tap again to delete'),
 ext:(v,b)=>{const e=S.extras[+b.dataset.k];if(!e)return;const n=Math.max(0,(+J.extras[e.name]||0)+(+v));if(n)J.extras[e.name]=n;else delete J.extras[e.name];save();render()},
 copyX:()=>copy(xeroText()),
 copyS:()=>copy(scope()),
