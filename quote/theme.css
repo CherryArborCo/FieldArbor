@@ -53,18 +53,18 @@
   --lean-step: 5;             /* degrees between guides: 5 draws 5°, 10°, 15° (the camera's − + buttons override this on the phone) */
   --lean-count: 3;            /* how many guides each side */
   --lean-length: 0.3;         /* how far the lines reach up, as a share of screen height: 0.3 = short, 0.5 = half, 1 = full */
-  --lean-origin: 0.60;        /* where the lines fan from: 0 = top of screen, 1 = bottom */
-  --lean-line-width: 5;       /* guide line thickness, in px on the phone screen */
-  --lean-true-width: 1.5;     /* true vertical and crossbar thickness, as a multiple of the guide width */
+  --lean-origin: 0.75;        /* where the lines fan from: 0 = top of screen, 1 = bottom */
+  --lean-line-width: 3;       /* guide line thickness, in px on the phone screen */
+  --lean-true-width: 1;     /* true vertical and crossbar thickness, as a multiple of the guide width */
   --lean-dash: 4;             /* 0 = solid guides; 4 = dashed (bigger number = longer dashes) */
   --lean-outline: 0;          /* dark edge around lines and labels: 0 = none (solid colour only), 0.5 = soft, 1 = strong */
   --lean-crossbar: 0.1;      /* width of the level crossbar, as a share of the screen (0 = none) */
   --lean-label-size: 14;      /* the 5° / 10° / 15° labels, in px */
-  --lean-label-weight: 700;   /* 700 = bold, 500 = regular */
+  --lean-label-weight: 600;   /* 700 = bold, 500 = regular */
   --lean-guide-colour: #FF3B30;   /* angle guides */
   --lean-label-colour: #FFFFFF;   /* angle labels */
   --lean-true-colour: #FFFFFF;    /* true vertical line */
-  --lean-level-colour: #34C759;   /* true vertical when the phone is level */
+  --lean-level-colour: #93c47d;   /* true vertical when the phone is level */
 
   /* ---------- 6. Photo stamp (the bar burned into the bottom of every photo) ---------- */
   --stamp-bg: #1E2A3B;        /* bar colour */
