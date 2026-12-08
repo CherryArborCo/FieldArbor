@@ -108,14 +108,14 @@ Replaces a plain photo field. Opens full screen from the tree step.
 
 - **Names:** FieldArbor is the app; the tools are **Quote**, **Lean** and **Tally** (launcher tiles and headers). File names unchanged (`ArborField.html` etc.)
 - **Client tab** opens first; order: Client name, Mobile, Email, address search, Street, Suburb, State/postcode, site map with draggable **house pin** (`--map-house`); **Find on map** for hand-typed addresses
-- **Site-wide maps follow the Client frame:** Trees, Summary and PDF maps use the frame's centre and width (so they match what you framed), zooming out only if a pin falls outside. **Use view** is available on every site-wide full-screen map, so adjusting from Trees or Summary updates the frame everywhere
+- **Site-wide maps follow the Client frame:** Trees, Summary and PDF maps use the frame's centre and width (so they match what you framed), zooming out only if a pin falls outside. **Only the Client map sets the site view** (Use view appears there alone); the Trees and Summary full-screen maps can be zoomed and dragged to look around but change nothing
 - **Crew** moved to the Summary, top of a **Crew and equipment** card with the extras
 - **Settings → Equipment and extras:** editable list (name, unit, delete ✕ with confirm, + Add item). Renaming an item carries its quantity on the current job
 
 ### FieldArbor launcher and tools (9 Dec 2026)
 
 - Files now live at the repo root (`FieldArbor/`): `index.html` (launcher), `ArborField.html` (this app, renamed), `ArborLean.html`, `ArborTally.html`, shared `theme.css`, `sw.js` (offline cache for all pages). Every tool has a home button back to the launcher
-- **Centre-line lean view** (the camera's Lean button, and ArborLean): a fixed vertical line down the middle of the screen. Tilt the phone until the line runs up the trunk; the phone's tilt is the lean. Big white angle readout with a navy outline in the middle of the screen, plus "Leaning right · towards E (90°M)". Direction = camera heading ±90° (right = clockwise); accurate when standing side-on to the lean. No steady/auto check in this view. Burned into the photo exactly as shown. Stamp bar unchanged. The older fan guides remain available via `--lean-style: fan`
+- **Centre-line lean view** (the camera's Lean button, and ArborLean): a fixed vertical line down the middle of the screen. Tilt the phone until the line runs up the trunk; the phone's tilt is the lean. Big white angle readout with a navy outline, low in the frame just above the shutter (`--lean-readout-position: 0.8`, so it stays off the centred subject), plus "Leaning right · towards E (90°M)". Direction = camera heading ±90° (right = clockwise); accurate when standing side-on to the lean. No steady/auto check in this view. Burned into the photo exactly as shown. Stamp bar unchanged. The older fan guides remain available via `--lean-style: fan`
 - **ArborLean** = ArborField opened in lean mode (`ArborField.html#lean`): camera-first screen with its own photo gallery (separate from jobs), viewer with Save / Mark up / Delete. Lean is always on. Saved photos named `Lean-YYMMDD-HHMMSS-7.5R.jpg`
 - **ArborTally**: one big counter (split-flap digits), big +1 button, −1, hold Reset for 1 s, keeps its count on the phone
 - theme.css: section 5 is now "Lean view" (centre-line settings, readout size/colour/outline/position); new section 10 ArborTally
@@ -128,12 +128,13 @@ Replaces a plain photo field. Opens full screen from the tree step.
 - **Summary tree cards:** numbered photo thumbnails, then the tree map below
 - **Site framing (Job tab):** picking an address (or Use my location) sets the site and shows a site map. Tap it, drag/zoom to frame the property, **Use this view**. Trees, Summary and PDF maps start from that frame and zoom out only if a pin falls outside it. Zooming in full screen never changes the other maps
 - Corner enlarge icon on map cards; map hints fade after a few seconds
-- **Risk matrix in Settings:** just **Minimum %** (default 2) and **Maximum %** (default 20); the grid fills itself (low-risk cells 0%, then a steep-early climb by likelihood + consequence) and shows as a read-only preview. The grid on each tree is unchanged
+- **Risk matrix in Settings:** just **Minimum %** (default 2) and **Maximum %** (default 20); plus an **Even / Steep** switch (default Even). The grid fills itself from the standard risk score, likelihood × consequence (1–25): scores 1–3 = 0%, score 4 = Minimum, score 25 = Maximum, climbing in a straight line between (Even) or rising faster early (Steep, square-root curve). Shows as a read-only preview. The grid on each tree is unchanged
 - **Custom %** on each tree (optional) overrides the matrix for that tree; shown as "(custom)" on cards and in the PDF
 
 ### Tree locations and maps (Dec 2026, trial: refine or remove)
 
 - **Pin tree here** (tree page, under Photos): stand at the trunk and tap. Averages up to ~9 s of GPS, weighting the best fixes, and stops early once it gets three fixes at ±4 m or better. Shows "Pinned ±x m"
+- **Place on map** (beside Pin tree here): opens the site map at the Client view; tap where the tree is, drag the pin to fine-tune, tap Done. Shows "Placed on map". For trees you can't stand at, or when GPS is poor
 - A tree with no pin uses its first photo's position, drawn as a dashed pin
 - **Photo positions:** every camera or gallery photo with GPS shows as a dot, with a cone pointing the way the phone faced. Camera headings are magnetic; `--map-declination` turns them to true north (≈12.5° Newcastle, 15° Hobart). Gallery photos recorded against true north aren't adjusted
 - **Trees tab:** map card at the top with all pins and all photos
@@ -172,15 +173,19 @@ Risk loading  = Σ tree % ÷ number of trees   (unrated trees count as 0%; round
 - Risk loading is one percentage applied to the labour line in Xero, never to extras
 - Averaging across all trees means low-risk trees pull the loading down, so customers aren't charged at the worst tree's rate (decided: keep it fair). If a nasty tree is under-loaded, add time to its hours rather than bend the average
 
-## Risk loading matrix (v2, steep-early, 30% max)
+## Risk loading matrix (v4, L×C score, Even)
+
+Score = likelihood (1–5) × consequence (1–5). Scores 1–3 = 0%; 4 = Minimum; 25 = Maximum; straight line between. Defaults Minimum 2%, Maximum 20%:
 
 | Likelihood ↓ / Consequence → | Insignificant | Minor | Moderate | Major | Catastrophic |
 |---|---|---|---|---|---|
-| **Rare** | 0% | 0% | 0% | 8% | 15% |
-| **Unlikely** | 0% | 0% | 8% | 15% | 22% |
-| **Possible** | 0% | 8% | 15% | 22% | 27% |
-| **Likely** | 8% | 15% | 22% | 27% | 30% |
-| **Expected** | 15% | 22% | 27% | 30% | 30% |
+| **Rare** | 0% | 0% | 0% | 2% | 3% |
+| **Unlikely** | 0% | 2% | 4% | 5% | 7% |
+| **Possible** | 0% | 4% | 6% | 9% | 11% |
+| **Likely** | 2% | 5% | 9% | 12% | 16% |
+| **Expected** | 3% | 7% | 11% | 16% | 20% |
+
+Steep uses √ of the same position, so mid-range cells sit higher. Changing Minimum, Maximum or the switch regenerates the grid.
 
 Stored as an editable lookup table. Check against three or four recent jobs before relying on it.
 

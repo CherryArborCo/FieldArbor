@@ -60,7 +60,7 @@
   --lean-readout-colour: #FFFFFF;       /* readout text */
   --lean-readout-outline: #2C3E5A;      /* outline around the readout text */
   --lean-readout-outline-width: 5;      /* outline thickness (0 = none) */
-  --lean-readout-position: 0.5;         /* height on screen: 0.15 = near the top, 0.5 = middle, 0.85 = near the bottom */
+  --lean-readout-position: 0.8;         /* height in the photo: 0.15 = near the top, 0.5 = middle, 0.8 = low, just above the shutter */
 
   /* Fan view only (when --lean-style is fan) */
   --lean-step: 5;             /* degrees between guides: 5 draws 5°, 10°, 15° (the camera's − + buttons override this on the phone) */
@@ -112,6 +112,7 @@
   --map-pin-active: #2C3E5A;    /* on a tree's own map: that tree's pin */
   --map-pin-other: #9AA1AD;     /* on a tree's own map: the other trees, faded */
   --map-pin-text: #FFFFFF;      /* number inside the pin */
+  --map-house: #E8736A;         /* house pin on the address (Client, Trees, Summary maps) */
   --map-photo: #E8736A;         /* numbered photo dots and viewing cones (on each tree's map) */
   --map-photo-text: #FFFFFF;    /* number inside the photo dot */
   --map-cone-opacity: 0.25;     /* cone fill: 0 = hidden, 1 = solid */

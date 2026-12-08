@@ -184,7 +184,7 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 .cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff;overflow:hidden}
 .cam video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .cam canvas{position:absolute;left:0;top:0;width:100%;height:100%}
-.zoomrow{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(176px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;background:rgba(0,0,0,.35);border-radius:999px;padding:4px}
+.zoomrow{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(128px + env(safe-area-inset-bottom,0px));display:flex;gap:6px;background:rgba(0,0,0,.35);border-radius:999px;padding:4px}
 .zbtn{min-width:46px;height:38px;border-radius:999px;border:0;background:transparent;color:#fff;font:600 14px var(--font-body);padding:0 10px}
 .zbtn.on{background:#fff;color:#111}
 #cmeta{cursor:pointer}
@@ -202,7 +202,7 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 .cbtn.on{background:#fff;color:#000}
 .shutter{width:80px;height:80px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.2);transition:background .15s,box-shadow .15s}
 .shutter.ready{background:var(--cam-shutter-ready,var(--cherry));box-shadow:0 0 0 5px var(--cam-ready-ring,#7DE3A6)}
-.camcount{position:absolute;left:16px;bottom:calc(124px + env(safe-area-inset-bottom,0px));font:500 14px var(--font-mono);background:rgba(0,0,0,.5);padding:5px 11px;border-radius:999px}
+.camcount{position:absolute;left:16px;top:calc(58px + env(safe-area-inset-top,0px));font:500 14px var(--font-mono);background:rgba(0,0,0,.5);padding:5px 11px;border-radius:999px}
 .leanstep{position:absolute;right:16px;bottom:calc(116px + env(safe-area-inset-bottom,0px));display:flex;align-items:center;gap:4px;background:rgba(30,42,59,.75);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:4px}
 .leanstep button{width:40px;height:40px;border-radius:50%;border:0;background:var(--cam-step-button,var(--cherry));color:#fff;font:500 22px/1 var(--font-body);display:grid;place-items:center}
 .leanstep button:active{background:var(--cherry2)}
@@ -256,15 +256,15 @@ const CONS=['Insig.','Minor','Mod.','Major','Catas.'];
 const HAZ=['Deadwood / decay','Lean','Over structure','Near power','Near road / footpath','Poor access','Needs rigging','Unstable ground'];
 const DCH=['Steep block','Tight access','No truck access','Long carry to chipper','Traffic management','Overhead lines','Soft ground'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const APP_VERSION='261209-0930';
+const APP_VERSION='261209-1000';
 /* version label, e.g. 261209-0730 -> 9 Dec 2026, 7:30 am */
 const fmtWhen=d=>d.toLocaleString('en-AU',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
 function verText(){const m=APP_VERSION.match(/^(\d\d)(\d\d)(\d\d)-(\d\d)(\d\d)$/);return m?fmtWhen(new Date(2000+ +m[1],+m[2]-1,+m[3],+m[4],+m[5])):APP_VERSION}
 async function uploadTimes(){const set=(id,t)=>{const el=document.getElementById(id);if(el&&t)el.textContent=t};
 const lm=Date.parse(document.lastModified);set('upApp',isFinite(lm)&&Math.abs(Date.now()-lm)>60000?fmtWhen(new Date(lm)):'unknown (offline or local copy)');
 try{const r=await fetch('theme.css',{method:'HEAD',cache:'no-store'});const h=r.headers.get('last-modified');set('upTheme',r.ok&&h?fmtWhen(new Date(h)):(r.ok?'unknown':'not found'))}catch(e){set('upTheme','unknown (offline)')}}
-const DEF={dayLen:8.5,crew:2,minHrs:2,matrixV:3,riskMin:2,riskMax:20,
-matrix:[[0,0,0,2,10],[0,0,2,10,16],[0,2,10,16,19],[2,10,16,19,20],[10,16,19,20,20]],
+const DEF={dayLen:8.5,crew:2,minHrs:2,matrixV:4,riskMin:2,riskMax:20,riskCurve:'even',
+matrix:[[0,0,0,2,3],[0,2,4,5,7],[0,4,6,9,11],[2,5,9,12,16],[3,7,11,16,20]],
 works:[
 {name:'Remove to ground',scope:'Remove tree to ground level in sections, rigging where required. Stump cut as low as practical.'},
 {name:'Deadwood',scope:'Remove deadwood greater than 25 mm diameter throughout the crown.'},
@@ -306,8 +306,8 @@ extras:{'Green waste':2,'Truck':1,'Chipper':1}})}
 const savedS=load('afq-settings',{});
 let S=Object.assign(clone(DEF),savedS);
 /* risk matrix from two numbers: low-risk cells 0%, then a steep-early climb from Minimum to Maximum (by likelihood + consequence) */
-function genMatrix(mn,mx){return LIK.map((_,l)=>CON.map((_,c)=>{const k=l+c;if(k<=2)return 0;const t=Math.min(1,(k-3)/4);return Math.round(mn+(mx-mn)*(1-(1-t)**2))}))}
-if(savedS.matrixV!==DEF.matrixV){S.riskMin=DEF.riskMin;S.riskMax=DEF.riskMax;S.matrix=genMatrix(S.riskMin,S.riskMax);S.matrixV=DEF.matrixV;store('afq-settings',S)}
+function genMatrix(mn,mx,curve){return LIK.map((_,l)=>CON.map((_,c)=>{const sc=(l+1)*(c+1);if(sc<=3)return 0;const t=(sc-4)/21;return Math.round(mn+(mx-mn)*(curve==='steep'?Math.sqrt(t):t))}))}
+if(savedS.matrixV!==DEF.matrixV){if(savedS.riskMin==null)S.riskMin=DEF.riskMin;if(savedS.riskMax==null)S.riskMax=DEF.riskMax;S.riskCurve=S.riskCurve||'even';S.matrix=genMatrix(+S.riskMin,+S.riskMax,S.riskCurve);S.matrixV=DEF.matrixV;store('afq-settings',S)}
 let J=load('afq-job',null)||sampleJob();
 let tab='job';
 let open=null;
@@ -434,7 +434,8 @@ ${J.trees.map(treeCard).join('')||'<p class="muted">No trees yet.</p>'}`}
 function vSet(){return `<h2>Settings</h2><p class="muted">Saved on this phone. Lists are examples: swap in your own.</p>
 <div class="card"><div class="grid2"><label class="field"><span>Hours in a day</span><input id="s-day" type="number" inputmode="decimal" step="0.5" data-b="s.dayLen" value="${esc(S.dayLen)}"></label><label class="field"><span>Minimum charge (hrs)</span><input id="s-min" type="number" inputmode="numeric" data-b="s.minHrs" value="${esc(S.minHrs)}"></label><label class="field"><span>Default crew</span><input id="s-crew" type="number" inputmode="numeric" data-b="s.crew" value="${esc(S.crew)}"></label></div></div>
 <h3>Risk loading</h3><div class="card"><div class="grid2"><label class="field"><span>Minimum %</span><input id="s-rmin" type="number" inputmode="numeric" data-b="s.riskMin" value="${esc(S.riskMin)}"></label><label class="field"><span>Maximum %</span><input id="s-rmax" type="number" inputmode="numeric" data-b="s.riskMax" value="${esc(S.riskMax)}"></label></div>
-<div class="mx" id="mxPrev">${mxPreview()}</div><p class="muted" style="margin:8px 0 0">Low-risk cells stay at 0%. Loading starts at the minimum and climbs steeply to the maximum. Applied to each tree's labour only; a tree can also take its own Custom %.</p></div>
+<div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:2px 0 12px">${['even','steep'].map(c=>`<button data-a="curve" data-v="${c}" class="${(S.riskCurve||'even')===c?'on':''}">${c==='even'?'Even':'Steep'}</button>`).join('')}</div>
+<div class="mx" id="mxPrev">${mxPreview()}</div><p class="muted" style="margin:8px 0 0">Risk score = likelihood × consequence (1 to 25). Scores 1–3 have no loading; 4 gets the minimum and 25 the maximum. Even climbs in a straight line; Steep rises faster at first. Applied to each tree's labour only; a tree can also take its own Custom %.</p></div>
 <h3>Camera lean lines</h3><div class="card"><div class="kv"><span>Step on this phone</span><span class="v">${leanStep()}°</span><span class="muted">Step in theme.css</span><span class="v muted">${STY.step}°</span></div>
 <p class="muted" style="margin:8px 0 10px">Change it with − + in the camera when Lean is on. When you're happy, copy the line into theme.css on GitHub.</p>
 <div class="grid2"><button class="btn alt" data-a="lstepCopy">Copy for theme.css</button><button class="btn alt" data-a="lstepReset">Use theme.css value</button></div></div>
@@ -451,7 +452,7 @@ function vSheet(){const i=open,t=T(),p=pct(t);if(t.genus==null){Object.assign(t,
 return `<header><h2>T${i+1}</h2><button class="btn cherry" data-a="closeTree">Done</button></header><div class="in">
 <h3 style="margin-top:6px">Photos</h3><div class="photos"><button class="camBtn" data-a="cam">${CAMICON}Camera</button><button class="camBtn gal" data-a="gal">${GALICON}Gallery</button>${t.photos.map((ph,k)=>`<button class="thumb pnum" data-a="viewPh" data-v="${esc(ph.id)}" aria-label="View photo ${k+1}"><img data-pid="${esc(ph.id)}" alt=""><b>${k+1}</b></button>`).join('')}${treePos(t)||t.photos.some(p=>p.lat!=null)?`<button class="thumb mapthumb" data-a="mapOpen" data-v="tree:${i}" aria-label="Map"><canvas data-map="tree:${i}" data-small="1"></canvas></button>`:''}</div>
 <input type="file" id="f-gal" accept="image/*" multiple hidden>
-<h3>Tree location</h3><div class="row"><button class="btn alt" id="pinBtn" data-a="pinTree">${t.loc?'Re-pin here':'Pin tree here'}</button><span class="muted">${t.loc?`Pinned ±${t.loc.acc??'?'} m${t.loc.moved?' · moved on map':''}`:'Stand at the trunk and tap'}</span></div>
+<h3>Tree location</h3><div class="row" style="gap:8px"><button class="btn alt" id="pinBtn" data-a="pinTree">${t.loc?'Re-pin here':'Pin tree here'}</button><button class="btn alt" data-a="mapOpen" data-v="place:${i}">Place on map</button><span class="muted">${t.loc?(t.loc.placed?'Placed on map':`Pinned ±${t.loc.acc??'?'} m${t.loc.moved?' · moved on map':''}`):'Stand at the trunk and tap'}</span></div>
 <h3>Species</h3><input id="f-spfind" type="search" placeholder="Search species or common name" autocomplete="off" enterkeyhint="search">
 <div id="spRes" class="addrres" role="listbox"></div>
 <div class="grid2" style="margin-top:8px"><label class="field"><span>Genus</span><input id="t-genus" data-b="t.genus" value="${esc(t.genus||'')}" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
@@ -721,6 +722,7 @@ mapOpen:v=>mapOpen(v),
 mapClose:()=>mapClose(),
 mapZ:v=>{if(!MV.v)return;MV.v.z=Math.max(3,Math.min(MS.maxZ+2,MV.v.z+(+v)));mapDraw()},
 mapFit:()=>{MV.v=null;mapDraw()},
+curve:v=>{S.riskCurve=v;S.matrix=genMatrix(+S.riskMin||0,+S.riskMax||0,v);store('afq-settings',S);render();updateTop()},
 exAdd:()=>{S.extras.push({name:'New item',unit:''});store('afq-settings',S);render();const i=S.extras.length-1,el=document.getElementById(`x-${i}-n`);if(el){el.focus();el.select();el.scrollIntoView({block:'center'})}},
 exDel:(v,b)=>arm(b,()=>{const e=S.extras.splice(+v,1)[0];store('afq-settings',S);render();if(e)toast(`${e.name} removed`)},'Tap again'),
 findTyped:()=>findTyped(),
@@ -768,7 +770,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b
 document.addEventListener('input',e=>{const el=e.target,k=el.dataset&&el.dataset.b;if(!k)return;const v=el.value,[ns,a,b]=k.split('.');
 if(ns==='j'){if(a==='contact'&&String(e.inputType||'').startsWith('insert')){const f=fmtPhone(v);if(f!==v){el.value=f}J[a]=f}else J[a]=v;save();const bp=$('#basePrev');if(bp)bp.textContent=base()+'-'+yymmdd()}
 else if(ns==='t'){const t=T();t[a]=v;if(a==='genus'||a==='sp'||a==='common')t.species=spName(t);save()}
-else if(ns==='s'){if(a==='riskMin'||a==='riskMax'){S[a]=Math.max(0,Math.min(100,+v||0));S.matrix=genMatrix(+S.riskMin||0,+S.riskMax||0);const pv=$('#mxPrev');if(pv)pv.innerHTML=mxPreview()}else if(a==='dayLen')S.dayLen=Math.max(1,+v||8.5);else if(a==='minHrs')S.minHrs=Math.max(0,+v||0);else if(a==='crew')S.crew=Math.max(1,Math.round(+v)||1);
+else if(ns==='s'){if(a==='riskMin'||a==='riskMax'){S[a]=Math.max(0,Math.min(100,+v||0));S.matrix=genMatrix(+S.riskMin||0,+S.riskMax||0,S.riskCurve);const pv=$('#mxPrev');if(pv)pv.innerHTML=mxPreview()}else if(a==='dayLen')S.dayLen=Math.max(1,+v||8.5);else if(a==='minHrs')S.minHrs=Math.max(0,+v||0);else if(a==='crew')S.crew=Math.max(1,Math.round(+v)||1);
 else if(a==='works')S.works=parseLines(v).map(([n,s])=>({name:n,scope:s||''}));
 else if(a==='extras')S.extras=parseLines(v).map(([n,u])=>({name:n,unit:u||''}));
 else if(a==='species')S.species=v.split('\n').map(x=>x.trim()).filter(Boolean);
@@ -901,7 +903,7 @@ return{smooth:Math.min(2,Math.max(0,num('--lean-smoothing',.35))),lw:num('--lean
 guide:g('--lean-guide-colour','#FF3B30'),truth:g('--lean-true-colour','#FFFFFF'),level:g('--lean-level-colour','#34C759'),labelCol:g('--lean-label-colour','#FFFFFF'),
 trueW:Math.max(.5,num('--lean-true-width',1.8)),dash:Math.max(0,num('--lean-dash',4)),len:Math.min(1.5,Math.max(.1,num('--lean-length',.5))),edge:Math.min(1,Math.max(0,num('--lean-outline',0))),labelW:/bold|7|8|9/.test(g('--lean-label-weight','700'))?700:500,
 mode:/fan/i.test(g('--lean-style','centre'))?'fan':'centre',centreCol:g('--lean-centre-colour','#FFFFFF'),centreW:Math.max(.5,num('--lean-centre-width',2)),
-roSize:Math.max(16,num('--lean-readout-size',56)),roSub:Math.max(8,num('--lean-readout-sub-size',16)),roCol:g('--lean-readout-colour','#FFFFFF'),roEdge:g('--lean-readout-outline','#2C3E5A'),roEdgeW:Math.max(0,num('--lean-readout-outline-width',5)),roPos:Math.min(.92,Math.max(.08,num('--lean-readout-position',.5))),
+roSize:Math.max(16,num('--lean-readout-size',56)),roSub:Math.max(8,num('--lean-readout-sub-size',16)),roCol:g('--lean-readout-colour','#FFFFFF'),roEdge:g('--lean-readout-outline','#2C3E5A'),roEdgeW:Math.max(0,num('--lean-readout-outline-width',5)),roPos:Math.min(.92,Math.max(.08,num('--lean-readout-position',.8))),
 stampBg:g('--stamp-bg','#1E2A3B'),stampAccent:g('--stamp-accent','#E8736A'),stampText:g('--stamp-text','#FFFFFF'),stampSize:Math.min(2,Math.max(.6,num('--stamp-size',1)))}}
 let STY=readStyle();
 /* Lean step: the phone's own choice (camera − +) wins over theme.css */
@@ -1030,30 +1032,33 @@ function mapRedrawSoon(){if(mapQ)return;mapQ=requestAnimationFrame(()=>{mapQ=0;M
 /* full-screen map: drag to pan, pinch or +/− to zoom; in a tree's map, drag its pin to fine-tune the position */
 const MV={mode:'all',ti:null,v:null,ptr:new Map(),drag:null};const mapc=$('#mapc');
 function mapOpen(v){const[mode,ti]=String(v).split(':');Object.assign(MV,{mode,ti:ti!=null?+ti:null,v:null,drag:null});MV.ptr.clear();MS=mapTheme();
-$('#mapTitle').textContent=mode==='tree'?`Tree ${MV.ti+1}`:mode==='site'?'Site':'Tree locations';$('#mapUse').hidden=mode==='tree';
+$('#mapTitle').textContent=mode==='tree'?`Tree ${MV.ti+1}`:mode==='place'?`Place tree ${MV.ti+1}`:mode==='site'?'Site':'Tree locations';$('#mapUse').hidden=mode!=='site';
 const h=$('#mapHint');clearTimeout(MV.ht);h.hidden=true;let hint='';
 if(mode==='tree')hint=J.trees[MV.ti].loc?`Drag pin ${MV.ti+1} to fine-tune it. Numbered dots are this tree's photos and which way each faced.`:`Not pinned yet: the dashed pin comes from a photo. Pin the tree from its page, or drag the pin here.`;
 else if(mode==='site')hint='Drag the house pin onto the house. Drag and zoom so the property fills the screen, then tap Use view.';
-else hint='Zoom and drag, then tap Use view to make this the site view on every map.';
-if(hint){h.textContent=hint;h.hidden=false;MV.ht=setTimeout(()=>{h.hidden=true},4500)}
+else if(mode==='place')hint=`Tap where tree ${MV.ti+1} is. Drag the pin to fine-tune, then tap Done.`;
+else hint='Zoom and drag to look around. The site view itself is set on the Client tab.';
+if(hint){h.textContent=hint;h.hidden=false;MV.ht=setTimeout(()=>{h.hidden=true},mode==='place'?7000:4500)}
 $('#mapStyleBtn').textContent=MAPSTYLE==='aerial'?'Street':'Aerial';$('#mapfs').hidden=false;requestAnimationFrame(mapDraw)}
 function mapClose(){$('#mapfs').hidden=true;MAPS.forEach(m=>{m.v=null});if(open!=null)renderSheet();else render()}
-function mapDraw(){if($('#mapfs').hidden)return;const W=mapc.clientWidth,H=mapc.clientHeight;if(!W||!H)return;const d=mapData(MV.mode==='tree'?'tree':MV.mode,MV.ti);
+function mapDraw(){if($('#mapfs').hidden)return;const W=mapc.clientWidth,H=mapc.clientHeight;if(!W||!H)return;const d=mapData(MV.mode==='place'?'tree':MV.mode,MV.ti);if(MV.mode==='place'&&J.site&&J.site.lat!=null)d.site={lat:J.site.lat,lon:J.site.lon};
 if(!MV.v){if(MV.mode==='tree'){const pts=[...d.pins.filter(p=>p.i===MV.ti),...d.shots];MV.v=fitView(W,H,pts.length?pts:d.pins,60)}else MV.v=overviewView(W,H,MV.mode==='site'?20:50);MV.v=MV.v||{cx:.5,cy:.5,z:3}}
 drawMap(mapc,MV.v,d,{})}
 const mapScale=()=>256*2**MV.v.z;
 function mapLatLon(px,py){const sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight;return unmerc(MV.v.cx+(px-W/2)/sc,MV.v.cy+(py-H/2)/sc)}
-function pinHit(px,py){const p=MV.mode==='tree'?treePos(J.trees[MV.ti]):MV.mode==='site'&&J.site?J.site:null;if(!p)return false;const m=merc(p.lat,p.lon),sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight;
+function pinHit(px,py){const p=MV.mode==='tree'||MV.mode==='place'?treePos(J.trees[MV.ti]):MV.mode==='site'&&J.site?J.site:null;if(!p)return false;const m=merc(p.lat,p.lon),sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight;
 const tx=(m[0]-MV.v.cx)*sc+W/2,ty=(m[1]-MV.v.cy)*sc+H/2;return Math.hypot(tx-px,ty-17-py)<28}
 const ptrXY=e=>{const r=mapc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 mapc.addEventListener('pointerdown',e=>{if(!MV.v)return;e.preventDefault();try{mapc.setPointerCapture(e.pointerId)}catch(_){}const[px,py]=ptrXY(e);MV.ptr.set(e.pointerId,[px,py]);
-if(MV.ptr.size===1)MV.drag=pinHit(px,py)?{pin:true}:{pan:true,x:px,y:py,cx:MV.v.cx,cy:MV.v.cy};
+if(MV.ptr.size===1)MV.drag=pinHit(px,py)?{pin:true}:{pan:true,x:px,y:py,cx:MV.v.cx,cy:MV.v.cy,moved:false};
 else if(MV.ptr.size===2){const[a,b]=[...MV.ptr.values()];MV.drag={pinch:true,d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:MV.v.z}}});
 mapc.addEventListener('pointermove',e=>{if(!MV.drag||!MV.ptr.has(e.pointerId))return;const[px,py]=ptrXY(e);MV.ptr.set(e.pointerId,[px,py]);
 if(MV.drag.pin){const[lat,lon]=mapLatLon(px,py);if(MV.mode==='site'){J.site.lat=lat;J.site.lon=lon}else{const t=J.trees[MV.ti];t.loc={lat,lon,acc:t.loc?t.loc.acc:null,moved:true,time:Date.now()}}mapDraw()}
-else if(MV.drag.pan&&MV.ptr.size===1){const sc=mapScale();MV.v.cx=MV.drag.cx-(px-MV.drag.x)/sc;MV.v.cy=MV.drag.cy-(py-MV.drag.y)/sc;mapDraw()}
+else if(MV.drag.pan&&MV.ptr.size===1){if(Math.hypot(px-MV.drag.x,py-MV.drag.y)>6)MV.drag.moved=true;const sc=mapScale();MV.v.cx=MV.drag.cx-(px-MV.drag.x)/sc;MV.v.cy=MV.drag.cy-(py-MV.drag.y)/sc;mapDraw()}
 else if(MV.drag.pinch&&MV.ptr.size===2){const[a,b]=[...MV.ptr.values()];const dd=Math.hypot(a[0]-b[0],a[1]-b[1]);MV.v.z=Math.max(3,Math.min(MS.maxZ+2,MV.drag.z+Math.log2(dd/MV.drag.d)));mapDraw()}});
-const mapUp=e=>{MV.ptr.delete(e.pointerId);if(MV.drag&&MV.drag.pin){save();toast(MV.mode==='site'?'House pin moved':`T${MV.ti+1} moved`)}if(!MV.ptr.size)MV.drag=null;else if(MV.ptr.size===1){const[p]=[...MV.ptr.values()];MV.drag={pan:true,x:p[0],y:p[1],cx:MV.v.cx,cy:MV.v.cy}}};
+const mapUp=e=>{if(MV.mode==='place'&&MV.drag&&MV.drag.pan&&!MV.drag.moved&&MV.ptr.size===1){const[px,py]=ptrXY(e),[lat,lon]=mapLatLon(px,py),t=J.trees[MV.ti];
+t.loc={lat,lon,acc:null,placed:true,time:Date.now()};save();mapDraw();toast(`Tree ${MV.ti+1} placed`)}
+MV.ptr.delete(e.pointerId);if(MV.drag&&MV.drag.pin){if(MV.mode==='place')J.trees[MV.ti].loc.placed=true;save();toast(MV.mode==='site'?'House pin moved':`T${MV.ti+1} moved`)}if(!MV.ptr.size)MV.drag=null;else if(MV.ptr.size===1){const[p]=[...MV.ptr.values()];MV.drag={pan:true,x:p[0],y:p[1],cx:MV.v.cx,cy:MV.v.cy}}};
 mapc.addEventListener('pointerup',mapUp);mapc.addEventListener('pointercancel',mapUp);
 mapc.addEventListener('wheel',e=>{if(!MV.v)return;e.preventDefault();MV.v.z=Math.max(3,Math.min(MS.maxZ+2,MV.v.z-e.deltaY/300));mapDraw()},{passive:false});
 addEventListener('resize',()=>mapDraw());
