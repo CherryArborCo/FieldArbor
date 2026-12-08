@@ -87,6 +87,23 @@ Replaces a plain photo field. Opens full screen from the tree step.
 - Field note: lean shows fully only when shot side-on to its direction. Take two shots about 90° apart; the heading stamp records which way each faced
 - Needs HTTPS and a one-time camera, location and motion permission
 
+### Gallery photos and saving (Dec 2026, after first field test)
+
+- **Gallery** button beside Camera: pick one or several photos. Each is resized to 1600 px and gets the same stamp bar, filled from the data the phone saved inside the photo: date/time (shown in AEST/AEDT when the photo records its time zone), GPS, and heading where present; otherwise "GPS: not in photo". The bar says "From gallery"
+- **Save** button in the photo viewer (next to Mark up) saves that photo to the device as `Base-YYMMDD-T1-1.jpg`
+
+### Species
+
+- Search box like the address lookup: type a few letters of a botanical or common name. Results include "Genus spp." for each genus (e.g. Eucalyptus spp.)
+- Separate **Genus**, **Species** and **Common name** fields below, all editable; the combined name (e.g. "Eucalyptus obliqua (Messmate)") is what appears on cards, the scope and the PDF
+- Older single-line species entries are split into the three fields automatically
+
+### Camera (after first field test)
+
+- Asks for the full sensor (4:3) so 1× shows the whole view, and the preview is no longer cropped: what you see is the photo. Lean lines are aligned to the picture area
+- Zoom buttons (.5×, 1×, 2×…) appear where the phone lets Chrome control zoom; a **Lens** button cycles rear cameras where several are exposed and zoom can't reach the wide lens
+- GPS tag is tappable: retries, or shows how to unblock location in Chrome and for the home-screen app when it says blocked
+
 ### Photo markup
 
 - Open any photo → **Mark up**. Tools: pen, arrow, circle, straight line, text. Colours: red, yellow, white, black (swatches have no outline; the selected one is enlarged with a dot). Thin / thick. Undo, Cancel, Save
