@@ -244,7 +244,13 @@ const CONS=['Insig.','Minor','Mod.','Major','Catas.'];
 const HAZ=['Deadwood / decay','Lean','Over structure','Near power','Near road / footpath','Poor access','Needs rigging','Unstable ground'];
 const DCH=['Steep block','Tight access','No truck access','Long carry to chipper','Traffic management','Overhead lines','Soft ground'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const APP_VERSION='261209-0800';
+const APP_VERSION='261209-0730';
+/* version label, e.g. 261209-0730 -> 9 Dec 2026, 7:30 am */
+const fmtWhen=d=>d.toLocaleString('en-AU',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
+function verText(){const m=APP_VERSION.match(/^(\d\d)(\d\d)(\d\d)-(\d\d)(\d\d)$/);return m?fmtWhen(new Date(2000+ +m[1],+m[2]-1,+m[3],+m[4],+m[5])):APP_VERSION}
+async function uploadTimes(){const set=(id,t)=>{const el=document.getElementById(id);if(el&&t)el.textContent=t};
+const lm=Date.parse(document.lastModified);set('upApp',isFinite(lm)&&Math.abs(Date.now()-lm)>60000?fmtWhen(new Date(lm)):'unknown (offline or local copy)');
+try{const r=await fetch('theme.css',{method:'HEAD',cache:'no-store'});const h=r.headers.get('last-modified');set('upTheme',r.ok&&h?fmtWhen(new Date(h)):(r.ok?'unknown':'not found'))}catch(e){set('upTheme','unknown (offline)')}}
 const DEF={dayLen:8.5,crew:2,minHrs:2,matrixV:3,riskMin:2,riskMax:20,
 matrix:[[0,0,0,2,10],[0,0,2,10,16],[0,2,10,16,19],[2,10,16,19,20],[10,16,19,20,20]],
 works:[
@@ -348,7 +354,7 @@ const CAMICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2
 
 function renderTabs(){$('#tabs').innerHTML=[['job','Job'],['trees','Trees · '+J.trees.length],['quote','Summary'],['set','Settings']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${esc(l)}</button>`).join('')}
 function updateTop(){const q=calc();$('#base').textContent=`${base()}-${yymmdd()}`;$('#totTop').textContent=lab(q);$('#totSub').textContent=`${fmtH(q.hrs)} hrs · ${q.risk}% risk`}
-function render(){renderTabs();const m=$('#main');m.innerHTML=tab==='job'?vJob():tab==='trees'?vTrees():tab==='quote'?vQuote():vSet();hydrate(m);updateTop()}
+function render(){renderTabs();const m=$('#main');m.innerHTML=tab==='job'?vJob():tab==='trees'?vTrees():tab==='quote'?vQuote():vSet();hydrate(m);updateTop();if(tab==='set')uploadTimes()}
 
 function vJob(){return `${sampleNote()}<h2>Job</h2>
 <div class="card">
@@ -423,7 +429,8 @@ function vSet(){return `<h2>Settings</h2><p class="muted">Saved on this phone. L
 <h3>Extras</h3><p class="muted" style="margin-top:0">One per line: <b>Name | unit</b> (use your Xero item names or codes)</p><textarea id="s-extras" data-b="s.extras" rows="6">${esc(S.extras.map(e=>e.unit?e.name+' | '+e.unit:e.name).join('\n'))}</textarea>
 <h3>Species list</h3><p class="muted" style="margin-top:0">One per line</p><textarea id="s-species" data-b="s.species" rows="8">${esc(S.species.join('\n'))}</textarea>
 <button class="btn danger block" data-a="resetSet" style="margin-top:18px">Reset to example settings</button>
-<p class="muted" style="text-align:center;margin-top:18px">App version ${APP_VERSION} · theme ${getComputedStyle(document.documentElement).getPropertyValue('--lean-dash').trim()?'loaded':'not found'}</p>`}
+<div class="card" style="margin-top:18px"><div class="kv"><span>App version</span><span class="v">${esc(verText())}</span><span>App uploaded</span><span class="v" id="upApp">…</span><span>Theme uploaded</span><span class="v" id="upTheme">${getComputedStyle(document.documentElement).getPropertyValue('--lean-dash').trim()?'…':'not found'}</span></div>
+<p class="muted" style="margin:8px 0 0;font-size:13px">Uploaded times come from GitHub, so they show when your last commit went live.</p></div>`}
 
 function vSheet(){const i=open,t=T(),p=pct(t);if(t.genus==null){Object.assign(t,splitSp(t.species||''));}
 return `<header><h2>T${i+1}</h2><button class="btn cherry" data-a="closeTree">Done</button></header><div class="in">
