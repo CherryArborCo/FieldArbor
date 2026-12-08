@@ -104,6 +104,17 @@ Replaces a plain photo field. Opens full screen from the tree step.
 - Zoom buttons (.5×, 1×, 2×…) appear where the phone lets Chrome control zoom; a **Lens** button cycles rear cameras where several are exposed and zoom can't reach the wide lens
 - GPS tag is tappable: retries, or shows how to unblock location in Chrome and for the home-screen app when it says blocked
 
+### Maps round 2 (9 Dec 2026)
+
+- **Pins:** location-pin shape (tip on the tree), white outline, number only (1, 2, 3). Text elsewhere keeps "T1"
+- **Overview maps** (Trees tab, Summary, PDF): tree pins only, navy
+- **Tree maps** (photo-size tile on the tree page, map on each Summary tree card, full screen): that tree's pin in navy, other trees faded grey, its photos as numbered salmon dots (1, 2, 3 = photo order and file names `…-T1-1`) with see-through cones and a lighter edge
+- **Summary tree cards:** numbered photo thumbnails, then the tree map below
+- **Site framing (Job tab):** picking an address (or Use my location) sets the site and shows a site map. Tap it, drag/zoom to frame the property, **Use this view**. Trees, Summary and PDF maps start from that frame and zoom out only if a pin falls outside it. Zooming in full screen never changes the other maps
+- Corner enlarge icon on map cards; map hints fade after a few seconds
+- **Risk matrix in Settings:** just **Minimum %** (default 2) and **Maximum %** (default 20); the grid fills itself (low-risk cells 0%, then a steep-early climb by likelihood + consequence) and shows as a read-only preview. The grid on each tree is unchanged
+- **Custom %** on each tree (optional) overrides the matrix for that tree; shown as "(custom)" on cards and in the PDF
+
 ### Tree locations and maps (Dec 2026, trial: refine or remove)
 
 - **Pin tree here** (tree page, under Photos): stand at the trunk and tap. Averages up to ~9 s of GPS, weighting the best fixes, and stops early once it gets three fixes at ±4 m or better. Shows "Pinned ±x m"

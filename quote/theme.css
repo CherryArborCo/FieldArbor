@@ -97,10 +97,13 @@
   /* ---------- 9. Maps ---------- */
   --map-height: 220px;          /* height of the map on the Trees and Summary pages */
   --map-pin: #2C3E5A;           /* tree pins */
-  --map-pin-active: #E8736A;    /* the tree you're looking at */
+  --map-pin-active: #2C3E5A;    /* on a tree's own map: that tree's pin */
+  --map-pin-other: #9AA1AD;     /* on a tree's own map: the other trees, faded */
   --map-pin-text: #FFFFFF;      /* number inside the pin */
-  --map-photo: #E8736A;         /* photo position dots and viewing cones */
-  --map-cone-opacity: 0.3;      /* cone fill: 0 = hidden, 1 = solid */
+  --map-photo: #E8736A;         /* numbered photo dots and viewing cones (on each tree's map) */
+  --map-photo-text: #FFFFFF;    /* number inside the photo dot */
+  --map-cone-opacity: 0.25;     /* cone fill: 0 = hidden, 1 = solid */
+  --map-cone-edge: 0.8;         /* cone edge line: 0 = none, 1 = solid */
   --map-cone-angle: 60;         /* how wide the viewing cone is, in degrees */
   --map-declination: 13;        /* compass correction, degrees east: about 12.5 for Newcastle, 15 for Hobart */
   --map-max-zoom: 19;           /* closest map zoom the tile source offers */
