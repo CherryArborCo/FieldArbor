@@ -1,0 +1,212 @@
+# ArborField Quote Form — Spec v1
+
+**Date:** 5 December 2026
+**Owner:** Paul, Cherry Arbor Co.
+
+## Purpose
+
+Capture everything needed to price a job **on site, during the walk-round**, so the quote is nearly finished before leaving. The evening task becomes check, adjust and send in Xero, not reconstructing the site from notes and photos.
+
+## Principles
+
+- Faster than Google Keep, or it won't get used
+- No database, no login, no sync. Works offline on a phone
+- About one minute per tree
+- No prices in the app. It captures time, crew, risk and quantities; Xero holds item codes and prices
+- The form only asks for the judgement calls made on site
+- Out of scope: Priority Dial, QTRA/BTRA, client records, job management
+
+## Flow
+
+1. **Job** — client name, address, contact
+2. **Site difficulty** — rating plus reason chips
+3. **Trees** — add one tree at a time (repeat)
+4. **Summary** — reads like a report, top to bottom:
+   - Missing items (tappable: client, address, site difficulty, and per tree photo, species, works, hours, risk rating)
+   - Labour, crew, risk loading and site line
+   - Extras (quantities)
+   - For Xero note (Copy)
+   - **Save backup** (reopenable .json) and **Save PDF**, nothing else. Everything auto-saves on the phone as you go
+   - Save PDF: one A4 PDF with client and site, summary, scope per tree, hazards, notes and photos (3 across). Saves straight to the device: Downloads on Android (Chrome's "Ask where to save files" setting gives a folder picker), a Save As window on computers. A small "or share it" link opens the share sheet instead
+   - **Save backup** saves a **ZIP job pack** straight to the device: `Base-YYMMDD-job.zip` unzips to a `Base-YYMMDD/` folder holding `job.json`, `Base-YYMMDD-quote.pdf`, `Photos/` (marked-up versions) and `Photos/Originals/` (unmarked originals of any marked photo)
+   - **Open backup** loads a ZIP (or an older .json) from the device; photos get fresh IDs so the same pack can be opened twice safely
+   - **Jobs on this phone** (Job tab): New job and Open backup never wipe anything; the current job is put aside in this list. Tap to reopen (the job you were on is put aside in its place); Delete removes a job and its photos. Shows roughly how much storage is used. The app asks Chrome for persistent storage so the phone is less likely to clear it
+   - Small link to save full-size photos separately
+   - Trees as reference cards (photo, species, works, hours, risk, hazards, notes), tap to edit; Copy scope
+
+## Fields
+
+### Job
+
+| Field | Input |
+|---|---|
+| Client name | Text |
+| Find address | Search as you type (OpenStreetMap via Photon, Australia only), or the location button fills it from GPS. Street types shortened (Street → St) |
+| Street address · Suburb · State and postcode | Filled by lookup, always editable for manual entry |
+| Mobile / phone | Auto-spaced: 0400 000 000 · 02 4900 0000 · 1300 000 000; +61 converted to 0 |
+| Email | Text |
+| Crew size | Stepper (default 2) |
+
+### Site difficulty (expectation-setting, not a price input)
+
+- **Rating:** Easy / Moderate / Difficult
+- **Chips:** steep block, tight access, no truck access, long carry to chipper, traffic management, overhead lines, soft ground
+- **Note:** optional free text
+- Time for difficult sites goes into the tree hour estimates
+
+### Per tree
+
+| Field | Input |
+|---|---|
+| Photo(s) | Taken in-form, auto-labelled T1, T2… |
+| Species | Pick list, or "Unknown" |
+| Works | Multi-select from standard works list |
+| Hours | Stepper, 1 hr steps |
+| Hazard chips | Deadwood/decay, lean, over structure, near power, near road/footpath, poor access, needs rigging, unstable ground |
+| Risk rating | One tap on the 5×5 matrix → loading % |
+| Notes | Free text (phone dictation) |
+
+### In-form camera (per tree)
+
+Replaces a plain photo field. Opens full screen from the tree step.
+
+- **Live overlay:** a true-vertical line set by gravity (not by how the phone is held), plus 5°, 10° and 15° lean guides fanning from the base of frame
+- **Level readout:** phone tilt shown live; turns green within 1° of vertical. Also flags when the camera is pointing up or down
+- **Steady check:** the shutter lights up when the phone is level and still. Optional **Auto** mode fires once it has been level and steady for about 0.7 s
+- **Burned-in footer:** tree number and base name, date and time in eastern Australian time (AEST/AEDT, Australia/Sydney, whatever the phone's own setting), GPS lat/long with accuracy, compass heading (magnetic), and phone tilt at capture
+- **Photo size:** capped at 1600 px on the long side, JPEG quality 0.8 (roughly 250–450 KB each)
+- **Lean** toggle in the camera turns the lean lines on; **off by default**. Lines only appear in the photo when on
+- Compact level readout (top left) and GPS/heading (top right) so they don't block the view
+- **Lean step** − + control (cherry buttons) appears in the camera when Lean is on: 1° to 15° between guides, 3 guides each side by default. Saved on the phone and overrides theme.css; Settings shows both values with "Copy for theme.css" and "Use theme.css value"
+- **Lean lines are solid colour** (no dark edge), bolder: 2 px dashed guides, a heavier solid true vertical, bold 13 px labels. They reach half the screen height by default (`--lean-length`)
+- theme.css is organised in 8 numbered sections (app colours, fonts, camera readouts, camera buttons, lean lines, photo stamp, photo markup, PDF incl. title and company text)
+- **Photo stamp** colours and text size are set in theme.css
+- **Smoothing:** time-based, so it feels the same on any phone; strength set by `--lean-smoothing` in theme.css (default 0.35 s)
+- **theme.css** (separate file in the quote folder) holds every camera size and colour, plus smoothing: readout and tag sizes, line width, label size, which angles to draw, fan origin, crossbar width, colours. Edit it on GitHub and refresh. If it's missing, built-in defaults apply
+- No image stabilisation: web pages can't reach the phone's stabilisation, so the steady check stands in for it
+- Field note: lean shows fully only when shot side-on to its direction. Take two shots about 90° apart; the heading stamp records which way each faced
+- Needs HTTPS and a one-time camera, location and motion permission
+
+### Gallery photos and saving (Dec 2026, after first field test)
+
+- **Gallery** button beside Camera: pick one or several photos. Each is resized to 1600 px and gets the same stamp bar, filled from the data the phone saved inside the photo: date/time (shown in AEST/AEDT when the photo records its time zone), GPS, and heading where present; otherwise "GPS: not in photo". The bar says "From gallery"
+- **Save** button in the photo viewer (next to Mark up) saves that photo to the device as `Base-YYMMDD-T1-1.jpg`
+
+### Species
+
+- Search box like the address lookup: type a few letters of a botanical or common name. Results include "Genus spp." for each genus (e.g. Eucalyptus spp.)
+- Separate **Genus**, **Species** and **Common name** fields below, all editable; the combined name (e.g. "Eucalyptus obliqua (Messmate)") is what appears on cards, the scope and the PDF
+- Older single-line species entries are split into the three fields automatically
+
+### Camera (after first field test)
+
+- Asks for the full sensor (4:3) so 1× shows the whole view, and the preview is no longer cropped: what you see is the photo. Lean lines are aligned to the picture area
+- Zoom buttons (.5×, 1×, 2×…) appear where the phone lets Chrome control zoom; a **Lens** button cycles rear cameras where several are exposed and zoom can't reach the wide lens
+- GPS tag is tappable: retries, or shows how to unblock location in Chrome and for the home-screen app when it says blocked
+
+### FieldArbor launcher and tools (9 Dec 2026)
+
+- Files now live at the repo root (`FieldArbor/`): `index.html` (launcher), `ArborField.html` (this app, renamed), `ArborLean.html`, `ArborTally.html`, shared `theme.css`, `sw.js` (offline cache for all pages). Every tool has a home button back to the launcher
+- **Centre-line lean view** (the camera's Lean button, and ArborLean): a fixed vertical line down the middle of the screen. Tilt the phone until the line runs up the trunk; the phone's tilt is the lean. Big white angle readout with a navy outline in the middle of the screen, plus "Leaning right · towards E (90°M)". Direction = camera heading ±90° (right = clockwise); accurate when standing side-on to the lean. No steady/auto check in this view. Burned into the photo exactly as shown. Stamp bar unchanged. The older fan guides remain available via `--lean-style: fan`
+- **ArborLean** = ArborField opened in lean mode (`ArborField.html#lean`): camera-first screen with its own photo gallery (separate from jobs), viewer with Save / Mark up / Delete. Lean is always on. Saved photos named `Lean-YYMMDD-HHMMSS-7.5R.jpg`
+- **ArborTally**: one big counter (split-flap digits), big +1 button, −1, hold Reset for 1 s, keeps its count on the phone
+- theme.css: section 5 is now "Lean view" (centre-line settings, readout size/colour/outline/position); new section 10 ArborTally
+
+### Maps round 2 (9 Dec 2026)
+
+- **Pins:** location-pin shape (tip on the tree), white outline, number only (1, 2, 3). Text elsewhere keeps "T1"
+- **Overview maps** (Trees tab, Summary, PDF): tree pins only, navy
+- **Tree maps** (photo-size tile on the tree page, map on each Summary tree card, full screen): that tree's pin in navy, other trees faded grey, its photos as numbered salmon dots (1, 2, 3 = photo order and file names `…-T1-1`) with see-through cones and a lighter edge
+- **Summary tree cards:** numbered photo thumbnails, then the tree map below
+- **Site framing (Job tab):** picking an address (or Use my location) sets the site and shows a site map. Tap it, drag/zoom to frame the property, **Use this view**. Trees, Summary and PDF maps start from that frame and zoom out only if a pin falls outside it. Zooming in full screen never changes the other maps
+- Corner enlarge icon on map cards; map hints fade after a few seconds
+- **Risk matrix in Settings:** just **Minimum %** (default 2) and **Maximum %** (default 20); the grid fills itself (low-risk cells 0%, then a steep-early climb by likelihood + consequence) and shows as a read-only preview. The grid on each tree is unchanged
+- **Custom %** on each tree (optional) overrides the matrix for that tree; shown as "(custom)" on cards and in the PDF
+
+### Tree locations and maps (Dec 2026, trial: refine or remove)
+
+- **Pin tree here** (tree page, under Photos): stand at the trunk and tap. Averages up to ~9 s of GPS, weighting the best fixes, and stops early once it gets three fixes at ±4 m or better. Shows "Pinned ±x m"
+- A tree with no pin uses its first photo's position, drawn as a dashed pin
+- **Photo positions:** every camera or gallery photo with GPS shows as a dot, with a cone pointing the way the phone faced. Camera headings are magnetic; `--map-declination` turns them to true north (≈12.5° Newcastle, 15° Hobart). Gallery photos recorded against true north aren't adjusted
+- **Trees tab:** map card at the top with all pins and all photos
+- **Tree page:** a photo-size map tile at the end of the photo row (this tree highlighted, its photos only)
+- **Summary:** map card with tree pins only
+- **Full-screen map** (tap any map): drag to pan, pinch or +/− to zoom, Fit. On a tree's map, drag its pin to fine-tune the position (marked "moved on map")
+- **PDF:** "Site plan" section after the Summary with the pins, a note that positions are phone GPS (±5–10 m) and the map credit
+- **Aerial / Street switch** on the full-screen map (remembered on the phone; applies to all maps and the PDF). Aerial = Esri World Imagery (internal use). Works without a key via Esri's public tile server; `--map-esri-key` in theme.css switches to Esri's keyed service (free ArcGIS Location Platform account), which is what Esri's terms expect
+- Street tiles: OpenStreetMap (free, credit shown). No caching for offline; without signal the pins still draw on a blank background with "Map tiles need signal"
+- All map colours, cone width and opacity, declination, max zoom, tile source and credit are in theme.css section 9
+
+### Photo markup
+
+- Open any photo → **Mark up**. Tools: pen, arrow, circle, straight line, text. Colours: red, yellow, white, black (swatches have no outline; the selected one is enlarged with a dot). Thin / thick. Undo, Cancel, Save
+- **Text is typed straight onto the photo:** with Text picked, tap the photo and a box appears there. Drag the box to move it; tap outside (or Enter) to place. Tap an existing label with Text picked to edit or move it again. Colour and thin/thick can change mid-edit. The editor fits above the keyboard while typing
+- Marks get a soft dark edge so they read over foliage and sky (adjustable or off in theme.css)
+- **theme.css** now also holds app colours, fonts and markup colours, line weights, text size and edge strength
+- The original photo is always kept; marks stay editable on re-open; **Remove markup** restores the original
+- The marked version is used in the PDF, photo exports and the backup (the backup carries the original too)
+
+### Extras (separate line items)
+
+Green waste (loads), truck, chipper, plus others. Each is a quantity only. Names can match Xero item names or codes.
+
+## Time and risk logic
+
+```
+Hours on site = Σ tree hours
+Short job     = under half a day (4.25 hrs) → billed in hours, minimum charge 2 hrs (setting; some use 3)
+Days          = otherwise rounded up to half days, where a day = 8.5 hrs (setting)
+                e.g. 5 hrs → 1 day · 8.5 hrs → 1 day · 9 hrs → 1½ days
+Risk loading  = Σ tree % ÷ number of trees   (unrated trees count as 0%; rounded to whole %)
+```
+
+- Output is hours or days × crew; the rate and final prices are set in Xero
+- Risk loading is one percentage applied to the labour line in Xero, never to extras
+- Averaging across all trees means low-risk trees pull the loading down, so customers aren't charged at the worst tree's rate (decided: keep it fair). If a nasty tree is under-loaded, add time to its hours rather than bend the average
+
+## Risk loading matrix (v2, steep-early, 30% max)
+
+| Likelihood ↓ / Consequence → | Insignificant | Minor | Moderate | Major | Catastrophic |
+|---|---|---|---|---|---|
+| **Rare** | 0% | 0% | 0% | 8% | 15% |
+| **Unlikely** | 0% | 0% | 8% | 15% | 22% |
+| **Possible** | 0% | 8% | 15% | 22% | 27% |
+| **Likely** | 8% | 15% | 22% | 27% | 30% |
+| **Expected** | 15% | 22% | 27% | 30% | 30% |
+
+Stored as an editable lookup table. Check against three or four recent jobs before relying on it.
+
+## Output
+
+**Export** opens the share sheet with the Xero note, scope and all photos in one go. **Save file** saves the job file. Together they cover:
+
+1. **For Xero** — a short note, e.g.:
+   - Labour: 1½ days × 2 crew (10 hrs on site)
+   - Risk loading: 7% of labour
+   - Chipper × 1 day · Green waste × 2 loads
+2. **Scope of works** — per tree: number, species, works, notes
+3. **Site line** — e.g. "Site: Difficult — no truck access, long carry"
+4. **Photos** — named to the CAC filing guide (Surname-NoStreet-Suburb, YYMMDD) with the tree number appended
+
+5. **Job file** — one .json file with the whole job and photos, to save to Drive and reopen later. New job warns if the current job hasn't been exported
+
+Share via the phone's share sheet (copy, email to self, or save to Drive).
+
+## Settings (set once)
+
+- Hours in a day (default 8.5), minimum charge in hours (default 2) and default crew
+- Standard works list with scope wording
+- Extras list (name and unit)
+- Species pick list
+- Risk matrix percentages
+
+## Build approach (to confirm)
+
+A single web page hosted on GitHub Pages (HTTPS, required for camera, GPS and motion sensors), with a small offline cache so it opens without signal once loaded. Job data stays on the phone until exported; photos are stored on the phone too. No backend. An APK can come later if the form proves itself in the field.
+
+## Still needed from Paul
+
+- Standard works list and preferred scope wording for each
+- Full extras list, named to match Xero items
+- Common species list
+- Sign-off on the matrix percentages

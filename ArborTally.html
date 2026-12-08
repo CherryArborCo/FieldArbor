@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2C3E5A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ArborTally</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=DM+Sans:opsz,wght@9..40,400;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<style>
+/* ArborTally: one big counter. Tap the big button to add one; − takes one off; hold Reset to clear. Colours from theme.css section 10 */
+:root{--navy:#2C3E5A;--navy2:#1E2A3B;--cherry:#E8736A;--cherry2:#B9483F;--cream:#FAF6EF;--line:#E6DFD2;--edge:#D3C9B8;--ink:#1E2A3B;--muted:#626B7C;--font-head:"DM Sans",system-ui,sans-serif;--font-body:"DM Sans",system-ui,sans-serif;--gut:max(16px,env(safe-area-inset-left,0px));color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:var(--cream);color:var(--ink);font:16px/1.5 var(--font-body);display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+.top{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) var(--gut) 12px;display:flex;align-items:center;gap:10px}
+.home{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.12);color:#fff}
+.home svg{width:22px;height:22px}
+.top h1{font:700 21px/1.15 var(--font-head);margin:0;letter-spacing:-.01em}
+.top small{display:block;font-size:13px;opacity:.8}
+main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:space-evenly;padding:16px var(--gut) calc(20px + env(safe-area-inset-bottom,0px));gap:18px}
+.flaps{display:flex;gap:8px}
+.flap{position:relative;width:clamp(52px,17vw,84px);height:clamp(76px,25vw,120px);border-radius:12px;background:var(--tally-digit-bg,#1E2A3B);color:var(--tally-digit-text,#FFFFFF);display:grid;place-items:center;font:500 clamp(48px,15vw,78px)/1 "DM Mono",monospace;box-shadow:inset 0 -3px 0 rgba(0,0,0,.25);overflow:hidden}
+.flap::after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:rgba(0,0,0,.35)}
+.flap.tick{animation:tick .18s ease-out}
+@keyframes tick{0%{transform:scaleY(.86)}100%{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.flap.tick{animation:none}}
+.big{width:min(68vw,300px);aspect-ratio:1;border-radius:50%;border:0;background:var(--tally-button,#E8736A);color:#fff;font:800 clamp(36px,11vw,56px)/1 var(--font-head);box-shadow:0 10px 0 var(--tally-button-shadow,#B9483F);touch-action:manipulation;cursor:pointer}
+.big:active{transform:translateY(6px);box-shadow:0 4px 0 var(--tally-button-shadow,#B9483F)}
+.row{display:flex;gap:12px;width:min(100%,420px)}
+.row button{flex:1;min-height:56px;border-radius:14px;font:700 17px var(--font-body);border:1px solid var(--edge);background:#fff;color:var(--ink);position:relative;overflow:hidden;touch-action:manipulation}
+.row .reset{color:var(--cherry2);border-color:#EBC3BE}
+.row .reset i{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(232,115,106,.18)}
+.hint{color:var(--muted);font-size:13px;text-align:center;margin:0}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="top"><a class="home" href="index.html" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></a><div><h1>ArborTally</h1><small id="sub">Count trees in a stand</small></div></div>
+<main>
+<div class="flaps" id="flaps" aria-live="polite"></div>
+<button class="big" id="add" aria-label="Add one">+1</button>
+<div class="row"><button id="minus" aria-label="Take one off">−1</button><button class="reset" id="reset"><i id="bar"></i><span id="rlbl">Hold to reset</span></button></div>
+<p class="hint">Tap the big button to count. Hold Reset for one second to start again.</p>
+</main>
+<script>
+{
+const $=s=>document.querySelector(s);
+const load=()=>{try{return Math.max(0,parseInt(localStorage.getItem('aft-count')||'0',10)||0)}catch(e){return 0}};
+const save=n=>{try{localStorage.setItem('aft-count',String(n))}catch(e){}};
+let n=load(),shown='';
+function draw(changed){const s=String(n).padStart(Math.max(3,String(n).length),'0'),f=$('#flaps');
+if(f.children.length!==s.length){f.innerHTML=s.split('').map(()=>'<span class="flap"></span>').join('')}
+[...s].forEach((d,i)=>{const el=f.children[i];if(el.textContent!==d){el.textContent=d;if(changed){el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick')}}});
+shown=s;f.setAttribute('aria-label',n+' counted')}
+const buzz=ms=>{try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
+function set(v){n=Math.max(0,v);save(n);draw(true)}
+$('#add').addEventListener('click',()=>{set(n+1);buzz(15)});
+$('#minus').addEventListener('click',()=>{if(n>0){set(n-1);buzz([10,40,10])}});
+/* hold to reset */
+let t0=0,raf=0;const btn=$('#reset'),bar=$('#bar'),HOLD=1000;
+function tick(){const p=Math.min(1,(performance.now()-t0)/HOLD);bar.style.width=(p*100)+'%';if(p>=1){stop();set(0);buzz(60);$('#rlbl').textContent='Reset';setTimeout(()=>{$('#rlbl').textContent='Hold to reset'},1200);return}raf=requestAnimationFrame(tick)}
+function stop(){cancelAnimationFrame(raf);raf=0;bar.style.width='0'}
+btn.addEventListener('pointerdown',e=>{e.preventDefault();t0=performance.now();raf=requestAnimationFrame(tick)});
+['pointerup','pointerleave','pointercancel'].forEach(ev=>btn.addEventListener(ev,stop));
+addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'||e.key==='+'){e.preventDefault();set(n+1)}else if(e.key==='-'||e.key==='Backspace'){if(n>0)set(n-1)}});
+draw(false);
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
