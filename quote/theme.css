@@ -53,11 +53,11 @@
   --lean-step: 5;             /* degrees between guides: 5 draws 5°, 10°, 15° (the camera's − + buttons override this on the phone) */
   --lean-count: 2;            /* how many guides each side */
   --lean-length: 0.5;         /* how far the lines reach up, as a share of screen height: 0.3 = short, 0.5 = half, 1 = full */
-  --lean-origin: 0.75;        /* where the lines fan from: 0 = top of screen, 1 = bottom */
-  --lean-line-width: 1;       /* guide line thickness, in px on the phone screen */
+  --lean-origin: 0.65;        /* where the lines fan from: 0 = top of screen, 1 = bottom */
+  --lean-line-width: 2;       /* guide line thickness, in px on the phone screen */
   --lean-true-width: 0.4;     /* true vertical and crossbar thickness, as a multiple of the guide width */
   --lean-dash: 4;             /* 0 = solid guides; 4 = dashed (bigger number = longer dashes) */
-  --lean-outline: .35;          /* dark edge around lines and labels: 0 = none (solid colour only), 0.5 = soft, 1 = strong */
+  --lean-outline: .2;          /* dark edge around lines and labels: 0 = none (solid colour only), 0.5 = soft, 1 = strong */
   --lean-crossbar: 0.25;      /* width of the level crossbar, as a share of the screen (0 = none) */
   --lean-label-size: 14;      /* the 5° / 10° / 15° labels, in px */
   --lean-label-weight: 500;   /* 700 = bold, 500 = regular */
