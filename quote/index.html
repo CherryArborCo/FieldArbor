@@ -141,6 +141,21 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 .kjo{text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:56px}
 .kjo b{display:block}
 .kjd{border:1px solid #EBC3BE;background:#fff;color:var(--cherry2);border-radius:12px;padding:0 12px;font-weight:700}
+.mapcard{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#E9E4DA;position:relative;margin:0 0 12px}
+.mapcard canvas{display:block;width:100%;height:var(--map-height,220px)}
+.maplbl{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.92);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--ink)}
+.mapempty{border:1px dashed var(--edge);border-radius:14px;padding:12px 14px;color:var(--muted);font-size:14px;margin:0 0 12px}
+.photos .mapthumb{padding:0;border:0;overflow:hidden;background:#E9E4DA}
+.mapthumb canvas{width:88px;height:88px;display:block}
+.mapfs{position:fixed;inset:0;z-index:48;background:#E9E4DA;display:flex;flex-direction:column}
+.mapfs header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) var(--gut) 10px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.mapfs header h2{color:#fff;margin:0;font-size:22px}
+.mapwrap{position:relative;flex:1;min-height:0}
+.mapwrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+.mapctl{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+.mapctl button{width:48px;height:48px;border-radius:12px;border:0;background:#fff;color:var(--ink);font:700 22px var(--font-body);box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.mapctl button.sm{font-size:12px}
+.maphint{position:absolute;left:12px;right:12px;top:12px;background:rgba(255,255,255,.94);border-radius:10px;padding:8px 10px;font-size:13px;color:var(--ink)}
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy2);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
 .cam{position:fixed;inset:0;z-index:40;background:#000;color:#fff;overflow:hidden}
@@ -195,6 +210,8 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 <div class="flash" id="flash"></div>
 </div>
 <div class="viewer" id="viewer" hidden></div>
+<div class="mapfs" id="mapfs" hidden><header><h2 id="mapTitle">Site map</h2><button class="btn cherry" data-a="mapClose">Done</button></header>
+<div class="mapwrap"><canvas id="mapc"></canvas><div class="mapctl"><button data-a="mapZ" data-v="1" aria-label="Zoom in">+</button><button data-a="mapZ" data-v="-1" aria-label="Zoom out">−</button><button class="sm" data-a="mapFit">Fit</button><button class="sm" id="mapStyleBtn" data-a="mapStyle">Aerial</button></div><div class="maphint" id="mapHint" hidden></div></div></div>
 <div class="mk" id="mk" hidden>
 <div class="mkstage"><canvas id="mkc"></canvas><div class="mkedit" id="mked" contenteditable="true" spellcheck="false" autocapitalize="sentences" enterkeyhint="done" hidden></div></div>
 <div class="mkbar">
@@ -216,7 +233,7 @@ const CONS=['Insig.','Minor','Mod.','Major','Catas.'];
 const HAZ=['Deadwood / decay','Lean','Over structure','Near power','Near road / footpath','Poor access','Needs rigging','Unstable ground'];
 const DCH=['Steep block','Tight access','No truck access','Long carry to chipper','Traffic management','Overhead lines','Soft ground'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const APP_VERSION='261208-2100';
+const APP_VERSION='261208-2230';
 const DEF={dayLen:8.5,crew:2,minHrs:2,matrixV:2,
 matrix:[[0,0,0,8,15],[0,0,8,15,22],[0,8,15,22,27],[8,15,22,27,30],[15,22,27,30,30]],
 works:[
@@ -343,6 +360,7 @@ ${JOBS.length?JOBS.map(j=>`<div class="kjob"><button class="kjo" data-a="openJob
 <p class="muted">${esc(STOREMSG)}</p>`}
 
 function vTrees(){const q=calc();return `${sampleNote()}<h2>Trees</h2>
+${mapCard('all')}
 ${J.trees.map((t,i)=>{const p=pct(t);return `<button class="tree" data-a="openTree" data-v="${i}"><span class="thumb">${t.photos[0]?`<img data-pid="${esc(t.photos[0].id)}" alt="">`:'T'+(i+1)}</span><span><span class="sp">T${i+1} · ${esc(t.species||'Species not set')}</span><span class="wk">${esc(t.works.join(', ')||'No works picked')}</span></span><span class="num"><b>${fmtH(t.hours)} h</b>${p}% · ${t.photos.length} ph</span></button>`}).join('')}
 <button class="btn add block" data-a="addTree">+ Add tree</button>
 <p class="muted" style="margin-top:14px">${J.trees.length} tree${J.trees.length===1?'':'s'} · ${fmtH(q.hrs)} hrs → ${esc(lab(q))} × ${q.crew} crew · risk loading ${q.risk}%</p>`}
@@ -366,6 +384,7 @@ ${m.length?`<div class="miss"><b>${m.length} thing${m.length===1?'':'s'} missing
 <div class="card"><div class="muted">Labour</div><div class="big">${esc(lab(q))}</div>
 <div class="kv"><span>Hours on site</span><span class="v">${hr(q.hrs)}</span><span>Crew</span><span class="v">${q.crew}</span><span>Risk loading</span><span class="v">${q.risk}%</span>${site?`<span>Site</span><span class="v" style="white-space:normal;font-family:inherit">${esc(site)}</span>`:''}</div>
 <p class="muted" style="margin:10px 0 0">Under ${esc(String(+(S.dayLen/2).toFixed(2)))} hrs bills in hours, ${esc(fmtH(S.minHrs))} hr minimum. Then half days, with up to ${esc(fmtH(S.dayLen))} hrs as a day. Loading is the average of every tree's rating.</p></div>
+<h3>Site map</h3>${mapCard('pins')}
 <h3>Extras</h3><div class="card" style="padding-block:4px">${S.extras.map((e,i)=>`<div class="exrow"><span><b>${esc(e.name)}</b>${e.unit?`<br><span class="muted">${esc(e.unit)}</span>`:''}</span>${stepper('ext',J.extras[e.name]||0,'',i)}</div>`).join('')||'<p class="muted">Add extras in Settings.</p>'}</div>
 <h3 class="hc">For Xero <button class="lnk" data-a="copyX">Copy</button></h3><div class="scroll"><table class="lines"><tbody>${L.map(l=>`<tr><td><b>${esc(l[0])}</b>${l[2]?`<br><span class="muted">${esc(l[2])}</span>`:''}</td><td class="n">${esc(l[1])}</td></tr>`).join('')||'<tr><td class="muted">Add trees and hours to build the quote.</td></tr>'}</tbody></table></div>
 <div class="grid2" style="margin-top:14px"><button class="btn alt" data-a="exportJob">Save backup</button><button class="btn cherry" data-a="exportPdf">Save PDF</button></div>
@@ -387,8 +406,9 @@ function vSet(){return `<h2>Settings</h2><p class="muted">Saved on this phone. L
 
 function vSheet(){const i=open,t=T(),p=pct(t);if(t.genus==null){Object.assign(t,splitSp(t.species||''));}
 return `<header><h2>T${i+1}</h2><button class="btn cherry" data-a="closeTree">Done</button></header><div class="in">
-<h3 style="margin-top:6px">Photos</h3><div class="photos"><button class="camBtn" data-a="cam">${CAMICON}Camera</button><button class="camBtn gal" data-a="gal">${GALICON}Gallery</button>${t.photos.map(ph=>`<button class="thumb" data-a="viewPh" data-v="${esc(ph.id)}" aria-label="View photo"><img data-pid="${esc(ph.id)}" alt=""></button>`).join('')}</div>
+<h3 style="margin-top:6px">Photos</h3><div class="photos"><button class="camBtn" data-a="cam">${CAMICON}Camera</button><button class="camBtn gal" data-a="gal">${GALICON}Gallery</button>${t.photos.map(ph=>`<button class="thumb" data-a="viewPh" data-v="${esc(ph.id)}" aria-label="View photo"><img data-pid="${esc(ph.id)}" alt=""></button>`).join('')}${treePos(t)||t.photos.some(p=>p.lat!=null)?`<button class="thumb mapthumb" data-a="mapOpen" data-v="tree:${i}" aria-label="Map"><canvas data-map="tree:${i}" data-small="1"></canvas></button>`:''}</div>
 <input type="file" id="f-gal" accept="image/*" multiple hidden>
+<h3>Tree location</h3><div class="row"><button class="btn alt" id="pinBtn" data-a="pinTree">${t.loc?'Re-pin here':'Pin tree here'}</button><span class="muted">${t.loc?`Pinned ±${t.loc.acc??'?'} m${t.loc.moved?' · moved on map':''}`:'Stand at the trunk and tap'}</span></div>
 <h3>Species</h3><input id="f-spfind" type="search" placeholder="Search species or common name" autocomplete="off" enterkeyhint="search">
 <div id="spRes" class="addrres" role="listbox"></div>
 <div class="grid2" style="margin-top:8px"><label class="field"><span>Genus</span><input id="t-genus" data-b="t.genus" value="${esc(t.genus||'')}" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
@@ -405,7 +425,7 @@ return `<header><h2>T${i+1}</h2><button class="btn cherry" data-a="closeTree">Do
 /* ---------- photos ---------- */
 const urls=new Map();
 async function getURL(id){if(urls.has(id))return urls.get(id);const b=await idb.get(id);if(!b)return '';const u=URL.createObjectURL(b);urls.set(id,u);return u}
-function hydrate(r){r.querySelectorAll('img[data-pid]').forEach(im=>{getURL(im.dataset.pid).then(u=>{if(u)im.src=u}).catch(()=>{})})}
+function hydrate(r){hydrateMaps(r);r.querySelectorAll('img[data-pid]').forEach(im=>{getURL(im.dataset.pid).then(u=>{if(u)im.src=u}).catch(()=>{})})}
 async function viewPhoto(id){const u=await getURL(id);const ph=T().photos.find(p=>p.id===id)||{};const v=$('#viewer');
 v.innerHTML=`<img src="${esc(u)}" alt="Tree photo"><div class="row" style="gap:8px;flex-wrap:wrap"><button class="btn danger" data-a="vDel" data-v="${esc(id)}">Delete</button>${ph.orig?`<button class="btn alt" data-a="mkRemove" data-v="${esc(id)}">Remove markup</button>`:''}<button class="btn alt" data-a="savePh" data-v="${esc(id)}">Save</button><button class="btn cherry" data-a="mkOpen" data-v="${esc(id)}">Mark up</button><button class="btn" data-a="vClose">Close</button></div>`;v.hidden=false}
 
@@ -536,6 +556,10 @@ if(site){y+=1;text('Site: '+site,M)}if(J.dnote)text('Site note: '+J.dnote,M,{c:M
 head('Summary');const rows=xero(q);if(!rows.length)text('No trees or hours yet.',M,{c:MUT});
 rows.forEach(r=>{need(7);const top=y;text(r[0],M,{b:true,w:60});const yl=y;y=top;text(r[1],M+62,{w:CW-62});if(r[2]){text(r[2],M+62,{fs:9,c:MUT,w:CW-62})}y=Math.max(y,yl)+1;rule()});
 /* trees */
+{const d=mapData('pins');if(d.pins.length){try{const W=700,H=400,c=document.createElement('canvas');c.width=W*2;c.height=H*2;const v=fitView(W,H,d.pins,44);
+const ps=drawMap(c,v,d,{W,H,dpr:2});await Promise.race([Promise.all(ps),new Promise(r=>setTimeout(r,5000))]);drawMap(c,v,d,{W,H,dpr:2});
+const im=c.toDataURL('image/jpeg',.85),h=CW*H/W;head('Site plan');need(h+8);doc.addImage(im,'JPEG',M,y,CW,h);y+=h+1;
+text(`Tree positions from phone GPS (approx. ±5–10 m). Map ${tileSrc().attr}`,M,{fs:8,c:MUT});y+=2}catch(e){}}}
 head('Scope of works');
 for(let i=0;i<J.trees.length;i++){const t=J.trees[i];need(18);y+=1;
 text(`T${i+1} — ${t.species||'Species to confirm'}`,M,{b:true,fs:11.5});
@@ -645,6 +669,12 @@ delTree:(v,b)=>arm(b,async()=>{for(const ph of T().photos){try{await idb.del(ph.
 cam:()=>openCam(),
 viewPh:v=>viewPhoto(v),
 vClose:()=>{$('#viewer').hidden=true},
+pinTree:()=>pinTree(),
+mapOpen:v=>mapOpen(v),
+mapClose:()=>mapClose(),
+mapZ:v=>{if(!MV.v)return;MV.v.z=Math.max(3,Math.min(MS.maxZ+2,MV.v.z+(+v)));mapDraw()},
+mapFit:()=>{MV.v=null;mapDraw()},
+mapStyle:()=>{MAPSTYLE=MAPSTYLE==='aerial'?'street':'aerial';store('afq-mapstyle',MAPSTYLE);$('#mapStyleBtn').textContent=MAPSTYLE==='aerial'?'Street':'Aerial';if(MV.v)MV.v.z=Math.min(MV.v.z,tileSrc().maxZ+2);mapDraw();toast(MAPSTYLE==='aerial'?'Aerial view':'Street map')},
 mkOpen:v=>mkOpen(v).catch(()=>toast('Could not open photo')),
 savePh:v=>savePhoto(v).catch(()=>toast('Could not save photo')),
 gal:()=>$('#f-gal').click(),
@@ -770,7 +800,7 @@ let b0=`T${open+1} · ${base()}`;if(b0.length>34)b0=b0.slice(0,33)+'…';
 const when=ex.date?stamp(ex.date):(ex.wall||'Date not in photo');
 footer(x,W,H,fs,fh,[b0,when],[ex.lat!=null?`${ex.lat.toFixed(6)}, ${ex.lon.toFixed(6)}`:'GPS: not in photo',`${ex.head!=null?'Hdg '+Math.round(ex.head)+'°'+ex.headRef+' '+card(ex.head):'Hdg n/a'} · From gallery`]);
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));if(!blob)throw new Error('encode');const id=newId('p');await idb.put(id,blob);
-t.photos.push({id,time:(ex.date||new Date(f.lastModified||Date.now())).toISOString(),lat:ex.lat??null,lon:ex.lon??null,acc:null,head:ex.head??null,tilt:null,lines:false,src:'gallery'});n++}
+t.photos.push({id,time:(ex.date||new Date(f.lastModified||Date.now())).toISOString(),lat:ex.lat??null,lon:ex.lon??null,acc:null,head:ex.head??null,headT:ex.headRef==='T',tilt:null,lines:false,src:'gallery'});n++}
 catch(e){bad++}}
 save();renderSheet();toast(bad?`Added ${n}, ${bad} couldn't be read`:`Added ${n} photo${n===1?'':'s'}`)}
 async function savePhoto(id){const t=T(),k=t.photos.findIndex(p=>p.id===id);const b=await idb.get(id).catch(()=>null);if(!b){toast('Photo not found');return}
@@ -856,6 +886,98 @@ catch(e){toast('Photo failed to save')}finally{Cam.busy=false}}
 /* ---------- boot ---------- */
 if(document.fonts&&document.fonts.load)document.fonts.load('500 20px "DM Mono"').catch(()=>{});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ================= MAPS (OpenStreetMap tiles drawn on a canvas) ================= */
+function mapTheme(){const cs=getComputedStyle(document.documentElement),g=(n,d)=>(cs.getPropertyValue(n).trim()||d),num=(n,d)=>{const v=parseFloat(g(n,''));return isFinite(v)?v:d},str=(n,d)=>g(n,d).replace(/^["']|["']$/g,'');
+return{tiles:str('--map-tiles','https://tile.openstreetmap.org/{z}/{x}/{y}.png'),attr:str('--map-attribution','© OpenStreetMap contributors'),pin:g('--map-pin','#2C3E5A'),pinText:g('--map-pin-text','#FFFFFF'),active:g('--map-pin-active','#E8736A'),
+photo:g('--map-photo','#E8736A'),coneOp:Math.min(1,Math.max(0,num('--map-cone-opacity',.3))),coneAng:Math.min(170,Math.max(5,num('--map-cone-angle',60))),decl:num('--map-declination',13),maxZ:Math.min(22,Math.max(10,num('--map-max-zoom',19))),
+aerial:str('--map-aerial-tiles','https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),esriKey:str('--map-esri-key',''),
+aerialAttr:str('--map-aerial-attribution','Imagery © Esri, Maxar, Earthstar Geographics'),aerialMaxZ:Math.min(23,Math.max(10,num('--map-aerial-max-zoom',19)))}}
+/* Street (OpenStreetMap) or Aerial (Esri World Imagery); remembered on this phone */
+let MAPSTYLE=load('afq-mapstyle','street')==='aerial'?'aerial':'street';
+function tileSrc(){if(MAPSTYLE==='aerial'){const u=MS.esriKey?'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token='+encodeURIComponent(MS.esriKey):MS.aerial;return{style:'aerial',u,attr:MS.aerialAttr,maxZ:MS.aerialMaxZ}}return{style:'street',u:MS.tiles,attr:MS.attr,maxZ:MS.maxZ}}
+let MS=mapTheme();
+const merc=(lat,lon)=>{const s=Math.min(.9999,Math.max(-.9999,Math.sin(lat*Math.PI/180)));return[(lon+180)/360,.5-Math.log((1+s)/(1-s))/(4*Math.PI)]};
+const unmerc=(x,y)=>{const n=Math.PI-2*Math.PI*y;return[180/Math.PI*Math.atan(.5*(Math.exp(n)-Math.exp(-n))),x*360-180]};
+const TILES=new Map();let mapQ=0;
+function tileGet(z,x,y){const n=2**z;x=((x%n)+n)%n;if(y<0||y>=n)return null;const src=tileSrc(),k=`${src.style}/${z}/${x}/${y}`;let t=TILES.get(k);
+if(!t){const url=src.u.replace('{z}',z).replace('{x}',x).replace('{y}',y),im=new Image();im.crossOrigin='anonymous';t={im,ok:false,bad:false};
+t.p=new Promise(res=>{im.onload=()=>{t.ok=true;res();mapRedrawSoon()};im.onerror=()=>{const im2=new Image();im2.onload=()=>{t.im=im2;t.ok=true;t.tainted=true;res();mapRedrawSoon()};im2.onerror=()=>{t.bad=true;res()};im2.src=url}});
+im.src=url;TILES.set(k,t);if(TILES.size>600)TILES.delete(TILES.keys().next().value)}return t}
+function treePos(t){if(t.loc)return{lat:t.loc.lat,lon:t.loc.lon,approx:false};const p=t.photos.find(p=>p.lat!=null);return p?{lat:p.lat,lon:p.lon,approx:true}:null}
+/* mode: 'all' = every pin + every photo · 'pins' = pins only · 'tree' = every pin (one highlighted) + that tree's photos */
+function mapData(mode,ti){const pins=[],shots=[];J.trees.forEach((t,i)=>{const p=treePos(t);if(p)pins.push(Object.assign({i},p));
+if(mode==='all'||(mode==='tree'&&i===ti))t.photos.forEach(ph=>{if(ph.lat!=null)shots.push({i,lat:ph.lat,lon:ph.lon,head:ph.head,headT:!!ph.headT})})});return{pins,shots,focus:mode==='tree'?ti:null}}
+function fitView(W,H,pts,pad=36){if(!pts.length)return null;const xy=pts.map(p=>merc(p.lat,p.lon)),xs=xy.map(a=>a[0]),ys=xy.map(a=>a[1]);
+const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),dx=Math.max(x1-x0,4e-7),dy=Math.max(y1-y0,4e-7);
+const z=Math.log2(Math.min(Math.max(40,W-2*pad)/(dx*256),Math.max(40,H-2*pad)/(dy*256)));return{cx:(x0+x1)/2,cy:(y0+y1)/2,z:Math.min(tileSrc().maxZ+1,Math.max(3,z))}}
+/* draws tiles + overlays; returns tile promises still loading (used by the PDF to wait) */
+function drawMap(c,v,d,o={}){const dpr=o.dpr||Math.min(2,devicePixelRatio||1),W=o.W||c.clientWidth||88,H=o.H||c.clientHeight||88,small=!!o.small;
+if(!o.W&&(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr))){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+const x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle='#E9E4DA';x.fillRect(0,0,W,H);const wait=[];if(!v)return wait;
+const SRC=tileSrc(),tz=Math.max(0,Math.min(SRC.maxZ,Math.floor(v.z))),scale=256*2**v.z,ts=scale/2**tz,ox=v.cx*scale-W/2,oy=v.cy*scale-H/2;let bad=0,all=0;
+for(let ty=Math.floor(oy/ts);ty<=Math.floor((oy+H)/ts);ty++)for(let tx=Math.floor(ox/ts);tx<=Math.floor((ox+W)/ts);tx++){const t=tileGet(tz,tx,ty);if(!t)continue;all++;
+if(t.ok)x.drawImage(t.im,tx*ts-ox,ty*ts-oy,ts+.6,ts+.6);else{if(t.bad)bad++;else wait.push(t.p)}}
+const P=(lat,lon)=>{const m=merc(lat,lon);return[m[0]*scale-ox,m[1]*scale-oy]};
+/* photo positions with a viewing cone (heading is magnetic; declination turns it to true north for the map) */
+const L=small?14:30,half=MS.coneAng/2;
+d.shots.forEach(s=>{const[px,py]=P(s.lat,s.lon);if(s.head!=null){const a=(s.head+(s.headT?0:MS.decl)-90)*Math.PI/180;x.beginPath();x.moveTo(px,py);x.arc(px,py,L,a-half*Math.PI/180,a+half*Math.PI/180);x.closePath();
+x.globalAlpha=MS.coneOp;x.fillStyle=MS.photo;x.fill();x.globalAlpha=1}
+x.beginPath();x.arc(px,py,small?2.5:4,0,Math.PI*2);x.fillStyle=MS.photo;x.fill();x.lineWidth=small?1:1.5;x.strokeStyle='#fff';x.stroke()});
+/* tree pins, numbered */
+const r=small?7:12;x.textAlign='center';x.textBaseline='middle';x.font=`700 ${small?8:11}px "DM Sans",system-ui,sans-serif`;
+d.pins.forEach(p=>{const[px,py]=P(p.lat,p.lon);x.beginPath();x.arc(px,py,r,0,Math.PI*2);x.fillStyle=d.focus===p.i?MS.active:MS.pin;x.fill();
+x.lineWidth=2;x.strokeStyle='#fff';if(p.approx)x.setLineDash([3,2]);x.stroke();x.setLineDash([]);x.fillStyle=MS.pinText;x.fillText(small?String(p.i+1):'T'+(p.i+1),px,py+.5)});
+if(!small){/* scale bar + attribution */const lat=unmerc(v.cx,v.cy)[0],mpp=40075016.686*Math.cos(lat*Math.PI/180)/scale,nice=[1,2,5,10,20,50,100,200,500,1000,2000,5000].find(m=>m/mpp>=60)||5000,bw=nice/mpp;
+x.fillStyle='rgba(255,255,255,.85)';x.fillRect(8,H-24,bw+44,18);x.fillStyle='#1E2A3B';x.fillRect(12,H-14,bw,3);x.font='600 10px "DM Sans",system-ui,sans-serif';x.textAlign='left';x.fillText(nice>=1000?nice/1000+' km':nice+' m',16+bw,H-13);
+x.textAlign='right';const at=SRC.attr;const tw=x.measureText(at).width;x.fillStyle='rgba(255,255,255,.85)';x.fillRect(W-tw-12,H-18,tw+8,14);x.fillStyle='#333';x.fillText(at,W-8,H-11)}
+if(all&&bad===all&&!small){x.fillStyle='rgba(255,255,255,.9)';x.fillRect(W/2-90,10,180,22);x.fillStyle='#626B7C';x.textAlign='center';x.fillText('Map tiles need signal',W/2,21)}
+return wait}
+/* map cards: in Trees, Summary and the tree's photo row */
+let MAPS=[];
+function mapCard(mode){const d=mapData(mode);if(!d.pins.length&&!d.shots.length)return `<div class="mapempty">No locations yet. Pin a tree (open it, then <b>Pin tree here</b>) or take photos with GPS on.</div>`;
+return `<button class="mapcard" data-a="mapOpen" data-v="${mode}"><canvas data-map="${mode}"></canvas><span class="maplbl">${mode==='pins'?'Tree locations':'Trees and photos'} · tap to enlarge</span></button>`}
+function hydrateMaps(root){MS=mapTheme();MAPS=MAPS.filter(m=>m.c.isConnected);root.querySelectorAll('canvas[data-map]').forEach(c=>{const[mode,ti]=c.dataset.map.split(':'),m={c,mode,ti:ti!=null?+ti:null,small:!!c.dataset.small};MAPS.push(m);requestAnimationFrame(()=>mapPaint(m))})}
+function mapPaint(m){if(!m.c.isConnected)return;const d=mapData(m.mode,m.ti),W=m.c.clientWidth||88,H=m.c.clientHeight||88;
+const pts=m.mode==='tree'?[...d.pins.filter(p=>p.i===m.ti),...d.shots]:[...d.pins,...d.shots];m.v=m.v||fitView(W,H,pts.length?pts:d.pins,m.small?14:36);drawMap(m.c,m.v,d,{small:m.small})}
+function mapRedrawSoon(){if(mapQ)return;mapQ=requestAnimationFrame(()=>{mapQ=0;MAPS=MAPS.filter(m=>m.c.isConnected);MAPS.forEach(mapPaint);if(!$('#mapfs').hidden)mapDraw()})}
+/* full-screen map: drag to pan, pinch or +/− to zoom; in a tree's map, drag its pin to fine-tune the position */
+const MV={mode:'all',ti:null,v:null,ptr:new Map(),drag:null};const mapc=$('#mapc');
+function mapOpen(v){const[mode,ti]=String(v).split(':');Object.assign(MV,{mode,ti:ti!=null?+ti:null,v:null,drag:null});MV.ptr.clear();MS=mapTheme();
+$('#mapTitle').textContent=mode==='tree'?`T${MV.ti+1} location`:mode==='pins'?'Tree locations':'Trees and photos';
+const h=$('#mapHint');if(mode==='tree'){h.hidden=false;h.textContent=J.trees[MV.ti].loc?`Drag the T${MV.ti+1} pin to fine-tune it. Dots and cones show where each photo was taken and which way it faced.`:`Not pinned yet: the dashed pin is taken from a photo. Pin the tree from the tree page, or drag the pin here.`}else h.hidden=true;
+$('#mapStyleBtn').textContent=MAPSTYLE==='aerial'?'Street':'Aerial';$('#mapfs').hidden=false;requestAnimationFrame(mapDraw)}
+function mapClose(){$('#mapfs').hidden=true;MAPS.forEach(m=>{m.v=null});if(open!=null)renderSheet();else render()}
+function mapDraw(){if($('#mapfs').hidden)return;const W=mapc.clientWidth,H=mapc.clientHeight;if(!W||!H)return;const d=mapData(MV.mode==='tree'?'tree':MV.mode,MV.ti);
+if(!MV.v){const pts=MV.mode==='tree'?[...d.pins.filter(p=>p.i===MV.ti),...d.shots]:[...d.pins,...d.shots];MV.v=fitView(W,H,pts.length?pts:d.pins,60)||{cx:.5,cy:.5,z:3}}
+drawMap(mapc,MV.v,d,{})}
+const mapScale=()=>256*2**MV.v.z;
+function mapLatLon(px,py){const sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight;return unmerc(MV.v.cx+(px-W/2)/sc,MV.v.cy+(py-H/2)/sc)}
+function pinHit(px,py){if(MV.mode!=='tree')return false;const p=treePos(J.trees[MV.ti]);if(!p)return false;const m=merc(p.lat,p.lon),sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight;
+return Math.hypot((m[0]-MV.v.cx)*sc+W/2-px,(m[1]-MV.v.cy)*sc+H/2-py)<28}
+const ptrXY=e=>{const r=mapc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+mapc.addEventListener('pointerdown',e=>{if(!MV.v)return;e.preventDefault();try{mapc.setPointerCapture(e.pointerId)}catch(_){}const[px,py]=ptrXY(e);MV.ptr.set(e.pointerId,[px,py]);
+if(MV.ptr.size===1)MV.drag=pinHit(px,py)?{pin:true}:{pan:true,x:px,y:py,cx:MV.v.cx,cy:MV.v.cy};
+else if(MV.ptr.size===2){const[a,b]=[...MV.ptr.values()];MV.drag={pinch:true,d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:MV.v.z}}});
+mapc.addEventListener('pointermove',e=>{if(!MV.drag||!MV.ptr.has(e.pointerId))return;const[px,py]=ptrXY(e);MV.ptr.set(e.pointerId,[px,py]);
+if(MV.drag.pin){const[lat,lon]=mapLatLon(px,py),t=J.trees[MV.ti];t.loc={lat,lon,acc:t.loc?t.loc.acc:null,moved:true,time:Date.now()};mapDraw()}
+else if(MV.drag.pan&&MV.ptr.size===1){const sc=mapScale();MV.v.cx=MV.drag.cx-(px-MV.drag.x)/sc;MV.v.cy=MV.drag.cy-(py-MV.drag.y)/sc;mapDraw()}
+else if(MV.drag.pinch&&MV.ptr.size===2){const[a,b]=[...MV.ptr.values()];const dd=Math.hypot(a[0]-b[0],a[1]-b[1]);MV.v.z=Math.max(3,Math.min(MS.maxZ+2,MV.drag.z+Math.log2(dd/MV.drag.d)));mapDraw()}});
+const mapUp=e=>{MV.ptr.delete(e.pointerId);if(MV.drag&&MV.drag.pin){save();toast(`T${MV.ti+1} moved`)}if(!MV.ptr.size)MV.drag=null;else if(MV.ptr.size===1){const[p]=[...MV.ptr.values()];MV.drag={pan:true,x:p[0],y:p[1],cx:MV.v.cx,cy:MV.v.cy}}};
+mapc.addEventListener('pointerup',mapUp);mapc.addEventListener('pointercancel',mapUp);
+mapc.addEventListener('wheel',e=>{if(!MV.v)return;e.preventDefault();MV.v.z=Math.max(3,Math.min(MS.maxZ+2,MV.v.z-e.deltaY/300));mapDraw()},{passive:false});
+addEventListener('resize',()=>mapDraw());
+/* Pin tree here: averages a few seconds of GPS, weighting the most accurate fixes */
+let PINNING=false;
+function pinTree(){if(PINNING)return;if(!('geolocation' in navigator)){toast('No GPS on this device');return}const ti=open,t=T(),fixes=[];PINNING=true;let fin=false,w=null,to=0;
+const lbl=()=>{const b=$('#pinBtn');if(b)b.textContent=fixes.length?`Pinning… ±${Math.round(fixes[fixes.length-1].accuracy)} m`:'Finding GPS…'};lbl();
+const done=err=>{if(fin)return;fin=true;PINNING=false;clearTimeout(to);if(w!=null)navigator.geolocation.clearWatch(w);
+if(err&&err.code===1&&!fixes.length)toast('Location blocked: Chrome ⋮ → Settings → Site settings → Location');
+else if(fixes.length){let sw=0,la=0,lo=0;fixes.forEach(f=>{const k=1/Math.max(1,f.accuracy)**2;sw+=k;la+=f.latitude*k;lo+=f.longitude*k});
+const acc=Math.round(Math.min(...fixes.map(f=>f.accuracy)));t.loc={lat:la/sw,lon:lo/sw,acc,time:Date.now()};save();toast(`T${ti+1} pinned ±${acc} m`)}
+else toast('No GPS fix yet. Try again in the open');if(open===ti)renderSheet()};
+w=navigator.geolocation.watchPosition(p=>{fixes.push(p.coords);lbl();if(fixes.length>=3&&p.coords.accuracy<=4)done()},e=>done(e),{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+to=setTimeout(()=>done(),9000)}
+
 if(!J.id){J.id=newId('j');store('afq-job',J)}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 render();refreshJobs().then(()=>{if(tab==='job')render()});

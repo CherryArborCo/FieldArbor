@@ -104,6 +104,20 @@ Replaces a plain photo field. Opens full screen from the tree step.
 - Zoom buttons (.5×, 1×, 2×…) appear where the phone lets Chrome control zoom; a **Lens** button cycles rear cameras where several are exposed and zoom can't reach the wide lens
 - GPS tag is tappable: retries, or shows how to unblock location in Chrome and for the home-screen app when it says blocked
 
+### Tree locations and maps (Dec 2026, trial: refine or remove)
+
+- **Pin tree here** (tree page, under Photos): stand at the trunk and tap. Averages up to ~9 s of GPS, weighting the best fixes, and stops early once it gets three fixes at ±4 m or better. Shows "Pinned ±x m"
+- A tree with no pin uses its first photo's position, drawn as a dashed pin
+- **Photo positions:** every camera or gallery photo with GPS shows as a dot, with a cone pointing the way the phone faced. Camera headings are magnetic; `--map-declination` turns them to true north (≈12.5° Newcastle, 15° Hobart). Gallery photos recorded against true north aren't adjusted
+- **Trees tab:** map card at the top with all pins and all photos
+- **Tree page:** a photo-size map tile at the end of the photo row (this tree highlighted, its photos only)
+- **Summary:** map card with tree pins only
+- **Full-screen map** (tap any map): drag to pan, pinch or +/− to zoom, Fit. On a tree's map, drag its pin to fine-tune the position (marked "moved on map")
+- **PDF:** "Site plan" section after the Summary with the pins, a note that positions are phone GPS (±5–10 m) and the map credit
+- **Aerial / Street switch** on the full-screen map (remembered on the phone; applies to all maps and the PDF). Aerial = Esri World Imagery (internal use). Works without a key via Esri's public tile server; `--map-esri-key` in theme.css switches to Esri's keyed service (free ArcGIS Location Platform account), which is what Esri's terms expect
+- Street tiles: OpenStreetMap (free, credit shown). No caching for offline; without signal the pins still draw on a blank background with "Map tiles need signal"
+- All map colours, cone width and opacity, declination, max zoom, tile source and credit are in theme.css section 9
+
 ### Photo markup
 
 - Open any photo → **Mark up**. Tools: pen, arrow, circle, straight line, text. Colours: red, yellow, white, black (swatches have no outline; the selected one is enlarged with a dot). Thin / thick. Undo, Cancel, Save
