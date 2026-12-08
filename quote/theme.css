@@ -61,7 +61,7 @@
   --lean-crossbar: 0.15;      /* width of the level crossbar, as a share of the screen (0 = none) */
   --lean-label-size: 14;      /* the 5° / 10° / 15° labels, in px */
   --lean-label-weight: 500;   /* 700 = bold, 500 = regular */
-  --lean-guide-colour: a #FF3B30;   /* angle guides */
+  --lean-guide-colour: a #f2e4b9;   /* angle guides */
   --lean-label-colour: #FFFFFF;   /* angle labels */
   --lean-true-colour: #FFFFFF;    /* true vertical line */
   --lean-level-colour: #93c47d;   /* true vertical when the phone is level */
