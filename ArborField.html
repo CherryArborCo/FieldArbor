@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2C3E5A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>ArborField</title>
+<title>Quote · FieldArbor</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -160,6 +160,10 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 .leanbtn svg{width:28px;height:28px}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .lgrid .thumb{width:100%;height:auto;aspect-ratio:3/4;border:0;padding:0;position:relative}
+.erow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:8px}
+.erow.ehead{font-size:13px;color:var(--muted);margin-bottom:4px}
+.xdel{width:44px;height:44px;border-radius:10px;border:1px solid #EBC3BE;background:#fff;color:var(--cherry2);font-size:16px}
+.xdel[data-armed]{width:auto;min-width:44px;font-size:12px;background:var(--cherry2);color:#fff}
 .mapcard{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#E9E4DA;position:relative;margin:0 0 12px}
 .mapcard canvas{display:block;width:100%;height:var(--map-height,220px)}
 .maplbl{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.92);border-radius:999px;padding:3px 10px;font-size:13px;color:var(--ink)}
@@ -213,7 +217,7 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
-<div class="top"><a class="home" href="index.html" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></a><div style="flex:1;min-width:0"><h1>ArborField</h1><div class="base" id="base"></div></div><div class="tot"><b id="totTop">—</b><span id="totSub"></span></div></div>
+<div class="top"><a class="home" href="index.html" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></a><div style="flex:1;min-width:0"><h1>Quote</h1><div class="base" id="base"></div></div><div class="tot"><b id="totTop">—</b><span id="totSub"></span></div></div>
 <main id="main"></main>
 <nav class="tabs" id="tabs"></nav>
 <div class="sheet" id="sheet" hidden></div>
@@ -229,7 +233,7 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 <div class="flash" id="flash"></div>
 </div>
 <div class="viewer" id="viewer" hidden></div>
-<div class="mapfs" id="mapfs" hidden><header><h2 id="mapTitle">Site map</h2><span class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn alt" id="mapUse" data-a="mapUse" hidden>Use this view</button><button class="btn cherry" data-a="mapClose">Done</button></span></header>
+<div class="mapfs" id="mapfs" hidden><header><h2 id="mapTitle">Site map</h2><span class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn alt" id="mapUse" data-a="mapUse" hidden>Use view</button><button class="btn cherry" data-a="mapClose">Done</button></span></header>
 <div class="mapwrap"><canvas id="mapc"></canvas><div class="mapctl"><button data-a="mapZ" data-v="1" aria-label="Zoom in">+</button><button data-a="mapZ" data-v="-1" aria-label="Zoom out">−</button><button class="sm" data-a="mapFit">Fit</button><button class="sm" id="mapStyleBtn" data-a="mapStyle">Aerial</button></div><div class="maphint" id="mapHint" hidden></div></div></div>
 <div class="mk" id="mk" hidden>
 <div class="mkstage"><canvas id="mkc"></canvas><div class="mkedit" id="mked" contenteditable="true" spellcheck="false" autocapitalize="sentences" enterkeyhint="done" hidden></div></div>
@@ -252,7 +256,7 @@ const CONS=['Insig.','Minor','Mod.','Major','Catas.'];
 const HAZ=['Deadwood / decay','Lean','Over structure','Near power','Near road / footpath','Poor access','Needs rigging','Unstable ground'];
 const DCH=['Steep block','Tight access','No truck access','Long carry to chipper','Traffic management','Overhead lines','Soft ground'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const APP_VERSION='261209-0830';
+const APP_VERSION='261209-0930';
 /* version label, e.g. 261209-0730 -> 9 Dec 2026, 7:30 am */
 const fmtWhen=d=>d.toLocaleString('en-AU',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
 function verText(){const m=APP_VERSION.match(/^(\d\d)(\d\d)(\d\d)-(\d\d)(\d\d)$/);return m?fmtWhen(new Date(2000+ +m[1],+m[2]-1,+m[3],+m[4],+m[5])):APP_VERSION}
@@ -305,7 +309,7 @@ let S=Object.assign(clone(DEF),savedS);
 function genMatrix(mn,mx){return LIK.map((_,l)=>CON.map((_,c)=>{const k=l+c;if(k<=2)return 0;const t=Math.min(1,(k-3)/4);return Math.round(mn+(mx-mn)*(1-(1-t)**2))}))}
 if(savedS.matrixV!==DEF.matrixV){S.riskMin=DEF.riskMin;S.riskMax=DEF.riskMax;S.matrix=genMatrix(S.riskMin,S.riskMax);S.matrixV=DEF.matrixV;store('afq-settings',S)}
 let J=load('afq-job',null)||sampleJob();
-let tab=load('afq-tab','trees');if(!['job','trees','quote','set'].includes(tab))tab='trees';
+let tab='job';
 let open=null;
 const LEANMODE=/^#lean/i.test(location.hash);
 let LEANT=load('afl-photos',null)||{photos:[]};
@@ -353,7 +357,7 @@ const stepper=(a,val,suf,k)=>{const kk=k!=null?` data-k="${k}"`:'';return `<span
 const cellBg=p=>{const mx=Math.max(1,+S.riskMax||20);return `background:color-mix(in srgb,var(--matrix-colour,#E8736A) ${Math.round(Math.min(+p||0,mx)/mx*82)}%,#F3EDE3)`};
 const mxPreview=()=>mxHead()+LIK.map((l,i)=>`<span class="rl">${l}</span>`+CON.map((c,k)=>`<span class="cell" style="${cellBg(S.matrix[i][k])}">${S.matrix[i][k]}</span>`).join('')).join('');
 const mxHead=()=>'<span></span>'+CONS.map(c=>`<span class="h">${c}</span>`).join('');
-const sampleNote=()=>J.sample?`<div class="note">This is a sample job. Start a <b>New job</b> from the Job tab when you're on site.</div>`:'';
+const sampleNote=()=>J.sample?`<div class="note">This is a sample job. Start a <b>New job</b> from the Client tab when you're on site.</div>`:'';
 const ICON={job:'<path d="M9 3.5h6v3H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 5H6v15.5h12V5h-2M9 11h6M9 15h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
 trees:'<path d="M12 21v-6m0 0c-4 0-6.5-2.6-6.5-5.7C5.5 6 8.4 3.7 12 3c3.6.7 6.5 3 6.5 6.3 0 3.1-2.5 5.7-6.5 5.7zM12 15l-3-3m3 1l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
 quote:'<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 8h6M9 12h6M9 16h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
@@ -362,22 +366,21 @@ const GALICON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" w
 const EXPICON='<span class="mapexp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M14 4h6v6M10 20H4v-6M20 4l-6.5 6.5M4 20l6.5-6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>';
 const CAMICON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
 
-function renderTabs(){$('#tabs').innerHTML=[['job','Job'],['trees','Trees · '+J.trees.length],['quote','Summary'],['set','Settings']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${esc(l)}</button>`).join('')}
+function renderTabs(){$('#tabs').innerHTML=[['job','Client'],['trees','Trees · '+J.trees.length],['quote','Summary'],['set','Settings']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${esc(l)}</button>`).join('')}
 function updateTop(){const q=calc();$('#base').textContent=`${base()}-${yymmdd()}`;$('#totTop').textContent=lab(q);$('#totSub').textContent=`${fmtH(q.hrs)} hrs · ${q.risk}% risk`}
 function render(){renderTabs();const m=$('#main');m.innerHTML=tab==='job'?vJob():tab==='trees'?vTrees():tab==='quote'?vQuote():vSet();hydrate(m);updateTop();if(tab==='set')uploadTimes()}
 
-function vJob(){return `${sampleNote()}<h2>Job</h2>
+function vJob(){return `${sampleNote()}<h2>Client</h2>
 <div class="card">
 <label class="field"><span>Client name</span><input id="f-client" data-b="j.client" value="${esc(J.client)}" autocomplete="off" autocapitalize="words"></label>
+<label class="field"><span>Mobile / phone</span><input id="f-contact" data-b="j.contact" type="tel" inputmode="tel" value="${esc(fmtPhone(J.contact))}" autocomplete="off"></label>
+<label class="field"><span>Email</span><input id="f-email" data-b="j.email" type="email" inputmode="email" value="${esc(J.email||'')}" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
 <div class="field"><span class="flabel">Find address</span><div class="findrow"><input id="f-find" type="search" placeholder="Start typing an address" autocomplete="off" enterkeyhint="search"><button class="btn alt" data-a="hereAddr" aria-label="Use my location"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
 <div id="addrRes" class="addrres" role="listbox"></div><span class="muted" style="font-size:13px">Not listed? Type it in below.</span></div>
 <label class="field"><span>Street address</span><input id="f-street" data-b="j.street" value="${esc(J.street)}" placeholder="14 Oak St" autocapitalize="words"></label>
 <div class="grid2"><label class="field"><span>Suburb</span><input id="f-suburb" data-b="j.suburb" value="${esc(J.suburb)}" autocapitalize="words"></label>
 <label class="field"><span>State and postcode</span><input id="f-statepc" data-b="j.statePc" value="${esc(J.statePc||'')}" placeholder="NSW 2291" autocapitalize="characters"></label></div>
-${J.site?`<div class="field"><span class="flabel">Site ${J.site.b?'(framed)':'· tap the map to frame the property'}</span>${mapCard('site')}</div>`:`<p class="muted" style="margin:-4px 0 12px;font-size:13px">Pick an address from the search (or use your location) to show the site map.</p>`}
-<label class="field"><span>Mobile / phone</span><input id="f-contact" data-b="j.contact" type="tel" inputmode="tel" value="${esc(fmtPhone(J.contact))}" autocomplete="off"></label>
-<label class="field"><span>Email</span><input id="f-email" data-b="j.email" type="email" inputmode="email" value="${esc(J.email||'')}" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-<div class="row" style="justify-content:space-between"><span>Crew size</span>${stepper('crew',J.crew,'')}</div>
+${J.site?`<div class="field"><span class="flabel">Site map · tap to move the house pin or frame the property</span>${mapCard('site')}</div>`:`<div class="row" style="margin:-2px 0 12px;gap:10px"><button class="btn alt" data-a="findTyped">Find on map</button><span class="muted" style="font-size:13px;flex:1">Pick an address above, or type it and tap Find on map.</span></div>`}
 </div>
 <h3>Site difficulty</h3>
 <div class="seg">${['Easy','Moderate','Difficult'].map(d=>`<button data-a="diff" data-v="${d}" class="${J.difficulty===d?'on':''}">${d}</button>`).join('')}</div>
@@ -421,7 +424,7 @@ ${m.length?`<div class="miss"><b>${m.length} thing${m.length===1?'':'s'} missing
 <div class="kv"><span>Hours on site</span><span class="v">${hr(q.hrs)}</span><span>Crew</span><span class="v">${q.crew}</span><span>Risk loading</span><span class="v">${q.risk}%</span>${site?`<span>Site</span><span class="v" style="white-space:normal;font-family:inherit">${esc(site)}</span>`:''}</div>
 <p class="muted" style="margin:10px 0 0">Under ${esc(String(+(S.dayLen/2).toFixed(2)))} hrs bills in hours, ${esc(fmtH(S.minHrs))} hr minimum. Then half days, with up to ${esc(fmtH(S.dayLen))} hrs as a day. Loading is the average of every tree's rating.</p></div>
 <h3>Site map</h3>${mapCard('pins')}
-<h3>Extras</h3><div class="card" style="padding-block:4px">${S.extras.map((e,i)=>`<div class="exrow"><span><b>${esc(e.name)}</b>${e.unit?`<br><span class="muted">${esc(e.unit)}</span>`:''}</span>${stepper('ext',J.extras[e.name]||0,'',i)}</div>`).join('')||'<p class="muted">Add extras in Settings.</p>'}</div>
+<h3>Crew and equipment</h3><div class="card" style="padding-block:4px"><div class="exrow"><span><b>Crew</b><br><span class="muted">people on site</span></span>${stepper('crew',J.crew,'')}</div>${S.extras.map((e,i)=>`<div class="exrow"><span><b>${esc(e.name)}</b>${e.unit?`<br><span class="muted">${esc(e.unit)}</span>`:''}</span>${stepper('ext',J.extras[e.name]||0,'',i)}</div>`).join('')||'<p class="muted">Add extras in Settings.</p>'}</div>
 <h3 class="hc">For Xero <button class="lnk" data-a="copyX">Copy</button></h3><div class="scroll"><table class="lines"><tbody>${L.map(l=>`<tr><td><b>${esc(l[0])}</b>${l[2]?`<br><span class="muted">${esc(l[2])}</span>`:''}</td><td class="n">${esc(l[1])}</td></tr>`).join('')||'<tr><td class="muted">Add trees and hours to build the quote.</td></tr>'}</tbody></table></div>
 <div class="grid2" style="margin-top:14px"><button class="btn alt" data-a="exportJob">Save backup</button><button class="btn cherry" data-a="exportPdf">Save PDF</button></div>
 <p class="muted" style="margin:6px 0 0"><b>Save PDF</b> saves one PDF with this summary, the scope and ${nPhotos()} photo${nPhotos()===1?'':'s'} to your device (<button class="lnk" data-a="exportPdf" data-share="1" style="min-height:0;padding:0">or share it</button>). <b>Save backup</b> saves a file you can reopen in this app (${J.exportedAt?'last saved '+esc(new Date(J.exportedAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):'not saved yet'}). ${nPhotos()?'<button class="lnk" data-a="photos">Save full-size photos</button>':''}</p>
@@ -436,7 +439,9 @@ function vSet(){return `<h2>Settings</h2><p class="muted">Saved on this phone. L
 <p class="muted" style="margin:8px 0 10px">Change it with − + in the camera when Lean is on. When you're happy, copy the line into theme.css on GitHub.</p>
 <div class="grid2"><button class="btn alt" data-a="lstepCopy">Copy for theme.css</button><button class="btn alt" data-a="lstepReset">Use theme.css value</button></div></div>
 <h3>Standard works</h3><p class="muted" style="margin-top:0">One per line: <b>Name | scope wording</b></p><textarea id="s-works" data-b="s.works" rows="10">${esc(S.works.map(w=>w.name+' | '+w.scope).join('\n'))}</textarea>
-<h3>Extras</h3><p class="muted" style="margin-top:0">One per line: <b>Name | unit</b> (use your Xero item names or codes)</p><textarea id="s-extras" data-b="s.extras" rows="6">${esc(S.extras.map(e=>e.unit?e.name+' | '+e.unit:e.name).join('\n'))}</textarea>
+<h3>Equipment and extras</h3><p class="muted" style="margin-top:0">Shown on the Summary under Crew. Use your Xero item names or codes.</p>
+<div class="card"><div class="erow ehead"><span>Name</span><span>Unit</span><span></span></div>${S.extras.map((e,i)=>`<div class="erow"><input id="x-${i}-n" data-b="x.${i}.name" value="${esc(e.name)}" autocapitalize="words" aria-label="Item name"><input id="x-${i}-u" data-b="x.${i}.unit" value="${esc(e.unit||'')}" placeholder="e.g. days" aria-label="Unit"><button class="xdel" data-a="exDel" data-v="${i}" aria-label="Delete ${esc(e.name)}">✕</button></div>`).join('')||'<p class="muted">No items yet.</p>'}
+<button class="btn alt block" data-a="exAdd" style="margin-top:10px">+ Add item</button></div>
 <h3>Species list</h3><p class="muted" style="margin-top:0">One per line</p><textarea id="s-species" data-b="s.species" rows="8">${esc(S.species.join('\n'))}</textarea>
 <button class="btn danger block" data-a="resetSet" style="margin-top:18px">Reset to example settings</button>
 <div class="card" style="margin-top:18px"><div class="kv"><span>App version</span><span class="v">${esc(verText())}</span><span>App uploaded</span><span class="v" id="upApp">…</span><span>Theme uploaded</span><span class="v" id="upTheme">${getComputedStyle(document.documentElement).getPropertyValue('--lean-dash').trim()?'…':'not found'}</span></div>
@@ -668,6 +673,9 @@ const d=await r.json();const seen=new Set();ADDR=(d.features||[]).map(fromPhoton
 showAddr(ADDR.length?ADDR.map((a,i)=>`<button data-a="pickAddr" data-v="${i}">${esc(a.label)}<small>${esc(a.sub)}</small></button>`).join(''):'<div class="msg">No match. Type the address in below.</div>')}
 catch(e){if(q===addrQ)showAddr('<div class="msg">No signal for lookup. Type the address in below.</div>')}}
 function fillAddr(a,here){J.street=a.street||J.street;J.suburb=a.suburb||J.suburb;J.statePc=a.statePc||J.statePc;if(here)J.site={lat:here.latitude,lon:here.longitude,b:null};else if(a.lat!=null)J.site={lat:a.lat,lon:a.lon,b:null};save();render();toast('Address filled. Check the street number')}
+async function findTyped(){const q=[J.street,J.suburb,J.statePc].filter(Boolean).join(', ');if(!q.trim()){toast('Type the address first');return}toast('Looking up the address…');
+try{const r=await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=1&lang=en&bbox=112,-44.5,154,-9.5`);const d=await r.json();const f=(d.features||[])[0],g=f&&f.geometry&&f.geometry.coordinates;
+if(g){J.site={lat:+g[1],lon:+g[0],b:null};save();render();toast('Found. Check the house pin on the map')}else toast('Not found. Use the location button on site, or check the spelling')}catch(e){toast('No signal for lookup')}}
 function hereAddr(){if(!('geolocation' in navigator)){toast('No GPS on this device');return}toast('Finding your location…');
 navigator.geolocation.getCurrentPosition(async p=>{Cam.pos=p.coords;try{const r=await fetch(`https://photon.komoot.io/reverse?lat=${p.coords.latitude}&lon=${p.coords.longitude}&lang=en&limit=1`);const d=await r.json();const a=(d.features||[]).map(fromPhoton).find(Boolean);
 if(a)fillAddr(a,p.coords);else{J.site={lat:p.coords.latitude,lon:p.coords.longitude,b:null};save();render();toast('No address found here. Type it in')}}catch(e){J.site={lat:p.coords.latitude,lon:p.coords.longitude,b:null};save();render();toast('No signal for lookup. Type it in')}},
@@ -713,7 +721,10 @@ mapOpen:v=>mapOpen(v),
 mapClose:()=>mapClose(),
 mapZ:v=>{if(!MV.v)return;MV.v.z=Math.max(3,Math.min(MS.maxZ+2,MV.v.z+(+v)));mapDraw()},
 mapFit:()=>{MV.v=null;mapDraw()},
-mapUse:()=>{if(!MV.v)return;const sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight,b=[MV.v.cx-W/2/sc,MV.v.cy-H/2/sc,MV.v.cx+W/2/sc,MV.v.cy+H/2/sc],c=unmerc(MV.v.cx,MV.v.cy);J.site={lat:c[0],lon:c[1],b};save();toast('Site framed');mapClose()},
+exAdd:()=>{S.extras.push({name:'New item',unit:''});store('afq-settings',S);render();const i=S.extras.length-1,el=document.getElementById(`x-${i}-n`);if(el){el.focus();el.select();el.scrollIntoView({block:'center'})}},
+exDel:(v,b)=>arm(b,()=>{const e=S.extras.splice(+v,1)[0];store('afq-settings',S);render();if(e)toast(`${e.name} removed`)},'Tap again'),
+findTyped:()=>findTyped(),
+mapUse:()=>{if(!MV.v)return;const sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight,b=[MV.v.cx-W/2/sc,MV.v.cy-H/2/sc,MV.v.cx+W/2/sc,MV.v.cy+H/2/sc],c=unmerc(MV.v.cx,MV.v.cy);J.site={lat:J.site&&J.site.lat!=null?J.site.lat:null,lon:J.site&&J.site.lon!=null?J.site.lon:null,b};save();toast('Site framed');mapClose()},
 mapStyle:()=>{MAPSTYLE=MAPSTYLE==='aerial'?'street':'aerial';store('afq-mapstyle',MAPSTYLE);$('#mapStyleBtn').textContent=MAPSTYLE==='aerial'?'Street':'Aerial';if(MV.v)MV.v.z=Math.min(MV.v.z,tileSrc().maxZ+2);mapDraw();toast(MAPSTYLE==='aerial'?'Aerial view':'Street map')},
 mkOpen:v=>mkOpen(v).catch(()=>toast('Could not open photo')),
 savePh:v=>savePhoto(v).catch(()=>toast('Could not save photo')),
@@ -762,6 +773,7 @@ else if(a==='works')S.works=parseLines(v).map(([n,s])=>({name:n,scope:s||''}));
 else if(a==='extras')S.extras=parseLines(v).map(([n,u])=>({name:n,unit:u||''}));
 else if(a==='species')S.species=v.split('\n').map(x=>x.trim()).filter(Boolean);
 store('afq-settings',S);updateTop()}
+else if(ns==='x'){const e=S.extras[+a];if(e){if(b==='name'){const old=e.name,nv=v.trim();if(old in J.extras){J.extras[nv]=J.extras[old];delete J.extras[old];save()}e.name=nv}else e.unit=v.trim();store('afq-settings',S)}}
 else if(ns==='m'){const n=Math.max(0,Math.min(100,+v||0));S.matrix[+a][+b]=n;el.style.cssText=cellBg(n);store('afq-settings',S);updateTop()}});
 
 /* ---------- camera ---------- */
@@ -836,7 +848,7 @@ async function importGallery(files){STY=readStyle();const t=T();let n=0,bad=0;to
 for(const f of files){try{let ex={};try{ex=exifRead(await f.slice(0,262144).arrayBuffer())}catch(e){}
 const bmp=await createImageBitmap(f);const sc=Math.min(1,1600/Math.max(bmp.width,bmp.height)),W=Math.round(bmp.width*sc),H=Math.round(bmp.height*sc),fs=Math.max(12,Math.round(W/46*STY.stampSize)),fh=Math.round(fs*3.4);
 const c=document.createElement('canvas');c.width=W;c.height=H+fh;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(bmp,0,0,W,H);if(bmp.close)bmp.close();
-let b0=open===-1?'ArborLean':`T${open+1} · ${base()}`;if(b0.length>34)b0=b0.slice(0,33)+'…';
+let b0=open===-1?'FieldArbor Lean':`T${open+1} · ${base()}`;if(b0.length>34)b0=b0.slice(0,33)+'…';
 const when=ex.date?stamp(ex.date):(ex.wall||'Date not in photo');
 footer(x,W,H,fs,fh,[b0,when],[ex.lat!=null?`${ex.lat.toFixed(6)}, ${ex.lon.toFixed(6)}`:'GPS: not in photo',`${ex.head!=null?'Hdg '+Math.round(ex.head)+'°'+ex.headRef+' '+card(ex.head):'Hdg n/a'} · From gallery`]);
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));if(!blob)throw new Error('encode');const id=newId('p');await idb.put(id,blob);
@@ -935,7 +947,7 @@ x.textAlign='left';x.fillText(L[0],fs,y1);x.fillText(L[1],fs,y2);x.textAlign='ri
 async function snap(){if(Cam.busy||open==null)return;if(!vid.videoWidth){toast('Camera not ready');return}Cam.busy=true;Cam.lastSnap=performance.now();
 try{const MAXPX=1600,sc=Math.min(1,MAXPX/Math.max(vid.videoWidth,vid.videoHeight)),W=Math.round(vid.videoWidth*sc),H=Math.round(vid.videoHeight*sc),fs=Math.max(12,Math.round(W/46*STY.stampSize)),fh=Math.round(fs*3.4);const c=document.createElement('canvas');c.width=W;c.height=H+fh;const x=c.getContext('2d');
 x.imageSmoothingQuality='high';x.drawImage(vid,0,0,W,H);const roll=Cam.got?Cam.roll:0;if(Cam.lines)drawLines(x,W,H,roll,W/Math.max(320,ov.clientWidth||390),Cam.got&&Math.abs(roll)<1);
-const now=new Date(),t=T(),p=Cam.pos;let b0=open===-1?'ArborLean':`T${open+1} · ${base()}`;if(b0.length>34)b0=b0.slice(0,33)+'…';
+const now=new Date(),t=T(),p=Cam.pos;let b0=open===-1?'FieldArbor Lean':`T${open+1} · ${base()}`;if(b0.length>34)b0=b0.slice(0,33)+'…';
 footer(x,W,H,fs,fh,[b0,stamp(now)],[p?`${p.latitude.toFixed(6)}, ${p.longitude.toFixed(6)} ±${Math.round(p.accuracy)} m`:'GPS: no fix',`${Cam.head!=null?'Hdg '+Math.round(Cam.head)+'°M '+card(Cam.head):'Hdg n/a'} · Cam tilt ${Cam.got?roll.toFixed(1)+'°':'n/a'}`]);
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.8));if(!blob)throw new Error('encode');
 const id='p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await idb.put(id,blob);
@@ -949,7 +961,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceW
 /* ================= MAPS (OpenStreetMap tiles drawn on a canvas) ================= */
 function mapTheme(){const cs=getComputedStyle(document.documentElement),g=(n,d)=>(cs.getPropertyValue(n).trim()||d),num=(n,d)=>{const v=parseFloat(g(n,''));return isFinite(v)?v:d},str=(n,d)=>g(n,d).replace(/^["']|["']$/g,'');
 return{tiles:str('--map-tiles','https://tile.openstreetmap.org/{z}/{x}/{y}.png'),attr:str('--map-attribution','© OpenStreetMap contributors'),pin:g('--map-pin','#2C3E5A'),pinText:g('--map-pin-text','#FFFFFF'),active:g('--map-pin-active','#2C3E5A'),other:g('--map-pin-other','#9AA1AD'),
-photo:g('--map-photo','#E8736A'),photoText:g('--map-photo-text','#FFFFFF'),coneOp:Math.min(1,Math.max(0,num('--map-cone-opacity',.25))),coneEdge:Math.min(1,Math.max(0,num('--map-cone-edge',.8))),coneAng:Math.min(170,Math.max(5,num('--map-cone-angle',60))),decl:num('--map-declination',13),maxZ:Math.min(22,Math.max(10,num('--map-max-zoom',19))),
+house:g('--map-house','#E8736A'),photo:g('--map-photo','#E8736A'),photoText:g('--map-photo-text','#FFFFFF'),coneOp:Math.min(1,Math.max(0,num('--map-cone-opacity',.25))),coneEdge:Math.min(1,Math.max(0,num('--map-cone-edge',.8))),coneAng:Math.min(170,Math.max(5,num('--map-cone-angle',60))),decl:num('--map-declination',13),maxZ:Math.min(22,Math.max(10,num('--map-max-zoom',19))),
 aerial:str('--map-aerial-tiles','https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),esriKey:str('--map-esri-key',''),
 aerialAttr:str('--map-aerial-attribution','Imagery © Esri, Maxar, Earthstar Geographics'),aerialMaxZ:Math.min(23,Math.max(10,num('--map-aerial-max-zoom',19)))}}
 /* Street (OpenStreetMap) or Aerial (Esri World Imagery); remembered on this phone */
@@ -964,17 +976,19 @@ if(!t){const url=src.u.replace('{z}',z).replace('{x}',x).replace('{y}',y),im=new
 t.p=new Promise(res=>{im.onload=()=>{t.ok=true;res();mapRedrawSoon()};im.onerror=()=>{const im2=new Image();im2.onload=()=>{t.im=im2;t.ok=true;t.tainted=true;res();mapRedrawSoon()};im2.onerror=()=>{t.bad=true;res()};im2.src=url}});
 im.src=url;TILES.set(k,t);if(TILES.size>600)TILES.delete(TILES.keys().next().value)}return t}
 function treePos(t){if(t.loc)return{lat:t.loc.lat,lon:t.loc.lon,approx:false};const p=t.photos.find(p=>p.lat!=null);return p?{lat:p.lat,lon:p.lon,approx:true}:null}
-/* overview maps ('all' Trees tab, 'pins' Summary/PDF, 'site' Job tab) = tree pins only · 'tree' = every pin (one highlighted) + that tree's numbered photos */
+/* overview maps ('all' Trees tab, 'pins' Summary/PDF, 'site' Client tab) = tree pins only · 'tree' = every pin (one highlighted) + that tree's numbered photos */
 function mapData(mode,ti){const pins=[],shots=[];J.trees.forEach((t,i)=>{const p=treePos(t);if(p)pins.push(Object.assign({i},p));
-if(mode==='tree'&&i===ti)t.photos.forEach((ph,k)=>{if(ph.lat!=null)shots.push({i,k:k+1,lat:ph.lat,lon:ph.lon,head:ph.head,headT:!!ph.headT})})});return{pins,shots,focus:mode==='tree'?ti:null}}
-/* the site frame (Job tab) is where overview maps start; they zoom out only as far as needed to include every pin */
-function siteBox(){const st=J.site;if(!st)return null;if(st.b)return st.b.slice();const m=merc(st.lat,st.lon),h=35/(40075016.686*Math.cos(st.lat*Math.PI/180));return[m[0]-h,m[1]-h,m[0]+h,m[1]+h]}
+if(mode==='tree'&&i===ti)t.photos.forEach((ph,k)=>{if(ph.lat!=null)shots.push({i,k:k+1,lat:ph.lat,lon:ph.lon,head:ph.head,headT:!!ph.headT})})});return{pins,shots,focus:mode==='tree'?ti:null,site:mode!=='tree'&&J.site&&J.site.lat!=null?{lat:J.site.lat,lon:J.site.lon}:null}}
+/* the site frame (Client tab) is where overview maps start; they zoom out only as far as needed to include every pin */
+function siteBox(){const st=J.site;if(!st)return null;if(st.b)return st.b.slice();if(st.lat==null)return null;const m=merc(st.lat,st.lon),h=35/(40075016.686*Math.cos(st.lat*Math.PI/180));return[m[0]-h,m[1]-h,m[0]+h,m[1]+h]}
 function boxView(W,H,b,pad){const dx=Math.max(b[2]-b[0],4e-7),dy=Math.max(b[3]-b[1],4e-7);const z=Math.log2(Math.min(Math.max(40,W-2*pad)/(dx*256),Math.max(40,H-2*pad)/(dy*256)));
 return{cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,z:Math.min(tileSrc().maxZ+1,Math.max(3,z))}}
-function overviewView(W,H,pad){const d=mapData('pins');let b=siteBox(),inside=true;const pts=d.pins.map(p=>merc(p.lat,p.lon));
-if(!b){if(!pts.length)return null;b=[Infinity,Infinity,-Infinity,-Infinity]}
-pts.forEach(m=>{if(m[0]<b[0]||m[1]<b[1]||m[0]>b[2]||m[1]>b[3])inside=false;b[0]=Math.min(b[0],m[0]);b[1]=Math.min(b[1],m[1]);b[2]=Math.max(b[2],m[0]);b[3]=Math.max(b[3],m[1])});
-return boxView(W,H,b,inside&&J.site&&J.site.b?Math.min(pad,8):pad)}
+function overviewView(W,H,pad){const d=mapData('pins');const pts=d.pins.map(p=>merc(p.lat,p.lon));if(d.site)pts.push(merc(d.site.lat,d.site.lon));
+if(J.site&&J.site.b){const f=J.site.b,cx=(f[0]+f[2])/2,cy=(f[1]+f[3])/2,z=Math.min(tileSrc().maxZ+2,Math.max(3,Math.log2(W/(Math.max(f[2]-f[0],4e-7)*256)))),sc=256*2**z,hw=W/2/sc,hh=H/2/sc,m=12/sc;
+if(pts.every(q=>q[0]>=cx-hw+m&&q[0]<=cx+hw-m&&q[1]>=cy-hh+30/sc&&q[1]<=cy+hh-m))return{cx,cy,z}}
+let b=siteBox();if(!b){if(!pts.length)return null;b=[Infinity,Infinity,-Infinity,-Infinity]}
+pts.forEach(q=>{b[0]=Math.min(b[0],q[0]);b[1]=Math.min(b[1],q[1]);b[2]=Math.max(b[2],q[0]);b[3]=Math.max(b[3],q[1])});
+return boxView(W,H,b,pad)}
 function fitView(W,H,pts,pad=36){if(!pts.length)return null;const xy=pts.map(p=>merc(p.lat,p.lon)),xs=xy.map(a=>a[0]),ys=xy.map(a=>a[1]);
 const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),dx=Math.max(x1-x0,4e-7),dy=Math.max(y1-y0,4e-7);
 const z=Math.log2(Math.min(Math.max(40,W-2*pad)/(dx*256),Math.max(40,H-2*pad)/(dy*256)));return{cx:(x0+x1)/2,cy:(y0+y1)/2,z:Math.min(tileSrc().maxZ+1,Math.max(3,z))}}
@@ -995,6 +1009,8 @@ d.shots.forEach(s=>{const[px,py]=P(s.lat,s.lon),rr=small?5:8;x.beginPath();x.arc
 x.fillStyle=MS.photoText;x.font=`700 ${small?7:10}px "DM Sans",system-ui,sans-serif`;x.fillText(String(s.k),px,py+.5)});
 /* tree pins: location-pin shape whose tip sits on the tree, numbered; the selected tree on top */
 const r=small?6:11;x.textAlign='center';x.textBaseline='middle';x.font=`700 ${small?8:11}px "DM Sans",system-ui,sans-serif`;
+if(d.site){const[px,py]=P(d.site.lat,d.site.lon),rs=small?6:11,D=rs*2.3,cy=py-D,be=Math.acos(rs/D);x.beginPath();x.moveTo(px,py);x.arc(px,cy,rs,Math.PI/2+be,Math.PI*2.5-be);x.closePath();x.fillStyle=MS.house;x.fill();
+x.lineWidth=small?1.5:2;x.lineJoin='round';x.strokeStyle='#fff';x.stroke();const hs=rs*.55;x.beginPath();x.moveTo(px-hs,cy+hs*.1);x.lineTo(px,cy-hs*.75);x.lineTo(px+hs,cy+hs*.1);x.lineTo(px+hs*.68,cy+hs*.1);x.lineTo(px+hs*.68,cy+hs*.8);x.lineTo(px-hs*.68,cy+hs*.8);x.lineTo(px-hs*.68,cy+hs*.1);x.closePath();x.fillStyle=MS.pinText;x.fill()}
 [...d.pins].sort((a,b)=>(a.i===d.focus)-(b.i===d.focus)).forEach(p=>{const[px,py]=P(p.lat,p.lon),D=r*2.3,cy=py-D,be=Math.acos(r/D);
 x.beginPath();x.moveTo(px,py);x.arc(px,cy,r,Math.PI/2+be,Math.PI*2.5-be);x.closePath();x.fillStyle=d.focus==null?MS.pin:d.focus===p.i?MS.active:MS.other;x.fill();
 x.lineWidth=small?1.5:2;x.lineJoin='round';x.strokeStyle='#fff';if(p.approx)x.setLineDash([3,2]);x.stroke();x.setLineDash([]);x.fillStyle=MS.pinText;x.fillText(String(p.i+1),px,cy+.5)});
@@ -1005,7 +1021,7 @@ if(all&&bad===all&&!small){x.fillStyle='rgba(255,255,255,.9)';x.fillRect(W/2-90,
 return wait}
 /* map cards: in Trees, Summary and the tree's photo row */
 let MAPS=[];
-function mapCard(mode){const d=mapData(mode);if(!d.pins.length&&!J.site)return `<div class="mapempty">No map yet. Pick the site address on the Job tab, or pin a tree (open it, then <b>Pin tree here</b>).</div>`;
+function mapCard(mode){const d=mapData(mode);if(!d.pins.length&&!J.site)return `<div class="mapempty">No map yet. Pick the site address on the Client tab, or pin a tree (open it, then <b>Pin tree here</b>).</div>`;
 return `<button class="mapcard" data-a="mapOpen" data-v="${mode}" aria-label="Enlarge map"><canvas data-map="${mode}"></canvas>${EXPICON}</button>`}
 function hydrateMaps(root){MS=mapTheme();MAPS=MAPS.filter(m=>m.c.isConnected);root.querySelectorAll('canvas[data-map]').forEach(c=>{const[mode,ti]=c.dataset.map.split(':'),m={c,mode,ti:ti!=null?+ti:null,small:!!c.dataset.small};MAPS.push(m);requestAnimationFrame(()=>mapPaint(m))})}
 function mapPaint(m){if(!m.c.isConnected)return;const d=mapData(m.mode,m.ti),W=m.c.clientWidth||88,H=m.c.clientHeight||88;
@@ -1014,10 +1030,11 @@ function mapRedrawSoon(){if(mapQ)return;mapQ=requestAnimationFrame(()=>{mapQ=0;M
 /* full-screen map: drag to pan, pinch or +/− to zoom; in a tree's map, drag its pin to fine-tune the position */
 const MV={mode:'all',ti:null,v:null,ptr:new Map(),drag:null};const mapc=$('#mapc');
 function mapOpen(v){const[mode,ti]=String(v).split(':');Object.assign(MV,{mode,ti:ti!=null?+ti:null,v:null,drag:null});MV.ptr.clear();MS=mapTheme();
-$('#mapTitle').textContent=mode==='tree'?`Tree ${MV.ti+1}`:mode==='site'?'Frame the site':'Tree locations';$('#mapUse').hidden=mode!=='site';
+$('#mapTitle').textContent=mode==='tree'?`Tree ${MV.ti+1}`:mode==='site'?'Site':'Tree locations';$('#mapUse').hidden=mode==='tree';
 const h=$('#mapHint');clearTimeout(MV.ht);h.hidden=true;let hint='';
 if(mode==='tree')hint=J.trees[MV.ti].loc?`Drag pin ${MV.ti+1} to fine-tune it. Numbered dots are this tree's photos and which way each faced.`:`Not pinned yet: the dashed pin comes from a photo. Pin the tree from its page, or drag the pin here.`;
-else if(mode==='site')hint='Drag and zoom so the property fills the screen, then tap Use this view.';
+else if(mode==='site')hint='Drag the house pin onto the house. Drag and zoom so the property fills the screen, then tap Use view.';
+else hint='Zoom and drag, then tap Use view to make this the site view on every map.';
 if(hint){h.textContent=hint;h.hidden=false;MV.ht=setTimeout(()=>{h.hidden=true},4500)}
 $('#mapStyleBtn').textContent=MAPSTYLE==='aerial'?'Street':'Aerial';$('#mapfs').hidden=false;requestAnimationFrame(mapDraw)}
 function mapClose(){$('#mapfs').hidden=true;MAPS.forEach(m=>{m.v=null});if(open!=null)renderSheet();else render()}
@@ -1026,17 +1043,17 @@ if(!MV.v){if(MV.mode==='tree'){const pts=[...d.pins.filter(p=>p.i===MV.ti),...d.
 drawMap(mapc,MV.v,d,{})}
 const mapScale=()=>256*2**MV.v.z;
 function mapLatLon(px,py){const sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight;return unmerc(MV.v.cx+(px-W/2)/sc,MV.v.cy+(py-H/2)/sc)}
-function pinHit(px,py){if(MV.mode!=='tree')return false;const p=treePos(J.trees[MV.ti]);if(!p)return false;const m=merc(p.lat,p.lon),sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight;
+function pinHit(px,py){const p=MV.mode==='tree'?treePos(J.trees[MV.ti]):MV.mode==='site'&&J.site?J.site:null;if(!p)return false;const m=merc(p.lat,p.lon),sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight;
 const tx=(m[0]-MV.v.cx)*sc+W/2,ty=(m[1]-MV.v.cy)*sc+H/2;return Math.hypot(tx-px,ty-17-py)<28}
 const ptrXY=e=>{const r=mapc.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
 mapc.addEventListener('pointerdown',e=>{if(!MV.v)return;e.preventDefault();try{mapc.setPointerCapture(e.pointerId)}catch(_){}const[px,py]=ptrXY(e);MV.ptr.set(e.pointerId,[px,py]);
 if(MV.ptr.size===1)MV.drag=pinHit(px,py)?{pin:true}:{pan:true,x:px,y:py,cx:MV.v.cx,cy:MV.v.cy};
 else if(MV.ptr.size===2){const[a,b]=[...MV.ptr.values()];MV.drag={pinch:true,d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:MV.v.z}}});
 mapc.addEventListener('pointermove',e=>{if(!MV.drag||!MV.ptr.has(e.pointerId))return;const[px,py]=ptrXY(e);MV.ptr.set(e.pointerId,[px,py]);
-if(MV.drag.pin){const[lat,lon]=mapLatLon(px,py),t=J.trees[MV.ti];t.loc={lat,lon,acc:t.loc?t.loc.acc:null,moved:true,time:Date.now()};mapDraw()}
+if(MV.drag.pin){const[lat,lon]=mapLatLon(px,py);if(MV.mode==='site'){J.site.lat=lat;J.site.lon=lon}else{const t=J.trees[MV.ti];t.loc={lat,lon,acc:t.loc?t.loc.acc:null,moved:true,time:Date.now()}}mapDraw()}
 else if(MV.drag.pan&&MV.ptr.size===1){const sc=mapScale();MV.v.cx=MV.drag.cx-(px-MV.drag.x)/sc;MV.v.cy=MV.drag.cy-(py-MV.drag.y)/sc;mapDraw()}
 else if(MV.drag.pinch&&MV.ptr.size===2){const[a,b]=[...MV.ptr.values()];const dd=Math.hypot(a[0]-b[0],a[1]-b[1]);MV.v.z=Math.max(3,Math.min(MS.maxZ+2,MV.drag.z+Math.log2(dd/MV.drag.d)));mapDraw()}});
-const mapUp=e=>{MV.ptr.delete(e.pointerId);if(MV.drag&&MV.drag.pin){save();toast(`T${MV.ti+1} moved`)}if(!MV.ptr.size)MV.drag=null;else if(MV.ptr.size===1){const[p]=[...MV.ptr.values()];MV.drag={pan:true,x:p[0],y:p[1],cx:MV.v.cx,cy:MV.v.cy}}};
+const mapUp=e=>{MV.ptr.delete(e.pointerId);if(MV.drag&&MV.drag.pin){save();toast(MV.mode==='site'?'House pin moved':`T${MV.ti+1} moved`)}if(!MV.ptr.size)MV.drag=null;else if(MV.ptr.size===1){const[p]=[...MV.ptr.values()];MV.drag={pan:true,x:p[0],y:p[1],cx:MV.v.cx,cy:MV.v.cy}}};
 mapc.addEventListener('pointerup',mapUp);mapc.addEventListener('pointercancel',mapUp);
 mapc.addEventListener('wheel',e=>{if(!MV.v)return;e.preventDefault();MV.v.z=Math.max(3,Math.min(MS.maxZ+2,MV.v.z-e.deltaY/300));mapDraw()},{passive:false});
 addEventListener('resize',()=>mapDraw());
@@ -1055,7 +1072,7 @@ to=setTimeout(()=>done(),9000)}
 if(!J.id){J.id=newId('j');store('afq-job',J)}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{})}catch(e){}
 addEventListener('hashchange',()=>location.reload());
-if(LEANMODE){open=-1;document.body.classList.add('leanmode');$('.top h1').textContent='ArborLean';$('#base').textContent='Lean evidence photos';document.title='ArborLean';renderLean()}
+if(LEANMODE){open=-1;document.body.classList.add('leanmode');$('.top h1').textContent='Lean';$('#base').textContent='Lean evidence photos';document.title='Lean · FieldArbor';renderLean()}
 else{render();refreshJobs().then(()=>{if(tab==='job')render()})}
 })();
 </script>

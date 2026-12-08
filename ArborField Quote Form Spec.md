@@ -104,6 +104,14 @@ Replaces a plain photo field. Opens full screen from the tree step.
 - Zoom buttons (.5×, 1×, 2×…) appear where the phone lets Chrome control zoom; a **Lens** button cycles rear cameras where several are exposed and zoom can't reach the wide lens
 - GPS tag is tappable: retries, or shows how to unblock location in Chrome and for the home-screen app when it says blocked
 
+### Names, framing, crew and equipment (9 Dec 2026)
+
+- **Names:** FieldArbor is the app; the tools are **Quote**, **Lean** and **Tally** (launcher tiles and headers). File names unchanged (`ArborField.html` etc.)
+- **Client tab** opens first; order: Client name, Mobile, Email, address search, Street, Suburb, State/postcode, site map with draggable **house pin** (`--map-house`); **Find on map** for hand-typed addresses
+- **Site-wide maps follow the Client frame:** Trees, Summary and PDF maps use the frame's centre and width (so they match what you framed), zooming out only if a pin falls outside. **Use view** is available on every site-wide full-screen map, so adjusting from Trees or Summary updates the frame everywhere
+- **Crew** moved to the Summary, top of a **Crew and equipment** card with the extras
+- **Settings → Equipment and extras:** editable list (name, unit, delete ✕ with confirm, + Add item). Renaming an item carries its quantity on the current job
+
 ### FieldArbor launcher and tools (9 Dec 2026)
 
 - Files now live at the repo root (`FieldArbor/`): `index.html` (launcher), `ArborField.html` (this app, renamed), `ArborLean.html`, `ArborTally.html`, shared `theme.css`, `sw.js` (offline cache for all pages). Every tool has a home button back to the launcher
