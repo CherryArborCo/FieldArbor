@@ -1,1 +1,0 @@
-Arbor Field quote prototype
