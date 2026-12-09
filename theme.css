@@ -1,5 +1,5 @@
 /* ============================================================
-   ArborField Quote: theme
+   FieldArbor: theme (Quote, BTRA, Lean, Tally)
    Everything you might want to adjust by hand lives here.
 
    How to change something:
@@ -15,6 +15,7 @@
      4. Camera buttons     8. PDF
                            9. Maps
                           10. ArborTally
+                          11. BTRA
    ============================================================ */
 
 :root{
@@ -136,4 +137,14 @@
   --tally-digit-text: #FFFFFF;      /* counter digits */
   --tally-button: #E8736A;          /* the big +1 button */
   --tally-button-shadow: #B9483F;   /* its pressed edge */
+
+  /* ---------- 11. BTRA ---------- */
+  --btra-low: #4C7A50;              /* risk rating chips: Low */
+  --btra-moderate: #E0A526;         /* Moderate */
+  --btra-high: #E8736A;             /* High */
+  --btra-extreme: #9E1B1B;          /* Extreme */
+  --sketch-colours: #0D298C #E8362C #1E2A3B #2E8B57;   /* sketch pen swatches, left to right (first = the blue ink used for entries on the form) */
+  --sketch-thin: 1.2;               /* thin line, in points on the printed form */
+  --sketch-thick: 2.4;              /* thick line */
+  --sketch-text-size: 9;            /* label size in points (thick makes it 1.5x) */
 }

@@ -1,0 +1,1605 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2C3E5A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>BTRA · FieldArbor</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&display=swap" rel="stylesheet">
+<style>
+/* BTRA: ISA Basic Tree Risk Assessment (V3) for several trees per job. Same look as Quote; colours and fonts from theme.css */
+:root{--navy:#2C3E5A;--navy2:#1E2A3B;--cherry:#E8736A;--cherry2:#B9483F;--cream:#FAF6EF;--line:#E6DFD2;--edge:#D3C9B8;--ink:#1E2A3B;--muted:#626B7C;--tint:#F3EDE3;--gut:max(16px,env(safe-area-inset-left,0px));--font-head:"DM Sans",system-ui,sans-serif;--font-body:"DM Sans",system-ui,sans-serif;--font-mono:"DM Sans",system-ui,sans-serif;
+--btra-low:#4C7A50;--btra-moderate:#E0A526;--btra-high:#E8736A;--btra-extreme:#9E1B1B;color-scheme:light}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{font-variant-numeric:tabular-nums;background:var(--cream);color:var(--ink);font:16px/1.5 var(--font-body);padding-bottom:calc(80px + env(safe-area-inset-bottom,0px));overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.top{position:sticky;top:0;z-index:5;background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) var(--gut) 12px;display:flex;align-items:flex-end;gap:12px}
+.top .tt{flex:1}
+.top h1{font:700 21px/1.15 var(--font-head);margin:0;letter-spacing:-.01em}
+.base{font:500 13px var(--font-mono);opacity:.8;margin-top:4px;overflow-wrap:anywhere}
+.top .home{flex:none;align-self:center;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:rgba(255,255,255,.12);color:#fff}
+.top .home svg{width:22px;height:22px}
+main{padding:16px var(--gut) 24px;max-width:720px;margin:0 auto}
+h2{font:700 26px/1.15 var(--font-head);letter-spacing:-.015em;margin:6px 0 14px;color:var(--navy)}
+h3{font-size:15px;font-weight:700;margin:20px 0 8px;color:var(--navy)}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+.card>h3:first-child{margin-top:0}
+.field{display:block;margin-bottom:12px}
+.field>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+input,textarea,select{width:100%;border:1px solid var(--edge);background:#fff;border-radius:10px;padding:11px 12px;font-size:16px}
+textarea{min-height:84px;resize:vertical;line-height:1.45}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--cherry);outline-offset:-1px}
+input:disabled,textarea:disabled{background:var(--tint);color:var(--muted)}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.btn{border:0;border-radius:12px;padding:12px 16px;min-height:48px;font-weight:700;background:var(--navy);color:#fff}
+.btn.alt{background:#fff;color:var(--navy);border:1px solid var(--edge)}
+.btn.cherry{background:var(--cherry);color:#fff}
+.btn.danger{background:#fff;color:var(--cherry2);border:1px solid #EBC3BE}
+.btn.wide{display:block;width:100%}
+.btn.small{min-height:40px;padding:6px 12px;font-size:15px}
+.btn:disabled{opacity:.45}
+.btn:active,.chip:active,.tree:active{transform:scale(.98)}
+.muted{color:var(--muted);font-size:14px}
+.lnk{border:0;background:none;color:var(--cherry2);font-weight:700;font-size:15px;padding:8px 0;min-height:40px}
+.tree{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px;margin-bottom:10px;width:100%;text-align:left}
+.tree .thumb{width:56px;height:56px;border-radius:10px;background:var(--tint);display:grid;place-items:center;font:700 20px var(--font-mono);color:var(--navy)}
+.tree .sp{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree .wk{display:block;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tree.add{display:block;text-align:center;border:2px dashed var(--edge);background:transparent;color:var(--navy);font-weight:700;min-height:56px}
+.kjob{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch;margin-top:8px}
+.kjo{text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-height:56px}
+.kjo b{display:block}
+.kjd{border:1px solid #EBC3BE;background:#fff;color:var(--cherry2);border-radius:12px;padding:0 12px;font-weight:700}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:4px max(8px,env(safe-area-inset-left,0px)) calc(4px + env(safe-area-inset-bottom,0px))}
+nav.tabs button{border:0;background:none;padding:6px 2px;min-height:58px;font-size:13px;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+nav.tabs button.on{color:var(--navy);font-weight:700}
+nav.tabs svg{width:24px;height:24px}
+nav.tabs button.on svg{color:var(--cherry)}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--navy2);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+.toast.show{opacity:1}
+.note{background:#FFF4E5;border:1px solid #F0D7A8;border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:14px}
+
+/* Tree page: full screen over the tabs */
+.sheet{position:fixed;inset:0;z-index:20;background:var(--cream);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.shead{position:sticky;top:0;z-index:3}
+.shead header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) var(--gut) 10px;display:flex;align-items:center;gap:10px}
+.shead header .tt{flex:1}
+.shead header .base{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shead header h2{color:#fff;margin:0;font-size:24px}
+.back{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:10px;border:0;background:rgba(255,255,255,.12);color:#fff}
+.back svg{width:22px;height:22px}
+.subnav{background:#fff;border-bottom:1px solid var(--line)}
+.tps,.secs{display:flex;gap:6px;overflow-x:auto;padding:8px var(--gut);scrollbar-width:none}
+.tps::-webkit-scrollbar,.secs::-webkit-scrollbar{display:none}
+.tps{border-bottom:1px solid var(--line)}
+.tp{flex:none;position:relative;min-width:44px;height:40px;border-radius:10px;border:1px solid var(--edge);background:#fff;font:700 16px var(--font-mono);color:var(--navy);padding:0 10px}
+.tp.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.tp i{position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%}
+.tp.add{border-style:dashed;font-size:20px}
+.secs{padding-top:4px;padding-bottom:4px}
+.secs button{flex:none;border:0;background:none;color:var(--navy);font-size:14px;font-weight:500;padding:8px 8px;min-height:36px}
+.sheet .in{padding:12px var(--gut) calc(40px + env(safe-area-inset-bottom,0px));max-width:720px;margin:0 auto}
+section.card{scroll-margin-top:var(--sh,150px)}
+section.card>h2{font-size:22px;margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* Form controls (from the BTRA data sheet) */
+.f{margin:0 0 14px}
+.f>label,.f>.lbl{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+.hint{font-size:13px;color:var(--muted);margin-top:4px}
+.warn{font-size:14px;color:var(--cherry2);margin-top:4px;font-weight:500}
+.num{display:flex;align-items:center;gap:6px}
+.num input{flex:1}
+.num .u{flex:none;color:var(--muted);min-width:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.row>.f{flex:1 1 90px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.chip{min-height:42px;padding:7px 12px;border:1px solid var(--edge);border-radius:999px;background:#fff;color:var(--ink);font-size:15px;flex:0 1 auto;text-align:center}
+.seg button{flex:1 1 auto;padding:7px 9px}
+.seg.nowrap{flex-wrap:nowrap}
+.seg.nowrap button{flex:1 1 0;padding:7px 4px}
+.seg button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:500}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0 14px}
+.tgt{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--cream)}
+.tgt-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tgt-n{font-weight:700;color:var(--navy)}
+.cond{border-top:1px solid var(--line);padding:8px 0}
+.cond:first-of-type{border-top:0}
+.cond .extras{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.cond .extras>*{flex:1 1 140px}
+.cond .extras .f{margin:0}
+.collapsed-note{padding:4px 0 10px;color:var(--muted)}
+.block{border:1px solid var(--edge);border-radius:12px;padding:12px;margin:12px 0;background:var(--cream)}
+.block>h3{margin-top:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tline{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0;background:#fff}
+.tline-h{font-size:13px;color:var(--muted);margin-bottom:6px}
+.computed{font-size:14px;color:var(--muted);padding:8px;border-radius:8px;background:var(--tint)}
+.rc{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:700;font-size:14px;line-height:1.3;white-space:nowrap;border:1px solid transparent}
+.rc-low{background:var(--btra-low);color:#fff}
+.rc-moderate{background:var(--btra-moderate);color:var(--navy2)}
+.rc-high{background:var(--btra-high);color:var(--navy2)}
+.rc-extreme{background:var(--btra-extreme);color:#fff}
+.rc-none{background:#fff;color:var(--muted);border-color:var(--edge)}
+.tp i.rc-none{display:none}
+.calc{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:15px;padding:8px;border-radius:8px;background:var(--tint)}
+.calc .k{color:var(--muted)}
+.badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--navy);color:#fff;font-weight:700;vertical-align:middle}
+.shead .badge{background:#fff;color:var(--navy)}
+.cat{list-style:none;margin:0 0 12px;padding:0}
+.cat li{border:1px solid var(--edge);border-radius:10px;margin-bottom:8px;background:#fff}
+.cat button{all:unset;display:block;width:100%;box-sizing:border-box;padding:10px 12px;cursor:pointer;min-height:44px}
+.cat .r1{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.cat .what{font-weight:700;color:var(--navy)}
+.cat .r2{font-size:14px;color:var(--muted);margin-top:4px}
+.overall-box{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px;border:2px solid var(--navy);border-radius:12px;background:#fff;margin-bottom:10px}
+.overall-box .rc{font-size:18px;padding:5px 14px}
+details.mx{border:1px solid var(--line);border-radius:10px;background:#fff;margin:12px 0}
+details.mx summary{min-height:44px;display:flex;align-items:center;padding:0 12px;cursor:pointer;color:var(--navy);font-weight:700}
+.mx-wrap{padding:0 10px 10px;overflow-x:auto}
+table.m{border-collapse:collapse;width:100%;font-size:13px;margin:6px 0 14px;min-width:320px}
+table.m th,table.m td{border:1px solid var(--line);padding:5px 4px;text-align:center}
+table.m th{background:var(--tint);color:var(--navy);font-weight:500}
+table.m caption{text-align:left;color:var(--navy);font-weight:700;font-size:15px;padding:4px 0}
+table.m .hl-axis{background:#FCE3E0}
+table.m td.hl{outline:3px solid var(--cherry);outline-offset:-3px;font-weight:700;background:#FCE3E0}
+@keyframes flash{0%{box-shadow:0 0 0 4px var(--cherry)}100%{box-shadow:0 0 0 0 transparent}}
+.flash{animation:flash 1.6s ease-out}
+.t-pass{color:#2E6B33}.t-fail{color:#9E1B1B;font-weight:700}
+.skprev{display:block;width:100%;border:1px solid var(--edge);border-radius:12px;background:#fff;padding:10px;text-align:center}
+.skprev canvas{display:block;margin:0 auto 6px;width:100%;max-width:300px;height:auto;border-radius:4px}
+.skprev span{font-weight:700;color:var(--navy)}
+
+/* Sketch editor (same tools as photo markup in Quote) */
+.mk{position:fixed;inset:0;z-index:55;background:var(--mk-bg,#14181F);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
+.mkstage{flex:1;min-height:0;display:grid;place-items:center;padding:8px;position:relative}
+.mkstage canvas{max-width:100%;max-height:100%;width:auto;height:auto;touch-action:none;border-radius:6px;display:block}
+.mkedit{position:absolute;transform:translateY(-50%);font-family:Helvetica,Arial,sans-serif;font-weight:700;line-height:1.2;white-space:pre;min-width:1.2em;padding:2px 6px;border:1.5px dashed rgba(44,62,90,.85);border-radius:6px;background:rgba(44,62,90,.06);outline:none;touch-action:none;caret-color:#000;cursor:move;z-index:2}
+.mkedit:empty::before{content:"Type here";opacity:.55}
+.mk.typing #mktools,.mk.typing .mkact{display:none}
+.mkhint{color:rgba(255,255,255,.7);font-size:13px;text-align:center;display:none}
+.mk.typing .mkhint{display:block}
+.mkbar{background:var(--mk-bar,#1E2A3B);padding:8px 12px calc(10px + env(safe-area-inset-bottom,0px));display:grid;gap:8px}
+.mkrow{display:flex;gap:6px;justify-content:space-between;align-items:center}
+.mkt{flex:1;border:1px solid rgba(255,255,255,.2);background:transparent;color:#fff;border-radius:10px;min-height:46px;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 2px}
+.mkt svg{width:22px;height:22px}
+.mkt.on{background:#fff;color:var(--navy2)}
+.mkc{width:38px;height:38px;border-radius:50%;border:0;flex:none}
+.mkc.dk{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.45)}
+.mkc.on,.mkc.dk.on{box-shadow:0 0 0 var(--mk-ring-gap,3px) var(--mk-bar,#1E2A3B),0 0 0 calc(var(--mk-ring-gap,3px) + var(--mk-ring-width,2.5px)) var(--mk-ring,#fff)}
+.mks{border:1px solid rgba(255,255,255,.3);background:transparent;color:#fff;border-radius:999px;min-height:40px;padding:0 12px;font-size:14px;white-space:nowrap}
+.mkact .btn{flex:1}
+</style>
+<link rel="stylesheet" href="theme.css">
+</head>
+<body>
+<div class="top"><a class="home" href="index.html" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></a><div class="tt"><h1>BTRA</h1><div class="base" id="sub"></div></div><div class="base savest"></div></div>
+<main><div id="storage-msg"></div><div id="view"></div></main>
+<nav class="tabs" id="tabs"></nav>
+
+<div class="sheet" id="sheet" hidden>
+<div class="shead" id="shead"><header><button class="back" data-act="closeTree" aria-label="Back to trees"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="tt"><h2 id="tb-title">Tree</h2><div class="base"><span id="tb-sp"></span> · <span class="savest"></span></div></div><span id="tb-risk"></span></header>
+<div class="subnav" id="subnav"></div></div>
+<div class="in"><div id="app"></div></div>
+</div>
+
+<div class="mk" id="mk" hidden>
+<div class="mkstage"><canvas id="mkc"></canvas><div class="mkedit" id="mked" contenteditable="true" spellcheck="false" autocapitalize="sentences" enterkeyhint="done" hidden></div></div>
+<div class="mkbar">
+<div class="mkhint">Drag the box to move it · tap outside to place</div>
+<div class="mkrow" id="mktools"></div>
+<div class="mkrow" id="mkcols"></div>
+<div class="mkrow mkact"><button class="btn alt" data-act="mkCancel">Cancel</button><button class="btn cherry" data-act="mkSave">Save</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+'use strict';
+/* ============================================================
+   BTRA: ISA Basic Tree Risk Assessment Form V3, several trees per job.
+   Risk logic, data model and form positions from the BTRA V3 data sheet.
+   ============================================================ */
+const SCHEMA_VERSION = 3;
+
+/* ---------- Enumerations (display strings are stored values) ---------- */
+const ENUM = {
+  tfUnit:     ['years','months'],
+  zone:       ['Drip line','1× Ht','1.5× Ht','>1.5× Ht'],
+  occupancy:  ['Rare','Occasional','Frequent','Constant'],
+  siteChanges:['None','Grade change','Site clearing','Changed hydrology','Other'],
+  foliage:    ['None (dead)','None (seasonal)'],
+  health:     ['Dead','Poor','Fair','Good'],
+  density:    ['Sparse','Average','Dense'],
+  relSize:    ['Small','Medium','Large'],
+  crownForm:  ['Unbalanced','Crown dieback','Excessive end weight'],
+  wind:       ['Protected','Partial','Full'],
+  pruning:    ['Topped','Thinned','Lion-tailed','Raised','Other'],
+  load:       ['Low','Med','High'],
+  lof:        ['Improbable','Possible','Probable','Imminent'],
+  loi:        ['Very low','Low','Medium','High'],
+  cons:       ['Negligible','Minor','Significant','Severe'],
+  soil:       ['Often saturated','Limited volume','Pavement/compaction'],
+  residual:   ['Low','Moderate','High','Extreme'],
+  limits:     ['None','Visibility','Access','Vines','Root collar buried'],
+  dataStatus: ['Final','Preliminary'],
+};
+const MAX_TARGETS = 3, LINES_PER_BLOCK = 2;   // capped to the rows on the V3 form
+ENUM.part = ['Branches','Trunk','Root collar, roots or soil'];
+
+/* ============================================================
+   RISK — the two published V3 matrices as lookup tables.
+   ============================================================ */
+const RISK = (() => {
+  const FI = ['Unlikely','Somewhat likely','Likely','Very likely'];
+  const RATING = ['Low','Moderate','High','Extreme'];           // ascending
+  // Matrix 1 — Likelihood matrix: M1[likelihood of failure][likelihood of impact]
+  const M1 = {
+    'Imminent':   {'Very low':'Unlikely', 'Low':'Somewhat likely', 'Medium':'Likely',          'High':'Very likely'},
+    'Probable':   {'Very low':'Unlikely', 'Low':'Unlikely',        'Medium':'Somewhat likely', 'High':'Likely'},
+    'Possible':   {'Very low':'Unlikely', 'Low':'Unlikely',        'Medium':'Unlikely',        'High':'Somewhat likely'},
+    'Improbable': {'Very low':'Unlikely', 'Low':'Unlikely',        'Medium':'Unlikely',        'High':'Unlikely'},
+  };
+  // Matrix 2 — Risk matrix: M2[failure & impact][consequences]
+  const M2 = {
+    'Very likely':     {'Negligible':'Low', 'Minor':'Moderate', 'Significant':'High',     'Severe':'Extreme'},
+    'Likely':          {'Negligible':'Low', 'Minor':'Moderate', 'Significant':'High',     'Severe':'High'},
+    'Somewhat likely': {'Negligible':'Low', 'Minor':'Low',      'Significant':'Moderate', 'Severe':'Moderate'},
+    'Unlikely':        {'Negligible':'Low', 'Minor':'Low',      'Significant':'Low',      'Severe':'Low'},
+  };
+  for (const m of [M1, M2]){ Object.values(m).forEach(Object.freeze); Object.freeze(m); }
+  const fi   = (lof, loi) => (M1[lof] && M1[lof][loi]) || null;
+  const rate = (f, cons)  => (M2[f] && M2[f][cons]) || null;
+  const rank = r => RATING.indexOf(r);
+  return Object.freeze({
+    FI, RATING, M1, M2, fi, rate, rank,
+    /** Both matrix results for one target line. */
+    line(lof, loi, cons){ const f = fi(lof, loi); return {fi:f, rating: f ? rate(f, cons) : null}; },
+    /** Highest rating in a list (Extreme > High > Moderate > Low), or null. */
+    highest(list){ return list.filter(r => rank(r) >= 0).sort((a, b) => rank(b) - rank(a))[0] || null; },
+  });
+})();
+const ratingChip = r => r ? `<span class="rc rc-${r.toLowerCase()}">${r}</span>` : `<span class="rc rc-none">—</span>`;
+
+/* ---------- Condition checklists (§4.5, 4.7, 4.8) ----------
+   Each item is stored as { on:bool, ...extras }. Extras show when on. */
+const COND = {
+  branches: [
+    {k:'dead',            label:'Dead branches', x:[{k:'pct',t:'n',u:'%',l:'% overall'},{k:'maxDiaCm',t:'n',u:'cm',l:'Max dia.'}]},
+    {k:'broken',          label:'Broken/hanging', x:[{k:'count',t:'n',u:'#',l:'Number'},{k:'maxDiaCm',t:'n',u:'cm',l:'Max dia.'}]},
+    {k:'overextended',    label:'Overextended'},
+    {k:'poorTaper',       label:'Poor taper'},
+    {k:'weakAttachments', label:'Weak attachments', x:[{k:'text',t:'t',l:'Details'}]},
+    {k:'previousFailures',label:'Previous branch failures', x:[{k:'text',t:'t',l:'Details'}]},
+    {k:'similarPresent',  label:'Similar branches present'},
+    {k:'structuralSupport',label:'Structural support', x:[{k:'text',t:'t',l:'Details'}]},
+    {k:'excessiveSprouts',label:'Excessive sprouts'},
+    {k:'cracks',          label:'Cracks'},
+    {k:'decay',           label:'Sapwood/heartwood decay'},
+    {k:'conks',           label:'Conks/mushrooms', x:[{k:'text',t:'t',l:'Details'}]},
+    {k:'cavity',          label:'Cavity opening', x:[{k:'text',t:'t',l:'Details'}]},
+    {k:'responseGrowth',  label:'Response growth', x:[{k:'text',t:'t',l:'Details'}]},
+  ],
+  trunk: [
+    {k:'codominant',      label:'Codominant stems', x:[{k:'count',t:'n',u:'#',l:'Number'}]},
+    {k:'includedBark',    label:'Included bark'},
+    {k:'decay',           label:'Decay'},
+    {k:'conks',           label:'Conks/mushrooms', x:[{k:'text',t:'t',l:'Details'}]},
+    {k:'cavity',          label:'Cavity opening', x:[{k:'text',t:'t',l:'Details'}]},
+    {k:'decayDepth',      label:'Decay depth', x:[{k:'cm',t:'n',u:'cm',l:'Depth'}]},
+    {k:'poorTaper',       label:'Poor taper'},
+    {k:'lean',            label:'Lean', x:[{k:'deg',t:'n',u:'°',l:'Angle'}]},
+    {k:'corrected',       label:'Corrected'},
+    {k:'deadBark',        label:'Dead/missing bark'},
+    {k:'cracks',          label:'Cracks'},
+    {k:'ooze',            label:'Ooze'},
+    {k:'lightning',       label:'Lightning damage'},
+    {k:'other',           label:'Other', plain:true},
+    {k:'responseGrowth',  label:'Response growth', plain:true},
+  ],
+  roots: [
+    {k:'collarBuried',    label:'Collar buried / not visible', x:[{k:'depthCm',t:'n',u:'cm',l:'Depth'}]},
+    {k:'stemGirdling',    label:'Stem girdling', x:[{k:'text',t:'t',l:'Details'}]},
+    {k:'fillSoil',        label:'Fill soil', x:[{k:'text',t:'t',l:'Details'}]},
+    {k:'rootDamage',      label:'Significant root damage or decay'},
+    {k:'conks',           label:'Conks/mushrooms', x:[{k:'text',t:'t',l:'Details'}]},
+    {k:'cut',             label:'Cut', x:[{k:'distM',t:'n',u:'m',l:'Distance from trunk'}]},
+    {k:'rootPlateLifted', label:'Root plate lifted', x:[{k:'text',t:'t',l:'Details'}]},
+    {k:'soil',            label:'Soil', special:'soil'},
+    {k:'responseGrowth',  label:'Response growth', plain:true},
+  ],
+};
+
+/* ---------- Record factory ---------- */
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'id-' + Date.now().toString(36) + Math.random().toString(36).slice(2));
+const todayISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,10); };
+
+function newTarget(){ return {id:uid(), description:'', zone:null, occupancy:null}; }
+function newLine(){ return {id:uid(), targetId:null, protection:'', loi:null, consequences:null}; }
+function newExtraBlock(){ return Object.assign(newBlock(false), {part:null}); }
+function newBlock(isBranch){
+  const b = {id:uid(), failureType:'', lof:null, lines:Array.from({length:LINES_PER_BLOCK}, newLine)};
+  if (isBranch) Object.assign(b, {partSizeCm:null, fallDistanceM:null, load:null});
+  return b;
+}
+function condDefaults(list){
+  const o = {};
+  for (const it of list){
+    if (it.special) continue;
+    if (it.plain){ o[it.k] = {text:''}; continue; }
+    o[it.k] = {on:false};
+    for (const x of (it.x||[])) o[it.k][x.k] = x.t === 'n' ? null : '';
+  }
+  return o;
+}
+function newRecord(prefs = {}){
+  const now = new Date().toISOString();
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    id: uid(), createdAt: now, updatedAt: now,
+    header: {
+      assessor: prefs.assessor || '', client:'', date: todayISO(),
+      location:'', gps:null, tools: prefs.tools || '',
+      species:'', treeNo:'', dbhCm:null, heightM:null,
+      timeFrame:{value:null, unit:'years'},
+    },
+    targets: Array.from({length:MAX_TARGETS}, newTarget),
+    site: {concerns:'', concernsNone:false, changes:[], changesOther:''},
+    crown: {
+      foliage:null, foliagePct:{normal:null, chlorotic:null, necrotic:null},
+      health:null, healthConcerns:'', healthConcernsNone:false,
+      density:null, vinesOn:false, vines:'', relativeSize:null, form:[],
+      wind:null, windFunnelling:false, loadConcerns:'',
+      pruning:[], pruningOther:'', lcrPct:null,
+    },
+    branches: {noConcerns:false, cond:condDefaults(COND.branches), failures:[newBlock(true), newBlock(true)]},
+    trunk:    {noConcerns:false, cond:condDefaults(COND.trunk), failure:newBlock(false)},
+    roots:    {noConcerns:false, cond:condDefaults(COND.roots), soil:[], failure:newBlock(false)},
+    extra: newExtraBlock(),   // the spare 5th row of the categorisation table
+    mitigation: [0,1,2].map(() => ({text:'', residual:null})),
+    overall: {override:null, overrideReason:''},
+    notes:'',
+    sketch: null,           // blob id (Phase 3)
+    photos: [],             // [{id, section, caption, takenAt, gps}] — blobs stored separately (Phase 3)
+    limitations: {flags:[], describe:''},
+    data: {status:null, advancedReason:''},
+    reassess: {value:null, unit:'years'},
+  };
+}
+
+/* ---------- Path helpers ---------- */
+function getP(obj, path){ return path.split('.').reduce((o,k) => o == null ? undefined : o[k], obj); }
+function setP(obj, path, val){
+  const ks = path.split('.'); const last = ks.pop();
+  const tgt = ks.reduce((o,k) => o[k], obj); tgt[last] = val;
+}
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ============================================================
+   Storage: IndexedDB (falls back to localStorage, no photos)
+   ============================================================ */
+const Store = (() => {
+  let db = null, mode = 'none';
+  function open(){
+    return new Promise((res) => {
+      if (!('indexedDB' in window)) return res(false);
+      let req;
+      try { req = indexedDB.open('btra-v3', 1); } catch(e){ return res(false); }
+      req.onupgradeneeded = () => {
+        const d = req.result;
+        if (!d.objectStoreNames.contains('kv')) d.createObjectStore('kv');
+        if (!d.objectStoreNames.contains('blobs')) d.createObjectStore('blobs');
+      };
+      req.onsuccess = () => { db = req.result; res(true); };
+      req.onerror = () => res(false);
+      req.onblocked = () => res(false);
+    });
+  }
+  function tx(store, fn, rw='readonly'){
+    return new Promise((res, rej) => {
+      const t = db.transaction(store, rw); const s = t.objectStore(store);
+      const r = fn(s); let out;
+      if (r) r.onsuccess = () => { out = r.result; };
+      t.oncomplete = () => res(out); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error);
+    });
+  }
+  return {
+    async init(){ mode = (await open()) ? 'idb' : (storageOK() ? 'ls' : 'none'); return mode; },
+    get mode(){ return mode; },
+    async get(key){
+      if (mode === 'idb') return tx('kv', s => s.get(key));
+      if (mode === 'ls'){ const v = localStorage.getItem('btra:' + key); return v ? JSON.parse(v) : undefined; }
+    },
+    async set(key, val){
+      if (mode === 'idb') return tx('kv', s => s.put(val, key), 'readwrite');
+      if (mode === 'ls') localStorage.setItem('btra:' + key, JSON.stringify(val));
+    },
+    async putBlob(id, blob){ if (mode === 'idb') return tx('blobs', s => s.put(blob, id), 'readwrite'); throw new Error('No blob storage'); },
+    async getBlob(id){ if (mode === 'idb') return tx('blobs', s => s.get(id)); },
+    async delBlob(id){ if (mode === 'idb') return tx('blobs', s => s.delete(id), 'readwrite'); },
+  };
+  function storageOK(){ try { localStorage.setItem('btra:t','1'); localStorage.removeItem('btra:t'); return true; } catch(e){ return false; } }
+})();
+/* ---------- Job state + autosave ----------
+   One job = shared details (client, address, date, assessor, tools) + a list of tree records.
+   Each tree record is one ISA form (schema in SCHEMA.md). Saved on the phone as you type. */
+const $ = s => document.querySelector(s);
+const clone = o => JSON.parse(JSON.stringify(o));
+let J = null;                 // the job
+let R = null;                 // the tree record open on the tree page
+let cur = -1;                 // its index
+let tab = 'job', kept = [];   // bottom tab; jobs put aside on this phone
+let prefs = {assessor:'', tools:''};
+let saveTimer = null, lastSaved = null, saveError = null, dirty = false;
+
+function newJob(){
+  return {app:'BTRA', v:1, id:uid(), client:'', street:'', suburb:'', date:todayISO(),
+          assessor:prefs.assessor || '', tools:prefs.tools || '', trees:[], updatedAt:new Date().toISOString()};
+}
+function normJob(j){
+  const n = Object.assign(newJob(), j || {});
+  n.trees = (Array.isArray(n.trees) ? n.trees : []).filter(r => r && r.header).map(migrate);
+  return n;
+}
+const hasContent = j => !!(j && (j.client || j.street || j.suburb || j.trees.length));
+function addTreeRec(){
+  const r = newRecord(prefs);
+  r.header.treeNo = String(J.trees.length + 1);
+  J.trees.push(r);
+  return J.trees.length - 1;
+}
+
+function touch(){
+  dirty = true;
+  const now = new Date().toISOString();
+  J.updatedAt = now; if (R) R.updatedAt = now;
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveNow, 500);
+  updateSaveStatus();
+}
+async function saveNow(){
+  clearTimeout(saveTimer); saveTimer = null;
+  if (!dirty) return;
+  dirty = false;
+  try {
+    prefs.assessor = J.assessor; prefs.tools = J.tools;
+    await Store.set('job', J);
+    await Store.set('prefs', prefs);
+    lastSaved = Date.now(); saveError = null;
+  } catch(e){ saveError = e; dirty = true; console.error(e); }
+  updateSaveStatus();
+}
+const saveKept = () => Store.set('kept', kept).catch(e => console.error(e));
+// Flush immediately when the app is hidden or closed (Android task-switch / force close).
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saveNow(); });
+window.addEventListener('pagehide', saveNow);
+
+function updateSaveStatus(){
+  let t;
+  if (saveError) t = 'Save failed';
+  else if (dirty) t = 'Saving…';
+  else if (!lastSaved) t = Store.mode === 'none' ? 'Not saving' : 'Saved on this phone';
+  else { const s = Math.round((Date.now() - lastSaved)/1000); t = 'Saved ' + (s < 5 ? 'just now' : s < 60 ? s + 's ago' : Math.floor(s/60) + ' min ago'); }
+  document.querySelectorAll('.savest').forEach(el => el.textContent = t);
+}
+setInterval(updateSaveStatus, 5000);
+let tt = 0;
+function toast(s){ const t = $('#toast'); t.textContent = s; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* ============================================================
+   Rendering helpers
+   ============================================================ */
+function fText(path, label, o = {}){
+  const v = getP(R, path);
+  const dis = o.disabled ? ' disabled' : '';
+  const ctl = o.area
+    ? `<textarea data-path="${path}" id="i-${path}" placeholder="${esc(o.ph||'')}"${dis}>${esc(v)}</textarea>`
+    : `<input type="text" data-path="${path}" id="i-${path}" value="${esc(v)}" placeholder="${esc(o.ph||'')}" autocomplete="off"${dis}>`;
+  return `<div class="f">${label ? `<label for="i-${path}">${esc(label)}</label>` : ''}${ctl}${o.hint ? `<div class="hint">${esc(o.hint)}</div>` : ''}</div>`;
+}
+function fNum(path, label, unit, o = {}){
+  const v = getP(R, path);
+  return `<div class="f">${label ? `<label for="i-${path}">${esc(label)}</label>` : ''}<div class="num"><input type="number" inputmode="decimal" step="any" data-path="${path}" data-num id="i-${path}" value="${v ?? ''}"${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}><span class="u">${esc(unit||'')}</span></div>${o.hint ? `<div class="hint">${esc(o.hint)}</div>` : ''}</div>`;
+}
+function seg(path, opts, label, o = {}){
+  const v = getP(R, path);
+  return `<div class="f">${label ? `<span class="lbl">${esc(label)}</span>` : ''}<div class="seg${o.nowrap ? ' nowrap' : ''}" role="group" aria-label="${esc(label||path)}">${
+    opts.map(x => `<button type="button" data-seg="${path}" data-val="${esc(x)}" aria-pressed="${v === x}">${esc(x)}</button>`).join('')
+  }</div>${o.hint ? `<div class="hint">${esc(o.hint)}</div>` : ''}</div>`;
+}
+function chips(path, opts, label, o = {}){
+  const arr = getP(R, path) || [];
+  return `<div class="f">${label ? `<span class="lbl">${esc(label)}</span>` : ''}<div class="seg">${
+    opts.map(x => `<button type="button" class="chip" data-chip="${path}" data-val="${esc(x)}"${o.exclusive===x?' data-excl="1"':''} aria-pressed="${arr.includes(x)}">${esc(x)}</button>`).join('')
+  }</div></div>`;
+}
+function toggle(path, label){
+  return `<button type="button" class="chip" data-bool="${path}" aria-pressed="${!!getP(R, path)}">${esc(label)}</button>`;
+}
+function textOrNone(path, nonePath, label, o = {}){
+  const none = !!getP(R, nonePath);
+  return `<div class="f"><span class="lbl">${esc(label)}</span><div class="seg" style="margin-bottom:6px">${toggle(nonePath, 'None')}</div>${
+    none ? '' : `<input type="text" data-path="${path}" value="${esc(getP(R, path))}" placeholder="${esc(o.ph||'')}" aria-label="${esc(label)}">`
+  }</div>`;
+}
+function secTree(){
+  return `<section class="card" id="s-header"><h2>Tree</h2>
+    <div class="row">${fText('header.treeNo','Tree #')}${fNum('header.dbhCm','DBH','cm',{min:0})}${fNum('header.heightM','Height','m',{min:0})}</div>
+    ${fText('header.species','Tree species')}
+    ${fText('header.location','Tree location', {area:true, ph:'e.g. front yard, beside the driveway'})}
+    <div class="toolbar" style="margin-top:-6px"><button type="button" class="btn alt small" data-act="gps">Use GPS</button><span class="hint" id="gps-msg"></span></div>
+    <div class="row">${fNum('header.timeFrame.value','Time frame','',{min:0})}${seg('header.timeFrame.unit', ENUM.tfUnit, ' ', {nowrap:true})}</div>
+    <p class="hint" style="margin:0">Client, address, date, assessor and tools are on the Job tab and go on every tree's form.</p>
+  </section>`;
+}
+
+function secTargets(){
+  const rows = R.targets.map((t, i) => `<div class="tgt">
+      <div class="tgt-h"><span class="tgt-n">Target ${i+1}</span>${(t.description || t.zone || t.occupancy) ? `<button type="button" class="btn small ghost" data-act="clearTarget" data-i="${i}">Clear</button>` : ''}</div>
+      ${fText(`targets.${i}.description`, 'Target description', {ph: i===0 ? 'e.g. people on footpath' : '', hint: i===0 ? 'Be specific — one target per line.' : ''})}
+      ${seg(`targets.${i}.zone`, ENUM.zone, 'Target zone')}
+      ${seg(`targets.${i}.occupancy`, ENUM.occupancy, 'Occupancy rate during time frame')}
+    </div>`).join('');
+  return `<section class="card" id="s-targets"><h2>Target assessment</h2>
+    <p class="hint" style="margin-top:-4px">Number targets in priority order — 1 = first priority (e.g. people near the tree), 2 = second (e.g. people, structures, vehicles), 3 = third (e.g. structures, vehicles).</p>
+    ${rows}
+  </section>`;
+}
+
+function secSite(){
+  const s = R.site;
+  return `<section class="card" id="s-site"><h2>Site conditions</h2>
+    ${textOrNone('site.concerns','site.concernsNone','Site concerns')}
+    ${chips('site.changes', ENUM.siteChanges, 'Site changes', {exclusive:'None'})}
+    ${s.changes.includes('Other') ? fText('site.changesOther','Other site change') : ''}
+  </section>`;
+}
+
+function secCrown(){
+  const c = R.crown, p = c.foliagePct;
+  return `<section class="card" id="s-crown"><h2>Crown</h2>
+    ${seg('crown.foliage', ENUM.foliage, 'Foliage', {hint: c.foliage ? '' : 'Leave both unticked when foliage is present, and record percentages.'})}
+    ${!c.foliage ? `<div class="row">${fNum('crown.foliagePct.normal','Normal','%',{min:0,max:100})}${fNum('crown.foliagePct.chlorotic','Chlorotic','%',{min:0,max:100})}${fNum('crown.foliagePct.necrotic','Necrotic','%',{min:0,max:100})}</div><div class="warn" id="foliage-warn" style="margin-top:-8px;margin-bottom:12px"></div>` : ''}
+    ${seg('crown.health', ENUM.health, 'Tree health')}
+    ${textOrNone('crown.healthConcerns','crown.healthConcernsNone','Health concerns')}
+    ${seg('crown.density', ENUM.density, 'Density')}
+    <div class="f"><div class="seg" style="margin-bottom:6px">${toggle('crown.vinesOn','Vines / mistletoe / moss')}</div>${c.vinesOn ? `<input type="text" data-path="crown.vines" value="${esc(c.vines)}" aria-label="Vines / mistletoe / moss details" placeholder="Details">` : ''}</div>
+    ${seg('crown.relativeSize', ENUM.relSize, 'Relative size, crown/trunk')}
+    ${chips('crown.form', ENUM.crownForm, 'Crown form')}
+    <div class="f"><span class="lbl">Wind exposure</span><div class="seg">${
+      ENUM.wind.map(x => `<button type="button" data-seg="crown.wind" data-val="${x}" aria-pressed="${c.wind === x}">${x}</button>`).join('')
+    }</div><div class="seg" style="margin-top:6px">${toggle('crown.windFunnelling','Wind funnelling')}</div></div>
+    ${fText('crown.loadConcerns','Load concerns / recent changes', {area:true})}
+    ${chips('crown.pruning', ENUM.pruning, 'Pruning')}
+    ${c.pruning.includes('Other') ? fText('crown.pruningOther','Other pruning') : ''}
+    ${fNum('crown.lcrPct','Live crown ratio (LCR)','%',{min:0,max:100})}
+  </section>`;
+}
+
+function condList(part){
+  const sec = R[part];
+  return COND[part].map(it => {
+    if (it.special === 'soil') return `<div class="cond">${chips(`${part}.soil`, ENUM.soil, 'Soil')}</div>`;
+    if (it.plain) return `<div class="cond">${fText(`${part}.cond.${it.k}.text`, it.label)}</div>`;
+    const c = sec.cond[it.k];
+    const extras = (c.on && it.x) ? `<div class="extras">${it.x.map(x =>
+      x.t === 'n' ? fNum(`${part}.cond.${it.k}.${x.k}`, x.l, x.u, {min:0}) : fText(`${part}.cond.${it.k}.${x.k}`, x.l)
+    ).join('')}</div>` : '';
+    return `<div class="cond"><div class="seg">${toggle(`${part}.cond.${it.k}.on`, it.label)}</div>${extras}</div>`;
+  }).join('');
+}
+
+function targetOptions(selId){
+  return `<option value="">— select target —</option>` + R.targets.map((t, i) =>
+    `<option value="${t.id}"${t.id === selId ? ' selected' : ''} data-tref="${t.id}">${esc(targetLabel(t, i))}</option>`).join('');
+}
+function targetLabel(t, i){ return `#${i+1}${t.description ? ' — ' + t.description : ''}`; }
+
+function blockHTML(path, title, isBranch, extraTop = ''){
+  const b = getP(R, path);
+  const top = RISK.highest(b.lines.map(ln => RISK.line(b.lof, ln.loi, ln.consequences).rating));
+  const lines = b.lines.map((ln, j) => `<div class="tline" id="l-${ln.id}">
+      <div class="tline-h"><span>Target line ${j+1}</span></div>
+      <div class="f"><label for="i-${path}.lines.${j}.targetId">Target #</label><select data-path="${path}.lines.${j}.targetId" id="i-${path}.lines.${j}.targetId">${targetOptions(ln.targetId)}</select></div>
+      ${fText(`${path}.lines.${j}.protection`, 'Protection')}
+      ${seg(`${path}.lines.${j}.loi`, ENUM.loi, 'Likelihood of impact')}
+      ${seg(`${path}.lines.${j}.consequences`, ENUM.cons, 'Consequences')}
+      ${lineCalcHTML(b.lof, ln)}
+    </div>`).join('');
+  return `<div class="block" id="b-${b.id}"><h3>${esc(title)} ${top ? ratingChip(top) : ''}</h3>
+    ${extraTop}
+    ${fText(`${path}.failureType`, 'Failure type', {ph: isBranch ? 'e.g. Dead limb over driveway' : ''})}
+    ${isBranch ? `<div class="row">${fNum(`${path}.partSizeCm`,'Part size','cm',{min:0})}${fNum(`${path}.fallDistanceM`,'Fall distance','m',{min:0})}</div>${seg(`${path}.load`, ENUM.load, 'Load')}` : ''}
+    ${seg(`${path}.lof`, ENUM.lof, 'Likelihood of failure')}
+    ${lines}
+  </div>`;
+}
+
+function lineCalcHTML(lof, ln){
+  const miss = [!lof && 'likelihood of failure', !ln.loi && 'likelihood of impact', !ln.consequences && 'consequences'].filter(Boolean);
+  const {fi, rating} = RISK.line(lof, ln.loi, ln.consequences);
+  if (miss.length) return `<div class="calc"><span class="k">Needs ${miss.join(', ')}${fi ? ` · Failure &amp; impact: <b>${fi}</b>` : ''}</span></div>`;
+  return `<div class="calc"><span><span class="k">Failure &amp; impact:</span> <b>${fi}</b></span><span><span class="k">Risk:</span> ${ratingChip(rating)}</span></div>`;
+}
+
+function partSection(part, id, title){
+  const sec = R[part];
+  const body = sec.noConcerns
+    ? `<div class="collapsed-note">No concerns recorded.</div>`
+    : `<h3>Conditions</h3>${condList(part)}${
+        part === 'branches'
+          ? sec.failures.map((b, i) => blockHTML(`branches.failures.${i}`, `Branch failure type ${i+1}`, true)).join('')
+          : blockHTML(`${part}.failure`, part === 'trunk' ? 'Main trunk failure type' : 'Main root/soil failure type', false)
+      }`;
+  return `<section class="card" id="${id}"><h2>${title}</h2>
+    <div class="seg" style="margin-bottom:10px">${toggle(`${part}.noConcerns`, 'No concerns')}</div>
+    ${body}
+  </section>`;
+}
+/* ---------- Derived data ---------- */
+/** All failure blocks that count, with context. Sections marked "No concerns" are excluded. */
+function blocksOf(rec = R){
+  const out = [];
+  if (!rec.branches.noConcerns) rec.branches.failures.forEach((b, i) => out.push({b, part:'Branches', title:`Branch failure type ${i+1}`}));
+  if (!rec.trunk.noConcerns) out.push({b:rec.trunk.failure, part:'Trunk', title:'Main trunk failure type'});
+  if (!rec.roots.noConcerns) out.push({b:rec.roots.failure, part:'Root collar, roots or soil', title:'Main root/soil failure type'});
+  out.push({b:rec.extra, part:rec.extra.part || '—', title:'Additional failure type'});
+  return out;
+}
+/** Categorisation rows: one per complete target line (LoF + LoI + consequences), highest risk first. */
+function catRows(rec = R){
+  const rows = [];
+  blocksOf(rec).forEach(({b, part, title}) => b.lines.forEach((ln, j) => {
+    if (!(b.lof && ln.loi && ln.consequences)) return;
+    const ti = rec.targets.findIndex(t => t.id === ln.targetId);
+    const {fi, rating} = RISK.line(b.lof, ln.loi, ln.consequences);
+    rows.push({blockId:b.id, lineId:ln.id, part, title, failureType:b.failureType, line:j+1,
+      target: ti >= 0 ? targetLabel(rec.targets[ti], ti) : 'not selected', lof:b.lof, loi:ln.loi, cons:ln.consequences, fi, rating});
+  }));
+  return rows.sort((a, b) => RISK.rank(b.rating) - RISK.rank(a.rating));
+}
+/** Overall tree risk rating: highest row, unless overridden WITH a reason. */
+function overallOf(rec = R){
+  const computed = RISK.highest(catRows(rec).map(r => r.rating));
+  const o = rec.overall, reasoned = !!(o.override && o.overrideReason.trim());
+  return {computed, effective: reasoned ? o.override : computed, overridden: reasoned, needsReason: !!o.override && !reasoned};
+}
+
+let ui = {mxOpen:false, focusLineId:null};
+
+function secAnalysis(){
+  const rows = catRows();
+  const list = rows.length ? `<ul class="cat">${rows.map(r => `<li><button type="button" data-act="jump" data-block="${r.blockId}" data-line="${r.lineId}">
+      <div class="r1"><span class="what">${esc(r.part)} · ${esc(r.failureType || r.title)}</span>${ratingChip(r.rating)}</div>
+      <div class="r2">Target ${esc(r.target)}<br>${esc(r.lof)} × ${esc(r.loi)} → ${esc(r.fi)} · ${esc(r.cons)}</div>
+    </button></li>`).join('')}</ul>`
+    : `<p class="hint">No complete target lines yet. A line appears here once it has a likelihood of failure, likelihood of impact and consequences.</p>`;
+  return `<section class="card" id="s-analysis"><h2>Risk categorisation</h2>
+    ${list}
+    ${blockHTML('extra', 'Additional failure type', false, seg('extra.part', ENUM.part, 'Tree part', {hint:'Optional — the spare row on the form, for a failure mode that doesn’t fit the blocks above.'}))}
+    <h3>Overall tree risk rating</h3>
+    <div class="overall-box" id="overall-box"></div>
+    ${seg('overall.override', RISK.RATING, 'Override (optional)')}
+    ${R.overall.override ? fText('overall.overrideReason', 'Reason for override (required)', {area:true}) + '<div class="warn" id="override-warn" style="margin:-8px 0 12px"></div>' : ''}
+    ${matricesPanel()}
+  </section>`;
+}
+
+function matricesPanel(){
+  // Highlight the cells for the line edited most recently.
+  let h = null;
+  if (ui.focusLineId) for (const {b} of blocksOf()) for (const ln of b.lines) if (ln.id === ui.focusLineId) h = {lof:b.lof, loi:ln.loi, cons:ln.consequences, fi:RISK.fi(b.lof, ln.loi)};
+  h = h || {};
+  const m1 = `<table class="m"><caption>Matrix 1. Likelihood matrix</caption>
+    <tr><th>LoF \\ LoI</th>${ENUM.loi.map(c => `<th class="${h.loi===c?'hl-axis':''}">${c}</th>`).join('')}</tr>
+    ${[...ENUM.lof].reverse().map(r => `<tr><th class="${h.lof===r?'hl-axis':''}">${r}</th>${ENUM.loi.map(c => `<td class="${h.lof===r && h.loi===c ? 'hl' : ''}">${RISK.M1[r][c]}</td>`).join('')}</tr>`).join('')}</table>`;
+  const m2 = `<table class="m"><caption>Matrix 2. Risk matrix</caption>
+    <tr><th>F&amp;I \\ Cons.</th>${ENUM.cons.map(c => `<th class="${h.cons===c?'hl-axis':''}">${c}</th>`).join('')}</tr>
+    ${[...RISK.FI].reverse().map(r => `<tr><th class="${h.fi===r?'hl-axis':''}">${r}</th>${ENUM.cons.map(c => `<td class="${h.fi===r && h.cons===c ? 'hl' : ''}">${RISK.M2[r][c]}</td>`).join('')}</tr>`).join('')}</table>`;
+  return `<details class="mx" id="mx"${ui.mxOpen ? ' open' : ''}><summary>Matrices${h.lof || h.loi || h.cons ? ' · showing last edited line' : ''}</summary><div class="mx-wrap">${m1}${m2}</div></details>`;
+}
+function secWrap(){
+  const n = (R.sketch || []).length;
+  return `<section class="card" id="s-wrap"><h2>Mitigation &amp; wrap-up</h2>
+    ${R.mitigation.map((m, i) => `<div class="tgt">
+        <div class="tgt-h"><span class="tgt-n">Option ${i+1}</span></div>
+        ${fText(`mitigation.${i}.text`, i === 0 ? 'Mitigation option for highest risk(s)' : 'Mitigation option', {area:true, hint: i===0 ? 'More than one failure type/target can be mitigated on each line.' : ''})}
+        ${seg(`mitigation.${i}.residual`, ENUM.residual, 'Residual risk of the tree')}
+      </div>`).join('')}
+    ${fText('notes','Notes, explanations, descriptions', {area:true})}
+    <div class="f"><span class="lbl">Sketch on the form's diagrams (grid, tree outline, north circle)</span>
+      <button type="button" class="skprev" data-act="sketch"><canvas id="skprev"></canvas><span>${n ? 'Edit sketch' : 'Draw sketch'}</span></button></div>
+    ${chips('limitations.flags', ENUM.limits, 'Inspection limitations', {exclusive:'None'})}
+    ${fText('limitations.describe','Describe limitations')}
+    ${seg('data.status', ENUM.dataStatus, 'Data')}
+    ${R.data.status === 'Preliminary' ? fText('data.advancedReason','Advanced assessment recommended: type / reason') : ''}
+    <div class="row">${fNum('reassess.value','Reassessment recommended in','',{min:0})}${seg('reassess.unit', ENUM.tfUnit, ' ', {nowrap:true})}</div>
+  </section>
+  <div class="grid2"><button type="button" class="btn cherry" data-act="pdfOne">Save PDF</button><button type="button" class="btn danger" data-act="delTree">Delete tree</button></div>`;
+}
+
+/* ---------- Tree page ---------- */
+const SECS = [['s-header','Tree'],['s-targets','Targets'],['s-site','Site'],['s-crown','Crown'],['s-branches','Branches'],['s-trunk','Trunk'],['s-roots','Roots'],['s-analysis','Analysis'],['s-wrap','Wrap-up']];
+const treeName = (r, i) => 'Tree ' + (r.header.treeNo || (i + 1));
+function renderSub(){
+  $('#subnav').innerHTML = `<div class="tps">${J.trees.map((r, i) => {
+      const ov = overallOf(r).effective;
+      return `<button class="tp${i === cur ? ' on' : ''}" data-act="openTree" data-v="${i}" aria-label="${esc(treeName(r, i))}">${esc(r.header.treeNo || i + 1)}<i class="rc-${ov ? ov.toLowerCase() : 'none'}"></i></button>`;
+    }).join('')}<button class="tp add" data-act="addTree" aria-label="Add tree">+</button></div>
+    <div class="secs">${SECS.map(([id, l]) => `<button data-act="go" data-v="${id}">${l}</button>`).join('')}</div>`;
+}
+function render(){
+  const sh = $('#sheet'), y = sh.scrollTop;
+  $('#app').innerHTML =
+    secTree() + secTargets() + secSite() + secCrown() +
+    partSection('branches','s-branches','Branches') +
+    partSection('trunk','s-trunk','Trunk') +
+    partSection('roots','s-roots','Root collar, roots &amp; soil') +
+    secAnalysis() + secWrap();
+  sh.scrollTop = y;
+  liveUpdate();
+  skPreview();
+}
+// Lightweight updates that must not steal focus (called on every keystroke).
+function liveUpdate(){
+  if (!R) return;
+  const h = R.header;
+  $('#tb-title').textContent = treeName(R, cur);
+  $('#tb-sp').textContent = h.species || 'Species not set';
+  const fw = document.getElementById('foliage-warn');
+  if (fw){
+    const p = R.crown.foliagePct, vals = [p.normal, p.chlorotic, p.necrotic];
+    const sum = vals.reduce((a, v) => a + (Number(v) || 0), 0);
+    fw.textContent = vals.some(v => v != null) && Math.abs(sum - 100) > 0.01 ? `Foliage percentages add up to ${+sum.toFixed(1)}%, not 100%.` : '';
+  }
+  const ov = overallOf();
+  $('#tb-risk').innerHTML = ratingChip(ov.effective) + (ov.overridden ? ' <span class="badge">Overridden</span>' : '');
+  const box = document.getElementById('overall-box');
+  if (box) box.innerHTML = `<span class="big">${ratingChip(ov.effective)}</span>${ov.overridden
+      ? `<span class="badge">Overridden</span><span class="hint">Calculated: ${ov.computed || '—'}</span>`
+      : `<span class="hint">${ov.computed ? 'Highest categorisation row' : 'No complete rows yet'}</span>`}`;
+  const ow = document.getElementById('override-warn');
+  if (ow) ow.textContent = ov.needsReason ? 'Override not applied until a reason is given.' : '';
+  R.targets.forEach((t, i) => document.querySelectorAll(`option[data-tref="${t.id}"]`).forEach(o => o.textContent = targetLabel(t, i)));
+  renderSub();
+}
+function openTree(i){
+  if (!J.trees[i]) return;
+  saveNow(); cur = i; R = J.trees[i];
+  ui.focusLineId = null;
+  $('#sheet').hidden = false; document.body.style.overflow = 'hidden';
+  $('#sheet').scrollTop = 0; render(); $('#sheet').scrollTop = 0;
+  const on = document.querySelector('.tp.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
+}
+function closeTree(){
+  saveNow(); R = null; cur = -1;
+  $('#sheet').hidden = true; document.body.style.overflow = '';
+  tab = 'trees'; renderMain();
+}
+new ResizeObserver(() => document.documentElement.style.setProperty('--sh', ($('#shead').offsetHeight + 8) + 'px')).observe($('#shead'));
+
+/* ---------- Job, Trees and Save tabs ---------- */
+const ICON = {
+  job:'<path d="M9 3.5h6v3H9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 5H6v15.5h12V5h-2M9 11h6M9 15h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  trees:'<path d="M12 21v-6m0 0c-4 0-6.5-2.6-6.5-5.7C5.5 6 8.4 3.7 12 3c3.6.7 6.5 3 6.5 6.3 0 3.1-2.5 5.7-6.5 5.7zM12 15l-3-3m3 1l2.5-2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',
+  save:'<path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'};
+function renderMain(){
+  $('#sub').textContent = `${J.client || 'New job'} · ${J.trees.length} tree${J.trees.length === 1 ? '' : 's'}`;
+  $('#tabs').innerHTML = [['job','Job'],['trees','Trees · ' + J.trees.length],['save','Save']].map(([k, l]) =>
+    `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${esc(l)}</button>`).join('');
+  $('#view').innerHTML = tab === 'job' ? vJob() : tab === 'trees' ? vTrees() : vSave();
+  try { localStorage.setItem('btra-tab', tab); } catch(e){}
+}
+const jf = (k, l, type = 'text', ph = '') => `<label class="field"><span>${l}</span><input type="${type}" data-job="${k}" value="${esc(J[k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
+function vJob(){
+  return `<h2>Job</h2><div class="card">
+    ${jf('client','Client')}${jf('street','Street address','text','e.g. 14 Oak St')}${jf('suburb','Suburb, state and postcode','text','e.g. Merewether NSW 2291')}
+    <div class="grid2">${jf('date','Date','date')}${jf('assessor','Assessor')}</div>
+    ${jf('tools','Tools','text','DBH tape, clinometer, mallet')}
+    <p class="muted" style="margin:0">These go on every tree's form.</p></div>
+    <button class="btn wide" data-act="tab" data-v="trees">Trees</button>`;
+}
+function vTrees(){
+  return `<h2>Trees</h2>${J.trees.map((r, i) => {
+      const h = r.header, nt = r.targets.filter(t => t.description).length;
+      const facts = [h.dbhCm != null && `DBH ${h.dbhCm} cm`, h.heightM != null && `${h.heightM} m`, nt && `${nt} target${nt > 1 ? 's' : ''}`].filter(Boolean).join(' · ');
+      return `<button class="tree" data-act="openTree" data-v="${i}"><span class="thumb">${esc(h.treeNo || i + 1)}</span><span><span class="sp">${esc(h.species || 'Species not set')}</span><span class="wk">${esc(facts || 'Not started')}</span></span>${ratingChip(overallOf(r).effective)}</button>`;
+    }).join('')}<button class="tree add" data-act="addTree">+ Add tree</button>`;
+}
+function vSave(){
+  const n = J.trees.length;
+  return `<h2>Save</h2>
+    <div class="card"><h3>ISA forms</h3><p class="muted" style="margin-top:0">One A4 PDF with every tree on ISA's V3 form: two pages per tree, plus a continuation page when an entry is too long for its box.</p>
+      <button class="btn cherry wide" data-act="pdfAll"${n ? '' : ' disabled'}>Save PDF · ${n} tree${n === 1 ? '' : 's'}</button>
+      <button class="lnk" data-act="changeForm">Change form PDF</button></div>
+    <div class="card"><h3>Backup</h3><p class="muted" style="margin-top:0">Everything saves on this phone as you go. A backup is a copy to keep, or to open on another device.</p>
+      <div class="grid2"><button class="btn alt" data-act="saveBackup">Save backup</button><button class="btn alt" data-act="openBackup">Open backup</button></div></div>
+    <div class="card"><h3>Jobs on this phone</h3>
+      <button class="btn alt wide" data-act="newJob">New job</button>
+      ${kept.length ? kept.map((k, i) => `<div class="kjob"><button class="kjo" data-act="openKept" data-v="${i}"><b>${esc(k.client || 'Untitled job')}</b><span class="muted">${esc([k.street, k.suburb].filter(Boolean).join(', ') || 'No address')} · ${k.trees.length} tree${k.trees.length === 1 ? '' : 's'} · ${esc(fmtDate(k.date))}</span></button><button class="kjd" data-act="delKept" data-v="${i}">Delete</button></div>`).join('')
+        : '<p class="muted" style="margin-bottom:0">New job and Open backup put the current job aside here, so nothing is lost.</p>'}
+    </div>`;
+}
+document.addEventListener('input', e => {
+  const k = e.target.dataset.job; if (!k) return;
+  J[k] = e.target.value; touch();
+  $('#sub').textContent = `${J.client || 'New job'} · ${J.trees.length} tree${J.trees.length === 1 ? '' : 's'}`;
+});
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const f = ACTIONS[b.dataset.act]; if (f) f(b, b.dataset.v);
+});
+
+const app = document.getElementById('app');
+
+app.addEventListener('input', e => {
+  const el = e.target, path = el.dataset.path;
+  if (!path) return;
+  let v = el.value;
+  if (el.hasAttribute('data-num')) v = v === '' ? null : Number(v);
+  setP(R, path, v);
+  touch(); liveUpdate();
+});
+app.addEventListener('change', e => {        // <select> on some browsers only fires change
+  const el = e.target;
+  if (el.tagName === 'SELECT' && el.dataset.path){ setP(R, el.dataset.path, el.value || null); touch(); }
+});
+
+app.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.seg){                          // single-select: tap again to clear
+    const p = b.dataset.seg, v = b.dataset.val;
+    setP(R, p, getP(R, p) === v ? null : v);
+    const ml = p.match(/^(.*)\.lines\.(\d+)\.(loi|consequences)$/), mb = p.match(/^(.*)\.lof$/);
+    if (ml) ui.focusLineId = getP(R, ml[1]).lines[+ml[2]].id;
+    else if (mb) ui.focusLineId = getP(R, mb[1]).lines[0].id;
+    touch(); render(); return;
+  }
+  if (b.dataset.chip){                         // multi-select
+    const p = b.dataset.chip, v = b.dataset.val;
+    let arr = [...(getP(R, p) || [])];
+    if (arr.includes(v)) arr = arr.filter(x => x !== v);
+    else if (b.dataset.excl) arr = [v];        // "None" clears others
+    else { arr = arr.filter(x => x !== 'None'); arr.push(v); }
+    setP(R, p, arr); touch(); render(); return;
+  }
+  if (b.dataset.bool){
+    setP(R, b.dataset.bool, !getP(R, b.dataset.bool));
+    touch(); render(); return;
+  }
+});
+/** Every target line in the record, including sections marked "No concerns". */
+function allLines(rec = R){
+  return [...rec.branches.failures, rec.trunk.failure, rec.roots.failure, rec.extra].flatMap(b => b.lines);
+}
+/** Reset a target slot and drop every reference to it (a fresh id, so old links can't reattach). */
+function clearTarget(rec, i){
+  const old = rec.targets[i].id;
+  allLines(rec).forEach(l => { if (l.targetId === old) l.targetId = null; });
+  rec.targets[i] = newTarget();
+}
+document.addEventListener('toggle', e => { if (e.target.id === 'mx') ui.mxOpen = e.target.open; }, true);
+const ACTIONS = {
+  tab(b, v){ tab = v; renderMain(); window.scrollTo(0, 0); },
+  addTree(){ const i = addTreeRec(); touch(); renderMain(); openTree(i); },
+  openTree(b, v){ openTree(+v); },
+  closeTree(){ closeTree(); },
+  go(b, v){ const el = document.getElementById(v); if (el) el.scrollIntoView({behavior:'smooth', block:'start'}); },
+  delTree(){
+    const i = cur, r = J.trees[i];
+    if (!confirm(`Delete ${treeName(r, i)}${r.header.species ? ' (' + r.header.species + ')' : ''}? This can't be undone.`)) return;
+    J.trees.splice(i, 1);
+    J.trees.forEach((t, k) => { if (k >= i && t.header.treeNo === String(k + 2)) t.header.treeNo = String(k + 1); });  // keep automatic numbers in order
+    touch(); toast('Tree deleted');
+    if (J.trees.length) openTree(Math.min(i, J.trees.length - 1)); else closeTree();
+  },
+  clearTarget(b){
+    const i = +b.dataset.i, t = R.targets[i], name = targetLabel(t, i);
+    const n = allLines().filter(l => l.targetId === t.id).length;
+    if (!confirm(n ? `${name} is used in ${n} target line(s). Clear it and remove those references?` : `Clear ${name}?`)) return;
+    clearTarget(R, i); touch(); render();
+  },
+  jump(b){
+    const el = document.getElementById('l-' + b.dataset.line) || document.getElementById('b-' + b.dataset.block);
+    if (!el) return;
+    el.scrollIntoView({behavior:'smooth', block:'center'});
+    el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+  },
+  gps(b){
+    const msg = document.getElementById('gps-msg');
+    if (!navigator.geolocation){ msg.textContent = 'GPS not available.'; return; }
+    msg.textContent = 'Getting a fix…'; b.disabled = true;
+    const rec = R;
+    navigator.geolocation.getCurrentPosition(pos => {
+      const {latitude:lat, longitude:lng, accuracy:acc} = pos.coords;
+      rec.header.gps = {lat:+lat.toFixed(6), lng:+lng.toFixed(6), accM:Math.round(acc)};
+      const s = `${lat.toFixed(6)}, ${lng.toFixed(6)} (±${Math.round(acc)} m)`;
+      rec.header.location = (rec.header.location ? rec.header.location.replace(/\s+$/, '') + '\n' : '') + s;
+      touch(); if (R === rec) render();
+    }, err => { msg.textContent = err.code === 1 ? 'Location is blocked for this site in Chrome (tap the icon left of the address to allow it).' : 'GPS failed: ' + err.message; b.disabled = false; },
+    {enableHighAccuracy:true, timeout:20000, maximumAge:0});
+  },
+  pdfAll(){ exportPdf('all'); },
+  pdfOne(){ exportPdf(cur); },
+  changeForm(){ getIsaFormBytes(true).then(b => { if (b) toast('Form saved on this phone'); }); },
+  saveBackup(){ saveBackup().catch(e => { console.error(e); toast('Could not save the backup'); }); },
+  openBackup(){ openBackup().catch(e => { console.error(e); toast('Could not open that file'); }); },
+  newJob(){ putAside(); J = newJob(); touch(); tab = 'job'; renderMain(); toast('New job started'); },
+  openKept(b, v){ const j = kept.splice(+v, 1)[0]; putAside(); J = normJob(j); saveKept(); touch(); tab = 'trees'; renderMain(); toast('Opened ' + (J.client || 'job')); },
+  delKept(b, v){ const k = kept[+v]; if (!confirm(`Delete ${k.client || 'this job'} (${k.trees.length} tree${k.trees.length === 1 ? '' : 's'}) from this phone? This can't be undone.`)) return; kept.splice(+v, 1); saveKept(); renderMain(); },
+  sketch(){ skOpen(); },
+  mkTool(b, v){ edCommit(); MK.tool = v; mkBar(); },
+  mkCol(b, v){ MK.col = v; if (ED){ ED.col = v; edPlace(); } mkBar(); },
+  mkThick(){ MK.thick = !MK.thick; if (ED){ ED.thick = MK.thick; edPlace(); } mkBar(); },
+  mkUndo(){ MK.marks.pop(); mkRender(); mkBar(); },
+  mkCancel(){ edClose(); skClose(); },
+  mkSave(){ edCommit(); MK.cur = null; R.sketch = MK.marks.length ? clone(MK.marks) : null; touch(); skClose(); render(); toast(MK.marks.length ? 'Sketch saved' : 'Sketch cleared'); },
+};
+/** Put the current job aside in "Jobs on this phone" (only if it has anything in it). */
+function putAside(){ if (hasContent(J)){ kept.unshift(clone(J)); saveKept(); } }
+
+/* ============================================================
+   Sketch: drawn over the form's own diagrams on page 2 (grid, tree outline, north circle).
+   Marks are stored in PDF points on that page, so they land exactly in place on export.
+   ============================================================ */
+const SK = {x0:330, y0:276, w:255, h:352, S:4};        // region of page 2, in points; S = canvas pixels per point
+function skStyle(){
+  const cs = getComputedStyle(document.documentElement), g = n => cs.getPropertyValue(n).trim(), num = (n, d) => { const v = parseFloat(g(n)); return isFinite(v) ? v : d; };
+  const cols = g('--sketch-colours').replace(/["']/g, '').split(/[\s,]+/).filter(c => /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(c));
+  return {cols: cols.length ? cols.slice(0, 6) : ['#0D298C','#E8362C','#1E2A3B','#2E8B57'], thin:num('--sketch-thin', 1.2), thick:num('--sketch-thick', 2.4), text:num('--sketch-text-size', 9)};
+}
+let MKS = skStyle();
+const MK = {marks:[], tool:'pen', col:MKS.cols[0], thick:false, cur:null};
+const MKTOOLS = [['pen','Pen','<path d="M4 20l4-1 11-11-3-3L5 16z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>'],
+  ['arrow','Arrow','<path d="M5 19L19 5M10 5h9v9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'],
+  ['circle','Circle','<ellipse cx="12" cy="12" rx="8" ry="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>'],
+  ['line','Line','<path d="M4 18L20 6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'],
+  ['text','Text','<path d="M5 6h14M12 6v13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>']];
+const mkc = $('#mkc'), mked = $('#mked');
+const isDark = c => { const h = c.replace('#', ''), f = h.length === 3 ? h.split('').map(x => x + x).join('') : h, n = parseInt(f, 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 < 80; };
+const SKFONT = 'Helvetica, Arial, sans-serif';
+/** The form's diagrams, redrawn from the positions measured on the PDF (the PDF itself supplies the real ones on export). */
+function skBg(x, S){
+  const X = v => (v - SK.x0) * S, Y = v => (v - SK.y0) * S;
+  x.fillStyle = '#fff'; x.fillRect(0, 0, SK.w * S, SK.h * S);
+  x.strokeStyle = '#9AA0A8'; x.lineWidth = Math.max(1, 0.35 * S); x.beginPath();
+  for (let i = 0; i <= 10; i++){ const v = X(353.6 + 20*i); x.moveTo(v, Y(282.8)); x.lineTo(v, Y(462.8)); }
+  for (let j = 0; j <= 7; j++){ const v = Y(302.8 + 20*j); x.moveTo(X(333.6), v); x.lineTo(X(573.6), v); }
+  x.stroke();
+  x.strokeStyle = '#8C8C8C'; x.lineWidth = 3 * S; x.lineCap = 'round'; x.beginPath();
+  x.moveTo(X(368.6), Y(487.6)); x.lineTo(X(368.6), Y(599.2)); x.quadraticCurveTo(X(368.6), Y(616), X(350), Y(620.4));
+  x.moveTo(X(429.7), Y(487.6)); x.lineTo(X(429.7), Y(599.2)); x.quadraticCurveTo(X(429.7), Y(616), X(448.3), Y(620.4));
+  x.stroke();
+  x.beginPath(); x.arc(X(514.5), Y(554.2), 50.4 * S, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = '#8C8C8C'; x.font = `700 ${10 * S}px ${SKFONT}`; x.textBaseline = 'alphabetic'; x.fillText('North', X(502.3), Y(496));
+}
+function mkDraw(x, m, S){
+  const P = p => [(p[0] - SK.x0) * S, (p[1] - SK.y0) * S], w = (m.thick ? MKS.thick : MKS.thin) * S;
+  x.save(); x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = x.fillStyle = m.col;
+  if (m.t === 'text'){ const fs = MKS.text * S * (m.thick ? 1.5 : 1), [px, py] = P(m.p[0]); x.font = `700 ${fs}px ${SKFONT}`; x.textBaseline = 'middle'; x.fillText(m.s, px, py); x.restore(); return; }
+  const p = m.p.map(P), a = p[0], b = p[p.length - 1];
+  x.lineWidth = w; x.beginPath();
+  if (m.t === 'pen'){ x.moveTo(a[0], a[1]); for (let i = 1; i < p.length - 1; i++){ x.quadraticCurveTo(p[i][0], p[i][1], (p[i][0] + p[i+1][0])/2, (p[i][1] + p[i+1][1])/2); } x.lineTo(b[0], b[1]); }
+  else if (m.t === 'line'){ x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); }
+  else if (m.t === 'arrow'){ x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); const an = Math.atan2(b[1] - a[1], b[0] - a[0]), h = Math.max(w * 4, 6 * S);
+    x.moveTo(b[0], b[1]); x.lineTo(b[0] - h * Math.cos(an - .5), b[1] - h * Math.sin(an - .5)); x.moveTo(b[0], b[1]); x.lineTo(b[0] - h * Math.cos(an + .5), b[1] - h * Math.sin(an + .5)); }
+  else if (m.t === 'circle'){ x.ellipse((a[0] + b[0])/2, (a[1] + b[1])/2, Math.max(1, Math.abs(b[0] - a[0])/2), Math.max(1, Math.abs(b[1] - a[1])/2), 0, 0, Math.PI * 2); }
+  x.stroke(); x.restore();
+}
+function mkRender(){ const x = mkc.getContext('2d'); skBg(x, SK.S); MK.marks.forEach(m => mkDraw(x, m, SK.S)); if (MK.cur) mkDraw(x, MK.cur, SK.S); }
+function skPreview(){
+  const c = document.getElementById('skprev'); if (!c || !R) return;
+  const S = 1.6; c.width = SK.w * S; c.height = SK.h * S;
+  const x = c.getContext('2d'); skBg(x, S); (R.sketch || []).forEach(m => mkDraw(x, m, S));
+}
+function mkBar(){
+  $('#mktools').innerHTML = MKTOOLS.map(([k, l, s]) => `<button class="mkt${MK.tool === k ? ' on' : ''}" data-act="mkTool" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${s}</svg>${l}</button>`).join('');
+  $('#mkcols').innerHTML = MKS.cols.map(c => `<button class="mkc${MK.col === c ? ' on' : ''}${isDark(c) ? ' dk' : ''}" style="background:${c}" data-act="mkCol" data-v="${c}" aria-label="Colour"></button>`).join('')
+    + `<button class="mks" data-act="mkThick">${MK.thick ? 'Thick' : 'Thin'}</button><button class="mks" data-act="mkUndo"${MK.marks.length ? '' : ' disabled style="opacity:.4"'}>Undo</button>`;
+}
+const mkPt = e => { const r = mkc.getBoundingClientRect(); return [SK.x0 + (e.clientX - r.left) * SK.w / r.width, SK.y0 + (e.clientY - r.top) * SK.h / r.height]; };
+mkc.addEventListener('pointerdown', e => {
+  e.preventDefault(); const p = mkPt(e);
+  if (ED){ edCommit(); return; }
+  if (MK.tool === 'text'){ const hit = textHit(p); if (hit >= 0){ const m = MK.marks.splice(hit, 1)[0]; mkRender(); edOpen(m.p[0], m.s, m.col, m.thick); } else edOpen(p, '', MK.col, MK.thick); return; }
+  mkc.setPointerCapture(e.pointerId); MK.cur = {t:MK.tool, col:MK.col, thick:MK.thick, p:MK.tool === 'pen' ? [p] : [p, p]}; mkRender();
+});
+mkc.addEventListener('pointermove', e => { if (!MK.cur) return; const p = mkPt(e); if (MK.cur.t === 'pen') MK.cur.p.push(p); else MK.cur.p[1] = p; mkRender(); });
+const mkEnd = () => { if (!MK.cur) return; const c = MK.cur, a = c.p[0], b = c.p[c.p.length - 1]; MK.cur = null;
+  c.p = c.p.map(q => [+q[0].toFixed(2), +q[1].toFixed(2)]);
+  if (c.t === 'pen' || Math.hypot(b[0] - a[0], b[1] - a[1]) > 3) MK.marks.push(c); mkRender(); mkBar(); };
+mkc.addEventListener('pointerup', mkEnd); mkc.addEventListener('pointercancel', mkEnd);
+/* text typed straight onto the sketch; drag the box to move it; tap outside or Enter to place */
+let ED = null, edDrag = null;
+function textHit(p){
+  const x = mkc.getContext('2d');
+  for (let i = MK.marks.length - 1; i >= 0; i--){ const m = MK.marks[i]; if (m.t !== 'text') continue;
+    const fs = MKS.text * (m.thick ? 1.5 : 1); x.font = `700 ${fs * SK.S}px ${SKFONT}`; const w = x.measureText(m.s).width / SK.S, [mx, my] = m.p[0];
+    if (p[0] >= mx - fs * .3 && p[0] <= mx + w + fs * .3 && Math.abs(p[1] - my) <= fs * .75) return i; }
+  return -1;
+}
+function edPlace(){
+  if (!ED) return; const r = mkc.getBoundingClientRect(), s = mkc.parentElement.getBoundingClientRect(), k = r.width / SK.w;
+  mked.style.left = (r.left - s.left + (ED.p[0] - SK.x0) * k - 7.5) + 'px'; mked.style.top = (r.top - s.top + (ED.p[1] - SK.y0) * k) + 'px';
+  mked.style.fontSize = (MKS.text * k * (ED.thick ? 1.5 : 1)) + 'px'; mked.style.color = ED.col;
+}
+function caretEnd(){ mked.focus(); try { const r = document.createRange(); r.selectNodeContents(mked); r.collapse(false); const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r); } catch(e){} }
+function edOpen(p, text, col, thick){ ED = {p:[p[0], p[1]], col, thick}; mked.textContent = text || ''; mked.hidden = false; $('#mk').classList.add('typing'); edPlace(); requestAnimationFrame(edPlace); caretEnd(); }
+function edCommit(){ if (!ED) return; const s = mked.textContent.replace(/\s+/g, ' ').trim(); if (s) MK.marks.push({t:'text', col:ED.col, thick:ED.thick, p:[[+ED.p[0].toFixed(2), +ED.p[1].toFixed(2)]], s}); edClose(); mkRender(); mkBar(); }
+function edClose(){ ED = null; mked.blur(); mked.hidden = true; mked.textContent = ''; $('#mk').classList.remove('typing'); }
+mked.addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); edCommit(); } });
+mked.addEventListener('paste', e => { e.preventDefault(); const t = (e.clipboardData || window.clipboardData).getData('text'); document.execCommand('insertText', false, t.replace(/\s+/g, ' ')); });
+mked.addEventListener('pointerdown', e => { if (!ED) return; e.preventDefault(); edDrag = {x:e.clientX, y:e.clientY, p:[...ED.p], moving:false}; try { mked.setPointerCapture(e.pointerId); } catch(_){} });
+mked.addEventListener('pointermove', e => { if (!edDrag) return; const dx = e.clientX - edDrag.x, dy = e.clientY - edDrag.y; if (!edDrag.moving && Math.hypot(dx, dy) < 6) return;
+  edDrag.moving = true; e.preventDefault(); const k = mkc.getBoundingClientRect().width / SK.w;
+  ED.p = [Math.min(SK.x0 + SK.w, Math.max(SK.x0, edDrag.p[0] + dx / k)), Math.min(SK.y0 + SK.h, Math.max(SK.y0, edDrag.p[1] + dy / k))]; edPlace(); });
+mked.addEventListener('pointerup', e => { if (!edDrag) return; edDrag = null; e.preventDefault(); caretEnd(); });
+mked.addEventListener('pointercancel', () => { edDrag = null; });
+/* keep the editor above the on-screen keyboard */
+const mkFit = () => { const m = $('#mk'); if (m.hidden || !window.visualViewport) return; m.style.height = visualViewport.height + 'px'; m.style.top = visualViewport.offsetTop + 'px'; m.style.bottom = 'auto'; };
+if (window.visualViewport){ visualViewport.addEventListener('resize', mkFit); visualViewport.addEventListener('scroll', mkFit); }
+new ResizeObserver(() => edPlace()).observe(mkc);
+function skOpen(){
+  MKS = skStyle(); if (!MKS.cols.includes(MK.col)) MK.col = MKS.cols[0];
+  MK.marks = clone(R.sketch || []); MK.cur = null; mkc.width = SK.w * SK.S; mkc.height = SK.h * SK.S;
+  edClose(); $('#mk').hidden = false; mkFit(); mkBar(); mkRender();
+}
+function skClose(){ const m = $('#mk'); m.hidden = true; m.style.height = ''; m.style.top = ''; m.style.bottom = ''; }
+/** Draw one sketch mark onto a pdf-lib page (page 2 of the form). */
+function pdfMark(pg, m, H, bold){
+  const {rgb, LineCapStyle} = PDFLib, hx = m.col.replace('#', ''), f = hx.length === 3 ? hx.split('').map(c => c + c).join('') : hx, n = parseInt(f, 16);
+  const col = rgb((n >> 16) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255), w = m.thick ? MKS.thick : MKS.thin;
+  if (m.t === 'text'){ const fs = MKS.text * (m.thick ? 1.5 : 1); pg.drawText(pdfSafe(m.s), {x:m.p[0][0], y:H - m.p[0][1] - fs * 0.35, size:fs, font:bold, color:col}); return; }
+  const p = m.p, a = p[0], b = p[p.length - 1], r = v => +v.toFixed(2);
+  if (m.t === 'circle'){ pg.drawEllipse({x:(a[0] + b[0])/2, y:H - (a[1] + b[1])/2, xScale:Math.max(.5, Math.abs(b[0] - a[0])/2), yScale:Math.max(.5, Math.abs(b[1] - a[1])/2), borderColor:col, borderWidth:w}); return; }
+  let d = `M ${r(a[0])} ${r(a[1])}`;
+  if (m.t === 'pen'){ for (let i = 1; i < p.length - 1; i++) d += ` Q ${r(p[i][0])} ${r(p[i][1])} ${r((p[i][0] + p[i+1][0])/2)} ${r((p[i][1] + p[i+1][1])/2)}`; d += ` L ${r(b[0])} ${r(b[1])}`; }
+  else { d += ` L ${r(b[0])} ${r(b[1])}`;
+    if (m.t === 'arrow'){ const an = Math.atan2(b[1] - a[1], b[0] - a[0]), h = Math.max(w * 4, 6);
+      d += ` M ${r(b[0])} ${r(b[1])} L ${r(b[0] - h * Math.cos(an - .5))} ${r(b[1] - h * Math.sin(an - .5))} M ${r(b[0])} ${r(b[1])} L ${r(b[0] - h * Math.cos(an + .5))} ${r(b[1] - h * Math.sin(an + .5))}`; } }
+  pg.drawSvgPath(d, {x:0, y:H, borderColor:col, borderWidth:w, borderLineCap:LineCapStyle.Round});
+}
+
+/* ============================================================
+   Files: PDF of the ISA forms, backup save / open
+   ============================================================ */
+function yymmdd(){ return String(J.date || todayISO()).slice(2).replace(/-/g, ''); }
+function base(){ const c = s => String(s || '').replace(/[^A-Za-z0-9-]/g, ''), sur = (J.client || '').trim().split(/\s+/).pop() || '';
+  return [c(sur), c(J.street), c(String(J.suburb || '').replace(/\s+(NSW|VIC|QLD|SA|WA|TAS|ACT|NT)\b.*$/i, ''))].filter(Boolean).join('-') || 'New-job'; }
+/* Save straight to the device: a Save As window where the browser has one (computers), otherwise Downloads. */
+async function saveFile(file){
+  if (window.showSaveFilePicker){ const ext = file.name.split('.').pop(), mime = file.type || 'application/octet-stream';
+    try { const h = await showSaveFilePicker({suggestedName:file.name, types:[{description:ext.toUpperCase() + ' file', accept:{[mime]:['.' + ext]}}]}); const w = await h.createWritable(); await w.write(file); await w.close(); return true; }
+    catch(e){ if (e.name === 'AbortError') return false; } }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return true;
+}
+/** A tree record as it goes on the form: the job's shared details merged into its header. */
+function formRec(i){
+  const r = clone(J.trees[i]), addr = [J.street, J.suburb].filter(s => s && s.trim()).join(', ');
+  Object.assign(r.header, {assessor:J.assessor, client:J.client, date:J.date, tools:J.tools,
+    location:[addr, r.header.location].filter(s => s && s.trim()).join(' · '), treeNo:r.header.treeNo || String(i + 1)});
+  return r;
+}
+async function exportPdf(which){
+  try {
+    if (typeof PDFLib === 'undefined') throw new Error('The PDF tool needs signal the first time. Open BTRA once with signal, then it works offline.');
+    await saveNow();
+    const form = await getIsaFormBytes(false);
+    if (!form){ toast('No form selected'); return; }
+    toast('Filling the form…');
+    const idx = which === 'all' ? J.trees.map((_, i) => i) : [which];
+    const out = await PDFLib.PDFDocument.create(); let over = 0;
+    for (const i of idx){
+      const {bytes, overflow} = await buildIsaPdf(formRec(i), form); over += overflow;
+      const d = await PDFLib.PDFDocument.load(bytes);
+      (await out.copyPages(d, d.getPageIndices())).forEach(p => out.addPage(p));
+    }
+    out.setTitle(pdfSafe(`Basic Tree Risk Assessment: ${J.client || ''}`)); out.setProducer('FieldArbor BTRA');
+    const one = which !== 'all' ? '-T' + String(formRec(which).header.treeNo).replace(/[^A-Za-z0-9]/g, '') : '';
+    const name = `${base()}-${yymmdd()}-BTRA${one}.pdf`;
+    if (await saveFile(new File([await out.save()], name, {type:'application/pdf'})))
+      toast(`Saved ${name}` + (over ? ` · ${over} long entr${over > 1 ? 'ies' : 'y'} on continuation pages` : ''));
+  } catch(e){ console.error(e); toast('PDF failed: ' + e.message); }
+}
+async function saveBackup(){
+  await saveNow();
+  const name = `${base()}-${yymmdd()}-BTRA.json`;
+  if (await saveFile(new File([JSON.stringify({app:'BTRA', v:1, job:J})], name, {type:'application/json'}))) toast('Backup saved');
+}
+async function openBackup(){
+  const f = await pickFile('.json,application/json'); if (!f) return;
+  let d; try { d = JSON.parse(await f.text()); } catch(e){ toast('Not a BTRA backup'); return; }
+  const j = d && d.app === 'BTRA' && d.job;
+  if (!j || !Array.isArray(j.trees)){ toast('Not a BTRA backup'); return; }
+  putAside(); J = normJob(j); J.id = uid();               // fresh id, so the same backup can be opened twice safely
+  touch(); tab = 'trees'; renderMain(); toast(`Opened ${J.client || 'job'} · ${J.trees.length} tree${J.trees.length === 1 ? '' : 's'}`);
+}
+
+/* ============================================================
+   ISA form export: writes each tree onto ISA's own V3 PDF.
+   ============================================================ */
+const ISA_FORM_SHA256 = '7b0a4a2dfec255ee3332277678f6477fa2b0003bc8c3b2a3a187ee7b8c3bdf86';
+const ISA_FORM_KEY = 'isa-form-pdf';
+const BOX = 7.1;
+
+const ISA_MAP = {
+  /* ---------------- Page 1 ---------------- */
+  header: {               // [x0, x1, baseline]
+    assessor:[461,588,34], client:[51,421,51.2], date:[447,588,51.2], location:[118,421,66.2], tools:[449,588,66.2],
+    species:[78,263,81.2], treeNo:[295.5,318,81.2], dbh:[343,366,81.2], height:[399,421,81.2], timeFrame:[476,531,81.2],
+  },
+  timeFrameUnit: {years:[532.6,555.5,74.8,83.8], months:[557.5,588.8,74.8,83.8]},   // ellipse [x0,x1,top,bottom]
+  targets: { rows:[155.4,170.8,186.2,201.6], desc:[38.4,392.0],
+             zone:[392.0,416.4,440.9,465.3,489.8], occ:[489.8,514.2,538.7,563.1,588.0] },
+  site: { concernsNone:[547.6,225.4], concerns:[74,540,232],
+          changes:{'None':[90.4,239.4],'Grade change':[128.0,239.4],'Site clearing':[199.3,239.4],'Changed hydrology':[264.1,239.4],'Other':[357.2,239.4]},
+          changesOther:[394,583,246] },
+  crown: {
+    foliage:{'None (dead)':[68.7,282.4],'None (seasonal)':[134.3,282.4]},
+    pct:{normal:[262,309,289], chlorotic:[368,410,289], necrotic:[466,513,289]},
+    health:{Dead:[91.0,295.4],Poor:[135.0,295.4],Fair:[176.9,295.4],Good:[214.7,295.4]},
+    healthConcerns:[102,540,315], healthConcernsNone:[545.7,308.4],
+    density:{Sparse:[69.5,321.4],Average:[111.5,321.4],Dense:[159.3,321.4]},
+    vinesOn:[233.7,321.4], vines:[337,579,328],
+    relSize:{Small:[141.4,334.4],Medium:[178.5,334.4],Large:[228.0,334.4]},
+    form:{'Unbalanced':[345.0,334.4],'Crown dieback':[408.7,334.4],'Excessive end weight':[483.7,334.4]},
+    wind:{Protected:[100.1,347.4],Partial:[154.9,347.4],Full:[195.9,347.4]}, windFunnelling:[225.5,347.4],
+    loadConcerns:[449,578,354],
+    pruning:{'Topped':[70.9,360.4],'Thinned':[116.0,360.4],'Lion-tailed':[164.2,360.4],'Raised':[221.4,360.4],'Other':[263.2,360.4]},
+    pruningOther:[300,443,367], lcr:[538.5,572,367],
+  },
+  branches: {
+    noConcerns:[29.2,401.1],
+    cond:{ dead:[95.8,401.1], broken:[29.2,412.9], overextended:[233.1,412.9], poorTaper:[29.2,424.7], weakAttachments:[89.2,424.7],
+           previousFailures:[29.2,436.5], similarPresent:[191.9,436.5], structuralSupport:[29.2,448.3], excessiveSprouts:[175.4,448.3],
+           cracks:[260.1,448.3], decay:[29.2,460.1], conks:[150.0,460.1], cavity:[29.2,471.9], responseGrowth:[168.6,471.9] },
+    text:{ 'dead.pct':[164,185.5,408,'%'], 'dead.maxDiaCm':[263,294,408,'cm'], 'broken.count':[108,148,420], 'broken.maxDiaCm':[192.5,224,420,'cm'],
+           'weakAttachments.text':[169,294,432], 'previousFailures.text':[133,183,444], 'structuralSupport.text':[112.5,166,456],
+           'conks.text':[232,294,467], 'cavity.text':[96.5,159,479], 'responseGrowth.text':[245,294,479] },
+  },
+  trunk: {
+    noConcerns:[314.8,401.1],
+    cond:{ codominant:[379.8,401.1], includedBark:[522.0,401.1], decay:[314.8,414.9], conks:[356.3,414.9], cavity:[469.7,414.9],
+           decayDepth:[314.8,427.7], poorTaper:[414.6,427.7], lean:[475.3,427.7], corrected:[535.8,427.7],
+           deadBark:[314.8,440.5], cracks:[401.8,440.5], ooze:[444.1,440.5], lightning:[481.4,440.5] },
+    text:{ 'codominant.count':[468,513,409.5], 'conks.text':[438,465,422.3], 'cavity.text':[537.5,582,422.3], 'decayDepth.cm':[374,405.5,435,'cm'],
+           'lean.deg':[505.5,521,435], 'other.text':[338.5,428,460.7], 'responseGrowth.text':[497,582,460.7] },
+  },
+  roots: {
+    noConcerns:[313.4,595.8],
+    cond:{ collarBuried:[378.3,595.8], stemGirdling:[313.4,608.6], fillSoil:[458.9,608.6], rootDamage:[313.4,621.4], conks:[450.4,621.4],
+           cut:[313.4,634.2], rootPlateLifted:[479.4,634.2] },
+    soil:{'Often saturated':[333.9,647.0],'Limited volume':[405.8,647.0],'Pavement/compaction':[476.6,647.0]},
+    text:{ 'collarBuried.depthCm':[510.5,582,603.2,'cm'], 'stemGirdling.text':[372,448,616], 'fillSoil.text':[497,582,616], 'conks.text':[533,582,628.8],
+           'cut.distM':[412,470,641.6,'m'], 'rootPlateLifted.text':[551,582,641.6], 'responseGrowth.text':[380.5,582,667.2] },
+  },
+  // Failure blocks: tick rows are [top, x-positions in ENUM order]; text fields [x0,x1,baseline]
+  blocks: {
+    branch1: { failureType:[84,294,506], partSize:[62.5,85,517.8], fallDistance:[136,163,517.8], load:[510.3,[196.6,231.0,267.5]],
+               lof:[525.1,[108.3,162.9,205.2,250.6]],
+               lines:[ {target:[57.5,84,547.3], protection:[124,294,547.3], loi:[554.7,[112.0,163.9,197.7,247.5]], cons:[567.5,[89.4,142.2,182.0,236.3]]},
+                       {target:[57.5,84,589.7], protection:[124,294,589.7], loi:[597.1,[112.0,163.9,197.7,247.5]], cons:[609.9,[89.4,142.2,182.0,236.3]]} ] },
+    branch2: { failureType:[84,294,638.1], partSize:[60.5,83,649.9], fallDistance:[130.5,157,649.9], load:[642.5,[191.1,227.4,265.7]],
+               lof:[657.3,[108.3,162.9,205.2,250.6]],
+               lines:[ {target:[57.5,84,679.5], protection:[124,294,679.5], loi:[686.9,[112.0,163.9,197.7,247.5]], cons:[699.7,[89.4,142.2,182.0,236.3]]},
+                       {target:[57.5,84,721.9], protection:[124,294,721.9], loi:[729.3,[112.0,163.9,197.7,247.5]], cons:[742.1,[89.4,142.2,182.0,236.3]]} ] },
+    trunk:   { failureType:[407.5,582,473.5], lof:[478.9,[394.6,449.6,492.2,538.0]],
+               lines:[ {target:[344,371,499.1], protection:[412,582,499.1], loi:[504.5,[402.1,454.3,488.2,538.0]], cons:[517.3,[379.7,434.9,476.1,532.7]]},
+                       {target:[344,371,537.5], protection:[412,582,537.5], loi:[542.9,[397.8,452.5,490.8,543.1]], cons:[555.7,[375.2,430.5,472.8,529.5]]} ] },
+    roots:   { failureType:[421,582,680], lof:[685.4,[393.7,448.9,491.8,537.7]],
+               lines:[ {target:[343.5,370.4,705.6], protection:[412,582,705.6], loi:[711.0,[400.7,453.0,486.8,536.6]], cons:[723.8,[378.4,433.5,474.8,531.4]]},
+                       {target:[343.5,370.4,744], protection:[412,582,744], loi:[749.4,[396.4,451.1,489.5,541.7]], cons:[762.2,[373.9,429.1,471.4,528.1]]} ] },
+  },
+  /* ---------------- Page 2 ---------------- */
+  table: {
+    subRows:[117.6,133.0,148.3,163.7,179.0,194.4,209.7,225.1,240.4,255.8,271.1],
+    part:[36.5,97.8], failure:[97.8,206.7], target:[206.7,259.2],
+    lof:[259.2,277.0,294.7,312.5,330.3], loi:[330.3,348.0,365.8,383.6,401.3],
+    fi:[401.3,419.1,436.9,454.6,472.4], cons:[472.4,490.2,507.9,525.7,543.5], risk:[543.5,575.7],
+  },
+  overall:{Low:[134.5,285.2],Moderate:[168.4,285.2],High:[223.5,285.2],Extreme:[259.0,285.2]},
+  notes:{x:[37,324], baselines:[553.5,573.5,593.5,613.5,633.5]},   // first rule underlines the heading
+  mitigation:{rows:[680.4,695.1,709.9,724.6], text:[52.5,486.5], residual:[487.6,576.2]},
+  limits:{'None':[127.8,729.7],'Visibility':[166.4,729.7],'Access':[216.1,729.7],'Vines':[259.3,729.7],'Root collar buried':[298.1,729.7]},
+  limitsDescribe:[419.5,576,737.2],
+  data:{'Final':[65.5,741.7],'Preliminary':[101.7,741.7]}, dataReason:[370,576,749.2],
+  reassess:[162.5,202.5,768], reassessUnit:{years:[204.5,227,760.7,769.7], months:[229,255.1,760.7,769.7]},
+};
+
+/* ---------- Getting the form PDF (kept on the device, never in the repo) ---------- */
+function pickFile(accept){
+  return new Promise(res => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = accept;
+    i.onchange = () => res(i.files[0] || null);
+    i.addEventListener('cancel', () => res(null));
+    i.click();
+  });
+}
+async function sha256Hex(buf){
+  if (!crypto.subtle) return null;                          // not available on plain http
+  const h = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, '0')).join('');
+}
+async function getIsaFormBytes(forcePick){
+  if (!forcePick){
+    try { const b = await Store.getBlob(ISA_FORM_KEY); if (b) return await b.arrayBuffer(); } catch(e){}
+    if (/^https?:$/.test(location.protocol)){                // hosted: try a copy next to index.html
+      try { const r = await fetch('Tree_Risk_Assessment_Form_V3.pdf'); if (r.ok) return await r.arrayBuffer(); } catch(e){}
+    }
+    if (!confirm('Pick your copy of the ISA Basic Tree Risk Assessment Form V3 (PDF). It is stored on this device for next time.')) return null;
+  }
+  const f = await pickFile('application/pdf,.pdf');
+  if (!f) return null;
+  const buf = await f.arrayBuffer();
+  const hash = await sha256Hex(buf);
+  if (hash && hash !== ISA_FORM_SHA256 &&
+      !confirm('This PDF is not the exact V3 form the positions were measured from, so ticks and text may not line up. Use it anyway?')) return null;
+  try { await Store.putBlob(ISA_FORM_KEY, new Blob([buf], {type:'application/pdf'})); } catch(e){}
+  return buf;
+}
+
+/* ---------- Filling ---------- */
+const WINANSI_EXTRA = '€‚ƒ„…†‡ˆ‰Š‹ŒŽ‘’“”•–—˜™š›œžŸ';
+const pdfSafe = s => String(s ?? '').replace(/\s*\n\s*/g, ' / ').replace(/[^\x20-\x7E\xA0-\xFF]/g, c => WINANSI_EXTRA.includes(c) ? c : ({'≥':'>=','≤':'<=','→':'->'}[c] || '?')).trim();
+const fmtDate = iso => iso ? iso.split('-').reverse().join('/') : '';
+const withUnit = (v, u) => v == null || v === '' ? '' : (u ? `${v} ${u}` : String(v));
+
+async function buildIsaPdf(rec, formBytes){
+  const {PDFDocument, StandardFonts, rgb, PageSizes} = PDFLib;
+  const doc = await PDFDocument.load(formBytes);
+  const font = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const [p1, p2] = doc.getPages();
+  const H = p1.getHeight();
+  const INK = rgb(0.05, 0.16, 0.55);                       // blue "pen" so entries stand apart from the print
+  const overflow = [];                                     // fields that didn't fit → continuation page
+
+  const tickAt = (pg, x, top, s = BOX) => {
+    const p = 1.3, y = H - top;
+    pg.drawLine({start:{x:x+p, y:y-p}, end:{x:x+s-p, y:y-s+p}, thickness:1.2, color:INK});
+    pg.drawLine({start:{x:x+p, y:y-s+p}, end:{x:x+s-p, y:y-p}, thickness:1.2, color:INK});
+  };
+  const box = (pg, pos, on) => { if (on && pos) tickAt(pg, pos[0], pos[1]); };
+  const pick = (pg, map, val) => { if (val && map[val]) tickAt(pg, ...map[val]); };
+  const picks = (pg, map, arr) => (arr || []).forEach(v => pick(pg, map, v));
+  const cellTick = (pg, x0, x1, top, bot) => { const s = Math.min(x1 - x0, bot - top) - 6; tickAt(pg, (x0 + x1)/2 - s/2, (top + bot)/2 - s/2, s); };
+  const ring = (pg, [x0, x1, top, bot]) => pg.drawEllipse({x:(x0+x1)/2, y:H-(top+bot)/2 - 0.5, xScale:(x1-x0)/2 + 1.5, yScale:(bot-top)/2 + 1, borderColor:INK, borderWidth:0.9});
+  /** Single-line text, shrunk to fit, else truncated and logged for the continuation page. */
+  const text = (pg, str, [x0, x1, base], label, o = {}) => {
+    str = pdfSafe(str); if (!str) return;
+    const f = o.bold ? bold : font, w = x1 - x0 - 2, min = o.min || 5.5;
+    let size = o.size || 8.5;
+    while (size > min && f.widthOfTextAtSize(str, size) > w) size -= 0.25;
+    let out = str;
+    if (f.widthOfTextAtSize(out, size) > w){
+      while (out.length && f.widthOfTextAtSize(out + '…', size) > w) out = out.slice(0, -1);
+      out = out.replace(/\s+$/, '') + '…';
+      if (label) overflow.push({label, text:str});
+    }
+    const x = o.centre ? x0 + (x1 - x0 - f.widthOfTextAtSize(out, size)) / 2 : x0 + 1;
+    pg.drawText(out, {x, y:H - base, size, font:f, color:INK});
+  };
+  const wrap = (str, w, size, f = font) => {
+    const words = pdfSafe(str).split(/\s+/).filter(Boolean), lines = []; let cur = '';
+    for (const wd of words){
+      const t = cur ? cur + ' ' + wd : wd;
+      if (f.widthOfTextAtSize(t, size) <= w || !cur) cur = t; else { lines.push(cur); cur = wd; }
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  };
+  /** Multi-line text in a box, top-aligned; overflow logged. */
+  const block = (pg, str, [x0, x1], top, bot, label, size = 7) => {
+    const lines = wrap(str, x1 - x0 - 3, size), lh = size + 1.2, max = Math.max(1, Math.floor((bot - top - 2) / lh));
+    let show = lines.slice(0, max);
+    if (lines.length > max){ show[max-1] = show[max-1].replace(/\s*\S*$/, '') + '…'; if (label) overflow.push({label, text:pdfSafe(str)}); }
+    const y0 = top + (bot - top - show.length * lh) / 2 + size;
+    show.forEach((l, i) => pg.drawText(l, {x:x0 + 1.5, y:H - (y0 + i*lh), size, font, color:INK}));
+  };
+  const M = ISA_MAP, h = rec.header;
+
+  /* ---- Header ---- */
+  text(p1, h.assessor, M.header.assessor, 'Assessor');
+  text(p1, h.client, M.header.client, 'Client');
+  text(p1, fmtDate(h.date), M.header.date);
+  text(p1, h.location, M.header.location, 'Address/Tree location');
+  text(p1, h.tools, M.header.tools, 'Tools');
+  text(p1, h.species, M.header.species, 'Tree species');
+  text(p1, h.treeNo, M.header.treeNo, 'Tree #');
+  text(p1, withUnit(h.dbhCm, 'cm'), M.header.dbh);
+  text(p1, withUnit(h.heightM, 'm'), M.header.height);
+  text(p1, h.timeFrame.value, M.header.timeFrame);
+  if (h.timeFrame.value != null) ring(p1, M.timeFrameUnit[h.timeFrame.unit]);
+
+  /* ---- Targets ---- */
+  const T = M.targets;
+  rec.targets.slice(0, 3).forEach((t, i) => {
+    const top = T.rows[i], bot = T.rows[i+1];
+    if (t.description){
+      // cover the grey example text printed in the cell
+      p1.drawRectangle({x:T.desc[0] + 1, y:H - bot + 1, width:T.desc[1] - T.desc[0] - 2, height:bot - top - 2, color:rgb(1,1,1)});
+      text(p1, t.description, [T.desc[0] + 3, T.desc[1] - 2, bot - 4.5], `Target ${i+1} description`, {size:9});
+    }
+    const z = ENUM.zone.indexOf(t.zone), o = ENUM.occupancy.indexOf(t.occupancy);
+    if (z >= 0) cellTick(p1, T.zone[z], T.zone[z+1], top, bot);
+    if (o >= 0) cellTick(p1, T.occ[o], T.occ[o+1], top, bot);
+  });
+
+  /* ---- Site ---- */
+  box(p1, M.site.concernsNone, rec.site.concernsNone);
+  if (!rec.site.concernsNone) text(p1, rec.site.concerns, M.site.concerns, 'Site concerns');
+  picks(p1, M.site.changes, rec.site.changes);
+  if (rec.site.changes.includes('Other')) text(p1, rec.site.changesOther, M.site.changesOther, 'Site changes: other');
+
+  /* ---- Crown ---- */
+  const c = rec.crown, C = M.crown;
+  pick(p1, C.foliage, c.foliage);
+  if (!c.foliage) for (const k of ['normal','chlorotic','necrotic']) text(p1, c.foliagePct[k], C.pct[k]);
+  pick(p1, C.health, c.health);
+  box(p1, C.healthConcernsNone, c.healthConcernsNone);
+  if (!c.healthConcernsNone) text(p1, c.healthConcerns, C.healthConcerns, 'Health concerns');
+  pick(p1, C.density, c.density);
+  box(p1, C.vinesOn, c.vinesOn);
+  if (c.vinesOn) text(p1, c.vines, C.vines, 'Vines/mistletoe/moss');
+  pick(p1, C.relSize, c.relativeSize);
+  picks(p1, C.form, c.form);
+  pick(p1, C.wind, c.wind);
+  box(p1, C.windFunnelling, c.windFunnelling);
+  text(p1, c.loadConcerns, C.loadConcerns, 'Load concerns/recent changes');
+  picks(p1, C.pruning, c.pruning);
+  if (c.pruning.includes('Other')) text(p1, c.pruningOther, C.pruningOther, 'Pruning: other');
+  text(p1, c.lcrPct, C.lcr);
+
+  /* ---- Conditions: branches, trunk, roots ---- */
+  const PART_LABEL = {branches:'Branches', trunk:'Trunk', roots:'Roots'};
+  for (const part of ['branches','trunk','roots']){
+    const sec = rec[part], P = M[part];
+    if (sec.noConcerns){ box(p1, P.noConcerns, true); continue; }
+    for (const [k, pos] of Object.entries(P.cond)) box(p1, pos, sec.cond[k] && sec.cond[k].on);
+    for (const [key, [x0, x1, base, unit]] of Object.entries(P.text)){
+      const [k, f] = key.split('.'), cnd = sec.cond[k];
+      if (!cnd) continue;
+      const plain = !('on' in cnd);                          // plain-text lines have no tick box
+      if (!plain && !cnd.on) continue;
+      const v = cnd[f];
+      const item = COND[part].find(i => i.k === k);
+      text(p1, unit === '%' || unit == null ? v : withUnit(v, unit), [x0, x1, base], `${PART_LABEL[part]}: ${item ? item.label : k}`);
+    }
+    if (part === 'roots') picks(p1, P.soil, sec.soil);
+  }
+
+  /* ---- Failure blocks (page 1) ---- */
+  const targetNo = id => { const i = rec.targets.findIndex(t => t.id === id); return i >= 0 ? String(i + 1) : ''; };
+  const fillBlock = (b, B, title) => {
+    text(p1, b.failureType, B.failureType, `${title}: failure type`);
+    if (B.partSize){ text(p1, withUnit(b.partSizeCm, 'cm'), B.partSize); text(p1, withUnit(b.fallDistanceM, 'm'), B.fallDistance);
+      const li = ENUM.load.indexOf(b.load); if (li >= 0) tickAt(p1, B.load[1][li], B.load[0]); }
+    const lf = ENUM.lof.indexOf(b.lof); if (lf >= 0) tickAt(p1, B.lof[1][lf], B.lof[0]);
+    b.lines.slice(0, 2).forEach((ln, j) => {
+      const L = B.lines[j];
+      text(p1, targetNo(ln.targetId), L.target);
+      text(p1, ln.protection, L.protection, `${title}, target line ${j+1}: protection`);
+      const a = ENUM.loi.indexOf(ln.loi); if (a >= 0) tickAt(p1, L.loi[1][a], L.loi[0]);
+      const q = ENUM.cons.indexOf(ln.consequences); if (q >= 0) tickAt(p1, L.cons[1][q], L.cons[0]);
+    });
+  };
+  if (!rec.branches.noConcerns){
+    fillBlock(rec.branches.failures[0], M.blocks.branch1, 'Failure type 1');
+    fillBlock(rec.branches.failures[1], M.blocks.branch2, 'Failure type 2');
+  }
+  if (!rec.trunk.noConcerns) fillBlock(rec.trunk.failure, M.blocks.trunk, 'Main trunk failure');
+  if (!rec.roots.noConcerns) fillBlock(rec.roots.failure, M.blocks.roots, 'Main root/soil failure');
+
+  /* ---- Page 2: risk categorisation table (one row per failure block, in form order) ---- */
+  const TB = M.table;
+  const rows = [
+    !rec.branches.noConcerns && {b:rec.branches.failures[0], part:'Branches'},
+    !rec.branches.noConcerns && {b:rec.branches.failures[1], part:'Branches'},
+    !rec.trunk.noConcerns && {b:rec.trunk.failure, part:'Trunk'},
+    !rec.roots.noConcerns && {b:rec.roots.failure, part:'Root collar, roots or soil'},
+    {b:rec.extra, part:rec.extra.part || ''},
+  ];
+  rows.forEach((r, i) => {
+    if (!r) return;
+    const {b} = r, used = b.lines.some(l => l.loi || l.consequences || l.targetId);
+    if (!b.failureType && !b.lof && !used) return;
+    const top = TB.subRows[2*i], bot = TB.subRows[2*i + 2];
+    block(p2, r.part, TB.part, top, bot, null, 7);
+    block(p2, b.failureType, TB.failure, top, bot, `Table row ${i+1}: failure type`, 7);
+    b.lines.slice(0, 2).forEach((ln, j) => {
+      const st = TB.subRows[2*i + j], sb = TB.subRows[2*i + j + 1];
+      if (!(ln.targetId || ln.loi || ln.consequences)) return;
+      const ti = rec.targets.findIndex(t => t.id === ln.targetId);
+      if (ti >= 0) text(p2, `${ti+1}${rec.targets[ti].description ? ' ' + rec.targets[ti].description : ''}`, [TB.target[0] + 1, TB.target[1], sb - 4.5], null, {size:6.5, min:5});
+      const at = (cols, idx) => { if (idx >= 0) cellTick(p2, cols[idx], cols[idx+1], st, sb); };
+      at(TB.lof, ENUM.lof.indexOf(b.lof));
+      at(TB.loi, ENUM.loi.indexOf(ln.loi));
+      const {fi, rating} = RISK.line(b.lof, ln.loi, ln.consequences);
+      at(TB.fi, RISK.FI.indexOf(fi));
+      at(TB.cons, ENUM.cons.indexOf(ln.consequences));
+      if (rating) text(p2, rating, [TB.risk[0], TB.risk[1], sb - 4.5], null, {size:7, bold:true, centre:true});
+    });
+  });
+
+  /* ---- Overall, notes, mitigation, wrap-up ---- */
+  const ov = overallOf(rec);
+  pick(p2, M.overall, ov.effective);
+  if (ov.overridden) overflow.push({label:'Overall tree risk rating', text:`${ov.effective}: overridden by the assessor (calculated: ${ov.computed || 'none'}). Reason: ${rec.overall.overrideReason.trim()}`});
+
+  if (rec.notes){
+    const lines = wrap(rec.notes, M.notes.x[1] - M.notes.x[0], 8.5), n = M.notes.baselines.length;
+    const show = lines.slice(0, n);
+    if (lines.length > n){
+      const tail = ' … (see p. 3)', w = M.notes.x[1] - M.notes.x[0];
+      let last = show[n-1];
+      while (last && font.widthOfTextAtSize(last + tail, 8.5) > w) last = last.replace(/\s*\S+$/, '');
+      show[n-1] = last + tail;
+      overflow.push({label:'Notes, explanations, descriptions', text:pdfSafe(rec.notes)});
+    }
+    show.forEach((l, i) => p2.drawText(l, {x:M.notes.x[0] + 1, y:H - M.notes.baselines[i], size:8.5, font, color:INK}));
+  }
+
+  const MI = M.mitigation;
+  rec.mitigation.forEach((m, i) => {
+    const top = MI.rows[i], bot = MI.rows[i+1];
+    if (m.text){
+      if (i === 0) p2.drawRectangle({x:MI.text[0], y:H - bot + 1, width:MI.text[1] - MI.text[0], height:bot - top - 2, color:rgb(1,1,1)});
+      text(p2, m.text, [MI.text[0] + 1, MI.text[1], bot - 4.2], `Mitigation option ${i+1}`, {size:8.5, min:6});
+    }
+    if (m.residual) text(p2, m.residual, [MI.residual[0], MI.residual[1], bot - 4.2], null, {size:8.5, bold:true, centre:true});
+  });
+
+  picks(p2, M.limits, rec.limitations.flags);
+  text(p2, rec.limitations.describe, M.limitsDescribe, 'Inspection limitations: describe');
+  pick(p2, M.data, rec.data.status);
+  if (rec.data.status === 'Preliminary') text(p2, rec.data.advancedReason, M.dataReason, 'Advanced assessment: type/reason');
+  text(p2, rec.reassess.value, M.reassess);
+  if (rec.reassess.value != null) ring(p2, M.reassessUnit[rec.reassess.unit]);
+
+  /* ---- Sketch drawn over the page 2 diagrams ---- */
+  for (const m of (rec.sketch || [])) pdfMark(p2, m, H, bold);
+
+  /* ---- Continuation page for anything that didn't fit ---- */
+  if (overflow.length){
+    const pg = doc.addPage([p1.getWidth(), H]), W = pg.getWidth(), L = 40, R = W - 40;
+    let y = 60;
+    const line = (s, f = font, size = 10, colour = rgb(0.1,0.1,0.1)) => { pg.drawText(s, {x:L, y:H - y, size, font:f, color:colour}); y += size + 4; };
+    line('Continuation sheet', bold, 14);
+    line(pdfSafe(`Tree ${h.treeNo || '—'}  ·  ${h.species || ''}  ·  ${fmtDate(h.date)}  ·  ${h.client || ''}`), font, 10);
+    y += 8;
+    for (const o of overflow){
+      if (y > H - 80) break;
+      line(pdfSafe(o.label), bold, 10);
+      for (const l of wrap(o.text, R - L, 10)){ if (y > H - 80) break; line(l, font, 10, INK); }
+      y += 6;
+    }
+    pg.drawText('Entries too long for the form. Data sheet based on the ISA Basic Tree Risk Assessment Form V3 (© 2025 ISA). For data collection and analysis; not a report.',
+      {x:L, y:30, size:7, font, color:rgb(0.35,0.35,0.35), maxWidth:R - L});
+  }
+  /* ---- Re-impose every page onto A4 portrait (the form is US Letter): scaled to fit, centred ---- */
+  const a4 = await PDFDocument.create();
+  const [AW, AH] = PageSizes.A4;
+  const filled = await PDFDocument.load(await doc.save());   // save first so the added fonts are written
+  const embedded = await a4.embedPages(filled.getPages());
+  for (const ep of embedded){
+    const k = Math.min(AW / ep.width, AH / ep.height);
+    a4.addPage([AW, AH]).drawPage(ep, {x:(AW - ep.width*k)/2, y:(AH - ep.height*k)/2, xScale:k, yScale:k});
+  }
+  a4.setTitle(pdfSafe(`Basic Tree Risk Assessment: Tree ${h.treeNo || ''} ${h.species || ''}`));
+  a4.setProducer('FieldArbor BTRA');
+  return {bytes: await a4.save(), overflow: overflow.length};
+}
+
+/* ============================================================
+   In-page tests: open BTRA.html#test
+   ============================================================ */
+function runTests(){
+  const out = []; let pass = 0, fail = 0;
+  const eq = (name, got, want) => { const ok = got === want; ok ? pass++ : fail++; out.push({ok, name, got, want}); };
+  // Expected values transcribed independently from the V3 form (rows top to bottom, columns left to right).
+  const M1x = {Imminent:'Unlikely|Somewhat likely|Likely|Very likely', Probable:'Unlikely|Unlikely|Somewhat likely|Likely',
+               Possible:'Unlikely|Unlikely|Unlikely|Somewhat likely', Improbable:'Unlikely|Unlikely|Unlikely|Unlikely'};
+  const M2x = {'Very likely':'Low|Moderate|High|Extreme', 'Likely':'Low|Moderate|High|High',
+               'Somewhat likely':'Low|Low|Moderate|Moderate', 'Unlikely':'Low|Low|Low|Low'};
+  for (const [r, row] of Object.entries(M1x)) row.split('|').forEach((w, c) => eq(`M1 ${r} + ${ENUM.loi[c]}`, RISK.fi(r, ENUM.loi[c]), w));
+  for (const [r, row] of Object.entries(M2x)) row.split('|').forEach((w, c) => eq(`M2 ${r} + ${ENUM.cons[c]}`, RISK.rate(r, ENUM.cons[c]), w));
+  // Spot checks from the brief
+  eq('Spot: Imminent + High', RISK.fi('Imminent','High'), 'Very likely');
+  eq('Spot: Very likely + Severe', RISK.rate('Very likely','Severe'), 'Extreme');
+  eq('Spot: Probable + Medium', RISK.fi('Probable','Medium'), 'Somewhat likely');
+  eq('Spot: Somewhat likely + Severe', RISK.rate('Somewhat likely','Severe'), 'Moderate');
+  eq('Spot: Likely + Severe (not Extreme)', RISK.rate('Likely','Severe'), 'High');
+  for (const loi of ENUM.loi) for (const c of ENUM.cons) eq(`Spot: Improbable + ${loi} + ${c}`, RISK.line('Improbable', loi, c).rating, 'Low');
+  eq('Incomplete line has no rating', RISK.line('Imminent', null, 'Severe').rating, null);
+  eq('Highest ordering', RISK.highest(['Moderate','Low','Extreme','High']), 'Extreme');
+  // Behaviour: overall = highest row; override needs a reason
+  const t = newRecord();
+  const b1 = t.branches.failures[0], tr = t.trunk.failure;
+  b1.lof = 'Probable'; Object.assign(b1.lines[0], {targetId:t.targets[0].id, loi:'Medium', consequences:'Severe'});   // Moderate
+  tr.lof = 'Imminent'; Object.assign(tr.lines[0], {targetId:t.targets[1].id, loi:'High', consequences:'Significant'}); // High
+  Object.assign(tr.lines[1], {loi:'High'});                                                                             // incomplete
+  eq('Rows: only complete lines', catRows(t).length, 2);
+  eq('Rows: sorted highest first', catRows(t)[0].rating, 'High');
+  eq('Overall = highest row', overallOf(t).effective, 'High');
+  t.overall.override = 'Extreme';
+  eq('Override without reason not applied', overallOf(t).effective, 'High');
+  eq('Override without reason flagged', overallOf(t).needsReason, true);
+  t.overall.overrideReason = 'Hollow stem, recent storm damage';
+  eq('Override with reason applied', overallOf(t).effective, 'Extreme');
+  eq('Override badge flag', overallOf(t).overridden, true);
+  t.overall = {override:null, overrideReason:''};
+  t.trunk.noConcerns = true;
+  eq('"No concerns" section excluded', overallOf(t).effective, 'Moderate');
+  t.trunk.noConcerns = false;
+  // Behaviour: target rename propagates; clearing an in-use target clears references
+  t.targets[0].description = 'Pedestrians';
+  eq('Rename propagates to rows', catRows(t).find(r => r.lineId === b1.lines[0].id).target, '#1 — Pedestrians');
+  clearTarget(t, 0);
+  eq('Clear target removes references', b1.lines[0].targetId, null);
+  eq('Other references untouched', tr.lines[0].targetId, t.targets[1].id);
+  document.getElementById('app').innerHTML = `<section class="card"><h2>Tests: ${fail ? `<span class="t-fail">${fail} failed</span>` : `<span class="t-pass">all ${pass} passed</span>`}</h2>
+    <ol style="font-size:14px">${out.map(r => `<li class="${r.ok ? 't-pass' : 't-fail'}">${r.ok ? '✓' : '✗'} ${esc(r.name)}${r.ok ? '' : ` — got ${esc(r.got)}, want ${esc(r.want)}`}</li>`).join('')}</ol>
+    <p><a href="./" onclick="location.hash='';location.reload();return false">Back to the app</a></p></section>`;
+  window.__testResult = {pass, fail};
+}
+
+/** Upgrade older records to the current schema. Fills any missing keys from a fresh record. */
+function migrate(rec){
+  if (rec.schemaVersion < 2){                 // v2: matched to the V3 PDF
+    if (rec.crown && rec.crown.foliage === 'Present') rec.crown.foliage = null;
+    if (rec.crown && rec.crown.vines) rec.crown.vinesOn = true;
+    delete rec.overallResidual;
+  }
+  if (rec.schemaVersion < 3){                 // v3: capped to the form's rows; spare row becomes a block
+    delete rec.manualRows;
+    const empty = o => !o.description && !o.zone && !o.occupancy;
+    while (rec.targets.length > MAX_TARGETS && empty(rec.targets[rec.targets.length - 1])) rec.targets.pop();
+    while (rec.targets.length < MAX_TARGETS) rec.targets.push(newTarget());
+    const blank = l => !l.targetId && !l.protection && !l.loi && !l.consequences;
+    [...(rec.branches.failures || []), rec.trunk.failure, rec.roots.failure].forEach(b => {
+      while (b.lines.length > LINES_PER_BLOCK && blank(b.lines[b.lines.length - 1])) b.lines.pop();
+      while (b.lines.length < LINES_PER_BLOCK) b.lines.push(newLine());
+    });
+  }
+  const fresh = newRecord();
+  (function fill(dst, src){
+    for (const k in src){
+      if (!(k in dst)) dst[k] = src[k];
+      else if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k]) && dst[k] && typeof dst[k] === 'object') fill(dst[k], src[k]);
+    }
+  })(rec, fresh);
+  if (!Array.isArray(rec.sketch)) rec.sketch = null;      // earlier builds kept a placeholder id here
+  rec.schemaVersion = SCHEMA_VERSION;
+  return rec;
+}
+/* ============================================================
+   Boot
+   ============================================================ */
+(async function boot(){
+  const mode = await Store.init();
+  if (mode !== 'idb') $('#storage-msg').innerHTML = `<div class="note">${mode === 'ls'
+      ? 'This browser is limiting storage: jobs are kept, sketches may not be. Save a backup regularly.'
+      : 'This browser is not letting the app save. Nothing is kept between visits, so save a backup before closing.'}</div>`;
+  try { prefs = Object.assign(prefs, await Store.get('prefs') || {}); } catch(e){}
+  try { kept = (await Store.get('kept')) || []; } catch(e){}
+  let j; try { j = await Store.get('job'); } catch(e){}
+  if (!j){                                             // first run: bring across a single assessment from the earlier data sheet, if there is one
+    j = newJob();
+    let old; try { old = await Store.get('current'); } catch(e){}
+    if (old && old.schemaVersion){ const h = old.header || {}; Object.assign(j, {client:h.client || '', street:h.location || '', date:h.date || j.date, assessor:h.assessor || j.assessor, tools:h.tools || j.tools}); old.header.location = ''; j.trees = [old]; }
+  }
+  J = normJob(j);
+  if (location.hash === '#test'){ $('#sheet').hidden = false; return runTests(); }
+  try { const t = localStorage.getItem('btra-tab'); if (['job','trees','save'].includes(t)) tab = t; } catch(e){}
+  renderMain(); updateSaveStatus();
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+})();
+
+</script>
+</body>
+</html>

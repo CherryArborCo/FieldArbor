@@ -1,6 +1,6 @@
 // FieldArbor: offline cache for the launcher and every tool. Network first, falls back to the cached copy when there's no signal.
-const CACHE = 'fieldarbor-v1';
-const PAGES = ['./', './index.html', './ArborField.html', './ArborLean.html', './ArborTally.html', './theme.css'];
+const CACHE = 'fieldarbor-v2';
+const PAGES = ['./', './index.html', './ArborField.html', './ArborLean.html', './ArborTally.html', './BTRA.html', './theme.css'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(PAGES)).then(() => self.skipWaiting()));
 });
