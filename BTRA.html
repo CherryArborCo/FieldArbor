@@ -8,6 +8,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>BTRA · FieldArbor</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@500&family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&display=swap" rel="stylesheet">
@@ -86,7 +87,7 @@ nav.tabs button.on svg{color:var(--cherry)}
 .tp.add{border-style:dashed;font-size:20px}
 .secs{padding-top:4px;padding-bottom:4px}
 .secs button{flex:none;border:0;background:none;color:var(--navy);font-size:14px;font-weight:500;padding:8px 8px;min-height:36px}
-.sheet .in{padding:12px var(--gut) calc(40px + env(safe-area-inset-bottom,0px));max-width:720px;margin:0 auto}
+.sheet .in{padding:12px var(--gut) calc(96px + env(safe-area-inset-bottom,0px));max-width:720px;margin:0 auto}
 section.card{scroll-margin-top:var(--sh,150px)}
 section.card>h2{font-size:22px;margin:0 0 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 
@@ -156,6 +157,19 @@ table.m td.hl{outline:3px solid var(--cherry);outline-offset:-3px;font-weight:70
 .skprev canvas{display:block;margin:0 auto 6px;width:100%;max-width:300px;height:auto;border-radius:4px}
 .skprev span{font-weight:700;color:var(--navy)}
 
+/* Photos: floating camera button on the tree page, numbered thumbnails, full-screen viewer */
+.fab{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:4;width:62px;height:62px;border-radius:50%;border:0;background:var(--cherry);color:#fff;display:grid;place-items:center;box-shadow:0 3px 10px rgba(30,42,59,.28)}
+.fab svg{width:30px;height:30px}
+.fab:active{transform:scale(.95)}
+.phgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:0;padding:0;background:var(--tint)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph b{position:absolute;left:5px;bottom:5px;background:rgba(30,42,59,.82);color:#fff;font:500 12px var(--font-mono);padding:2px 7px;border-radius:6px}
+.viewer{position:fixed;inset:0;z-index:50;background:#14181F;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px calc(12px + env(safe-area-inset-bottom,0px))}
+.viewer .vn{color:#fff;font:500 15px var(--font-mono);text-align:center}
+.viewer img{flex:1;min-height:0;width:100%;object-fit:contain}
+.viewer .vb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+
 /* Sketch editor (same tools as photo markup in Quote) */
 .mk{position:fixed;inset:0;z-index:55;background:var(--mk-bg,#14181F);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px)}
 .mkstage{flex:1;min-height:0;display:grid;place-items:center;padding:8px;position:relative}
@@ -187,6 +201,7 @@ table.m td.hl{outline:3px solid var(--cherry);outline-offset:-3px;font-weight:70
 <div class="shead" id="shead"><header><button class="back" data-act="closeTree" aria-label="Back to trees"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="tt"><h2 id="tb-title">Tree</h2><div class="base"><span id="tb-sp"></span> · <span class="savest"></span></div></div><span id="tb-risk"></span></header>
 <div class="subnav" id="subnav"></div></div>
 <div class="in"><div id="app"></div></div>
+<button class="fab" data-act="cam" aria-label="Take photos of this tree"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
 </div>
 
 <div class="mk" id="mk" hidden>
@@ -197,7 +212,10 @@ table.m td.hl{outline:3px solid var(--cherry);outline-offset:-3px;font-weight:70
 <div class="mkrow" id="mkcols"></div>
 <div class="mkrow mkact"><button class="btn alt" data-act="mkCancel">Cancel</button><button class="btn cherry" data-act="mkSave">Save</button></div>
 </div></div>
+<div class="viewer" id="viewer" hidden></div>
+<input type="file" id="f-gal" accept="image/*" multiple hidden>
 <div class="toast" id="toast" role="status"></div>
+<script src="camera.js"></script>
 <script>
 'use strict';
 /* ============================================================
@@ -717,12 +735,25 @@ function secWrap(){
     ${seg('data.status', ENUM.dataStatus, 'Data')}
     ${R.data.status === 'Preliminary' ? fText('data.advancedReason','Advanced assessment recommended: type / reason') : ''}
     <div class="row">${fNum('reassess.value','Reassessment recommended in','',{min:0})}${seg('reassess.unit', ENUM.tfUnit, ' ', {nowrap:true})}</div>
+  </section>`;
+}
+/* Evidence photos: kept with the tree, not printed on the ISA form; named T1-1, T1-2… in the ZIP */
+const treeNo = i => String(J.trees[i].header.treeNo || i + 1).replace(/[^A-Za-z0-9]/g, '') || String(i + 1);
+function secPhotos(){
+  const n = treeNo(cur);
+  return `<section class="card" id="s-photos"><h2>Photos</h2>
+    ${R.photos.length ? `<div class="phgrid">${R.photos.map((p, k) => `<button class="ph" data-act="viewPh" data-v="${k}" aria-label="Photo T${esc(n)}-${k+1}"><img data-pid="${esc(p.id)}" alt=""><b>T${esc(n)}-${k+1}</b></button>`).join('')}</div>`
+      : '<p class="muted" style="margin-top:0">Evidence photos for this tree, separate from the ISA form. They go in the ZIP named T' + esc(n) + '-1, T' + esc(n) + '-2…</p>'}
+    <div class="grid2" style="margin-top:10px"><button type="button" class="btn alt" data-act="cam">Camera</button><button type="button" class="btn alt" data-act="gal">Gallery</button></div>
   </section>
   <div class="grid2"><button type="button" class="btn cherry" data-act="pdfOne">Save PDF</button><button type="button" class="btn danger" data-act="delTree">Delete tree</button></div>`;
 }
+const urls = new Map();
+async function photoURL(id){ if (urls.has(id)) return urls.get(id); const b = await Store.getBlob(id); if (!b) return ''; const u = URL.createObjectURL(b); urls.set(id, u); return u; }
+function hydrate(root){ root.querySelectorAll('img[data-pid]').forEach(im => photoURL(im.dataset.pid).then(u => { if (u) im.src = u; }).catch(() => {})); }
 
 /* ---------- Tree page ---------- */
-const SECS = [['s-header','Tree'],['s-targets','Targets'],['s-site','Site'],['s-crown','Crown'],['s-branches','Branches'],['s-trunk','Trunk'],['s-roots','Roots'],['s-analysis','Analysis'],['s-wrap','Wrap-up']];
+const SECS = [['s-header','Tree'],['s-targets','Targets'],['s-site','Site'],['s-crown','Crown'],['s-branches','Branches'],['s-trunk','Trunk'],['s-roots','Roots'],['s-analysis','Analysis'],['s-wrap','Wrap-up'],['s-photos','Photos']];
 const treeName = (r, i) => 'Tree ' + (r.header.treeNo || (i + 1));
 function renderSub(){
   $('#subnav').innerHTML = `<div class="tps">${J.trees.map((r, i) => {
@@ -738,10 +769,11 @@ function render(){
     partSection('branches','s-branches','Branches') +
     partSection('trunk','s-trunk','Trunk') +
     partSection('roots','s-roots','Root collar, roots &amp; soil') +
-    secAnalysis() + secWrap();
+    secAnalysis() + secWrap() + secPhotos();
   sh.scrollTop = y;
   liveUpdate();
   skPreview();
+  hydrate($('#app'));
 }
 // Lightweight updates that must not steal focus (called on every keystroke).
 function liveUpdate(){
@@ -791,6 +823,7 @@ function renderMain(){
   $('#tabs').innerHTML = [['job','Job'],['trees','Trees · ' + J.trees.length],['save','Save']].map(([k, l]) =>
     `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${esc(l)}</button>`).join('');
   $('#view').innerHTML = tab === 'job' ? vJob() : tab === 'trees' ? vTrees() : vSave();
+  if (tab === 'save') showUsage();
   try { localStorage.setItem('btra-tab', tab); } catch(e){}
 }
 const jf = (k, l, type = 'text', ph = '') => `<label class="field"><span>${l}</span><input type="${type}" data-job="${k}" value="${esc(J[k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
@@ -810,19 +843,21 @@ function vTrees(){
     }).join('')}<button class="tree add" data-act="addTree">+ Add tree</button>`;
 }
 function vSave(){
-  const n = J.trees.length;
+  const n = J.trees.length, np = J.trees.reduce((a, t) => a + t.photos.length, 0);
   return `<h2>Save</h2>
-    <div class="card"><h3>ISA forms</h3><p class="muted" style="margin-top:0">One A4 PDF with every tree on ISA's V3 form: two pages per tree, plus a continuation page when an entry is too long for its box.</p>
-      <button class="btn cherry wide" data-act="pdfAll"${n ? '' : ' disabled'}>Save PDF · ${n} tree${n === 1 ? '' : 's'}</button>
+    <div class="card"><h3>Job folder</h3><p class="muted" style="margin-top:0">One ZIP that unzips to <b>${esc(yymmdd())}-FLD</b>, ready to drop into the site folder: the ISA forms PDF, <b>Photos/</b> named T1-1, T1-2… (${np} photo${np === 1 ? '' : 's'}), and the job data so it can be opened here again.</p>
+      <button class="btn cherry wide" data-act="saveZip"${n ? '' : ' disabled'}>Save ZIP</button>
+      <div class="grid2" style="margin-top:10px"><button class="btn alt" data-act="pdfAll"${n ? '' : ' disabled'}>PDF only</button><button class="btn alt" data-act="openBackup">Open ZIP</button></div>
       <button class="lnk" data-act="changeForm">Change form PDF</button></div>
-    <div class="card"><h3>Backup</h3><p class="muted" style="margin-top:0">Everything saves on this phone as you go. A backup is a copy to keep, or to open on another device.</p>
-      <div class="grid2"><button class="btn alt" data-act="saveBackup">Save backup</button><button class="btn alt" data-act="openBackup">Open backup</button></div></div>
     <div class="card"><h3>Jobs on this phone</h3>
       <button class="btn alt wide" data-act="newJob">New job</button>
       ${kept.length ? kept.map((k, i) => `<div class="kjob"><button class="kjo" data-act="openKept" data-v="${i}"><b>${esc(k.client || 'Untitled job')}</b><span class="muted">${esc([k.street, k.suburb].filter(Boolean).join(', ') || 'No address')} · ${k.trees.length} tree${k.trees.length === 1 ? '' : 's'} · ${esc(fmtDate(k.date))}</span></button><button class="kjd" data-act="delKept" data-v="${i}">Delete</button></div>`).join('')
-        : '<p class="muted" style="margin-bottom:0">New job and Open backup put the current job aside here, so nothing is lost.</p>'}
+        : '<p class="muted">New job and Open ZIP put the current job aside here, so nothing is lost.</p>'}
+      <p class="muted" id="usage" style="margin-bottom:0"></p>
     </div>`;
 }
+function showUsage(){ const el = $('#usage'); if (!el || !navigator.storage || !navigator.storage.estimate) return;
+  navigator.storage.estimate().then(e => { if (el.isConnected) el.textContent = `About ${(e.usage / 1048576).toFixed(e.usage < 10485760 ? 1 : 0)} MB used on this phone, mostly photos.`; }).catch(() => {}); }
 document.addEventListener('input', e => {
   const k = e.target.dataset.job; if (!k) return;
   J[k] = e.target.value; touch();
@@ -892,7 +927,7 @@ const ACTIONS = {
   delTree(){
     const i = cur, r = J.trees[i];
     if (!confirm(`Delete ${treeName(r, i)}${r.header.species ? ' (' + r.header.species + ')' : ''}? This can't be undone.`)) return;
-    J.trees.splice(i, 1);
+    J.trees.splice(i, 1); dropPhotos([r]);
     J.trees.forEach((t, k) => { if (k >= i && t.header.treeNo === String(k + 2)) t.header.treeNo = String(k + 1); });  // keep automatic numbers in order
     touch(); toast('Tree deleted');
     if (J.trees.length) openTree(Math.min(i, J.trees.length - 1)); else closeTree();
@@ -926,11 +961,23 @@ const ACTIONS = {
   pdfAll(){ exportPdf('all'); },
   pdfOne(){ exportPdf(cur); },
   changeForm(){ getIsaFormBytes(true).then(b => { if (b) toast('Form saved on this phone'); }); },
-  saveBackup(){ saveBackup().catch(e => { console.error(e); toast('Could not save the backup'); }); },
+  saveZip(){ saveZip().catch(e => { console.error(e); toast('ZIP failed: ' + e.message); }); },
+  cam(){
+    if (Store.mode !== 'idb'){ toast('This browser is blocking storage, so photos can\'t be kept'); return; }
+    if (!window.FieldCam){ toast('Camera not loaded. Open BTRA once with signal.'); return; }
+    const rec = R, n = treeNo(cur);
+    FieldCam.open({tag:`T${n} · ${base()}`, count:() => `T${n} · ${rec.photos.length} photo${rec.photos.length === 1 ? '' : 's'}`,
+      onPhoto:(b, m) => keepPhoto(rec, b, m), onClose:() => { if (R === rec) render(); }});
+  },
+  gal(){ if (Store.mode !== 'idb'){ toast('This browser is blocking storage, so photos can\'t be kept'); return; } $('#f-gal').click(); },
+  viewPh(b, v){ viewPhoto(+v); },
+  vClose(){ $('#viewer').hidden = true; },
+  savePh(b, v){ const k = +v, p = R.photos[k]; Store.getBlob(p.id).then(bl => bl ? saveFile(new File([bl], `${base()}-${yymmdd()}-T${treeNo(cur)}-${k + 1}.jpg`, {type:'image/jpeg'})) : toast('Photo not found')).then(ok => { if (ok) toast('Photo saved'); }).catch(() => toast('Could not save the photo')); },
+  delPh(b, v){ const k = +v; if (!confirm(`Delete photo T${treeNo(cur)}-${k + 1}? This can't be undone.`)) return; const [p] = R.photos.splice(k, 1); Store.delBlob(p.id).catch(() => {}); touch(); $('#viewer').hidden = true; render(); toast('Photo deleted'); },
   openBackup(){ openBackup().catch(e => { console.error(e); toast('Could not open that file'); }); },
   newJob(){ putAside(); J = newJob(); touch(); tab = 'job'; renderMain(); toast('New job started'); },
   openKept(b, v){ const j = kept.splice(+v, 1)[0]; putAside(); J = normJob(j); saveKept(); touch(); tab = 'trees'; renderMain(); toast('Opened ' + (J.client || 'job')); },
-  delKept(b, v){ const k = kept[+v]; if (!confirm(`Delete ${k.client || 'this job'} (${k.trees.length} tree${k.trees.length === 1 ? '' : 's'}) from this phone? This can't be undone.`)) return; kept.splice(+v, 1); saveKept(); renderMain(); },
+  delKept(b, v){ const k = kept[+v]; if (!confirm(`Delete ${k.client || 'this job'} (${k.trees.length} tree${k.trees.length === 1 ? '' : 's'}) from this phone? This can't be undone.`)) return; kept.splice(+v, 1); dropPhotos(k.trees); saveKept(); renderMain(); },
   sketch(){ skOpen(); },
   mkTool(b, v){ edCommit(); MK.tool = v; mkBar(); },
   mkCol(b, v){ MK.col = v; if (ED){ ED.col = v; edPlace(); } mkBar(); },
@@ -939,6 +986,22 @@ const ACTIONS = {
   mkCancel(){ edClose(); skClose(); },
   mkSave(){ edCommit(); MK.cur = null; R.sketch = MK.marks.length ? clone(MK.marks) : null; touch(); skClose(); render(); toast(MK.marks.length ? 'Sketch saved' : 'Sketch cleared'); },
 };
+/* ---------- photos ---------- */
+const newPid = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+async function keepPhoto(rec, blob, meta){ const id = newPid(); await Store.putBlob(id, blob); rec.photos.push({id, ...meta}); touch(); }
+function dropPhotos(trees){ trees.forEach(t => (t.photos || []).forEach(p => Store.delBlob(p.id).catch(() => {}))); }
+async function viewPhoto(k){
+  const p = R.photos[k]; if (!p) return; const u = await photoURL(p.id), v = $('#viewer');
+  v.innerHTML = `<div class="vn">T${esc(treeNo(cur))}-${k + 1}</div><img src="${esc(u)}" alt="Tree photo"><div class="vb"><button class="btn danger" data-act="delPh" data-v="${k}">Delete</button><button class="btn alt" data-act="savePh" data-v="${k}">Save</button><button class="btn" data-act="vClose">Close</button></div>`;
+  v.hidden = false;
+}
+document.addEventListener('change', async e => {
+  if (e.target.id !== 'f-gal' || !e.target.files.length) return;
+  const files = [...e.target.files], rec = R; e.target.value = '';
+  toast(`Adding ${files.length} photo${files.length === 1 ? '' : 's'}…`);
+  const {n, bad} = await FieldCam.gallery(files, {tag:`T${treeNo(cur)} · ${base()}`, onPhoto:(b, m) => keepPhoto(rec, b, m)});
+  if (R === rec) render(); toast(bad ? `Added ${n}, ${bad} couldn't be read` : `Added ${n} photo${n === 1 ? '' : 's'}`);
+});
 /** Put the current job aside in "Jobs on this phone" (only if it has anything in it). */
 function putAside(){ if (hasContent(J)){ kept.unshift(clone(J)); saveKept(); } }
 
@@ -1084,39 +1147,79 @@ function formRec(i){
     location:[addr, r.header.location].filter(s => s && s.trim()).join(' · '), treeNo:r.header.treeNo || String(i + 1)});
   return r;
 }
+/** Filled ISA forms for 'all' trees or one index, as PDF bytes; null if no form was picked. */
+async function pdfBytes(which){
+  if (typeof PDFLib === 'undefined') throw new Error('The PDF tool needs signal the first time. Open BTRA once with signal, then it works offline.');
+  const form = await getIsaFormBytes(false);
+  if (!form) return null;
+  const idx = which === 'all' ? J.trees.map((_, i) => i) : [which];
+  const out = await PDFLib.PDFDocument.create(); let over = 0;
+  for (const i of idx){
+    const {bytes, overflow} = await buildIsaPdf(formRec(i), form); over += overflow;
+    const d = await PDFLib.PDFDocument.load(bytes);
+    (await out.copyPages(d, d.getPageIndices())).forEach(p => out.addPage(p));
+  }
+  out.setTitle(pdfSafe(`Basic Tree Risk Assessment: ${J.client || ''}`)); out.setProducer('FieldArbor BTRA');
+  return {bytes: await out.save(), over};
+}
+const overNote = n => n ? ` · ${n} long entr${n > 1 ? 'ies' : 'y'} on continuation pages` : '';
 async function exportPdf(which){
   try {
-    if (typeof PDFLib === 'undefined') throw new Error('The PDF tool needs signal the first time. Open BTRA once with signal, then it works offline.');
-    await saveNow();
-    const form = await getIsaFormBytes(false);
-    if (!form){ toast('No form selected'); return; }
-    toast('Filling the form…');
-    const idx = which === 'all' ? J.trees.map((_, i) => i) : [which];
-    const out = await PDFLib.PDFDocument.create(); let over = 0;
-    for (const i of idx){
-      const {bytes, overflow} = await buildIsaPdf(formRec(i), form); over += overflow;
-      const d = await PDFLib.PDFDocument.load(bytes);
-      (await out.copyPages(d, d.getPageIndices())).forEach(p => out.addPage(p));
-    }
-    out.setTitle(pdfSafe(`Basic Tree Risk Assessment: ${J.client || ''}`)); out.setProducer('FieldArbor BTRA');
-    const one = which !== 'all' ? '-T' + String(formRec(which).header.treeNo).replace(/[^A-Za-z0-9]/g, '') : '';
+    await saveNow(); toast('Filling the form…');
+    const r = await pdfBytes(which); if (!r){ toast('No form selected'); return; }
+    const one = which !== 'all' ? '-T' + treeNo(which) : '';
     const name = `${base()}-${yymmdd()}-BTRA${one}.pdf`;
-    if (await saveFile(new File([await out.save()], name, {type:'application/pdf'})))
-      toast(`Saved ${name}` + (over ? ` · ${over} long entr${over > 1 ? 'ies' : 'y'} on continuation pages` : ''));
+    if (await saveFile(new File([r.bytes], name, {type:'application/pdf'}))) toast(`Saved ${name}` + overNote(r.over));
   } catch(e){ console.error(e); toast('PDF failed: ' + e.message); }
 }
-async function saveBackup(){
-  await saveNow();
-  const name = `${base()}-${yymmdd()}-BTRA.json`;
-  if (await saveFile(new File([JSON.stringify({app:'BTRA', v:1, job:J})], name, {type:'application/json'}))) toast('Backup saved');
+/* Job folder ZIP: <YYMMDD>-FLD/  Base-BTRA.pdf · Photos/T1-1.jpg… · job.json (reopens here with the photos) */
+async function saveZip(){
+  if (typeof JSZip === 'undefined') throw new Error('the ZIP tool needs signal the first time');
+  await saveNow(); toast('Packing the job…');
+  const day = yymmdd(), z = new JSZip(), f = z.folder(`${day}-FLD`);
+  const r = J.trees.length ? await pdfBytes('all') : null;
+  if (r) f.file(`${base()}-BTRA.pdf`, r.bytes);
+  const data = clone(J), used = new Set(); let n = 0, miss = 0;
+  for (const [i, t] of data.trees.entries()){
+    const tn = treeNo(i);
+    for (const [k, p] of t.photos.entries()){
+      let nm = `T${tn}-${k + 1}`, q = 2; while (used.has(nm)) nm = `T${tn}-${k + 1}-${q++}`; used.add(nm);
+      const b = await Store.getBlob(p.id).catch(() => null);
+      if (b){ f.file(`Photos/${nm}.jpg`, b); p.file = `Photos/${nm}.jpg`; n++; } else miss++;
+    }
+  }
+  f.file('job.json', JSON.stringify({app:'BTRA', v:1, job:data}));
+  const blob = await z.generateAsync({type:'blob', compression:'STORE'});      // JPEGs and the PDF are already compressed
+  const name = `${base()}-${day}-BTRA.zip`;
+  if (await saveFile(new File([blob], name, {type:'application/zip'})))
+    toast(`Saved ${name}: ${r ? 'PDF + ' : 'no PDF (form not picked) + '}${n} photo${n === 1 ? '' : 's'}${miss ? `, ${miss} missing` : ''}`);
 }
+/* Open a job ZIP (or an older .json backup). Photos get fresh IDs, so the same ZIP can be opened twice safely. */
 async function openBackup(){
-  const f = await pickFile('.json,application/json'); if (!f) return;
-  let d; try { d = JSON.parse(await f.text()); } catch(e){ toast('Not a BTRA backup'); return; }
+  const f = await pickFile('.zip,.json,application/zip,application/json'); if (!f) return;
+  let d, z = null, root = '';
+  try {
+    if (/\.zip$/i.test(f.name) || /zip/.test(f.type)){
+      if (typeof JSZip === 'undefined') throw new Error('zip tool');
+      z = await JSZip.loadAsync(f);
+      const jf = Object.keys(z.files).find(p => /(^|\/)job\.json$/.test(p));
+      if (!jf){ toast('No BTRA job in that ZIP'); return; }
+      root = jf.replace(/job\.json$/, ''); d = JSON.parse(await z.file(jf).async('string'));
+    } else d = JSON.parse(await f.text());
+  } catch(e){ toast('Could not read that file'); return; }
   const j = d && d.app === 'BTRA' && d.job;
-  if (!j || !Array.isArray(j.trees)){ toast('Not a BTRA backup'); return; }
-  putAside(); J = normJob(j); J.id = uid();               // fresh id, so the same backup can be opened twice safely
-  touch(); tab = 'trees'; renderMain(); toast(`Opened ${J.client || 'job'} · ${J.trees.length} tree${J.trees.length === 1 ? '' : 's'}`);
+  if (!j || !Array.isArray(j.trees)){ toast('Not a BTRA job'); return; }
+  let n = 0;
+  for (const t of j.trees){
+    const keep = [];
+    for (const p of (t.photos || [])){
+      if (z && p.file){ const e = z.file(root + p.file); if (!e) continue; const id = newPid(); await Store.putBlob(id, await e.async('blob')); delete p.file; p.id = id; keep.push(p); n++; }
+      else if (!z) keep.push(p);
+    }
+    t.photos = keep;
+  }
+  putAside(); J = normJob(j); J.id = uid();
+  touch(); tab = 'trees'; renderMain(); toast(`Opened ${J.client || 'job'} · ${J.trees.length} tree${J.trees.length === 1 ? '' : 's'}${z ? ` · ${n} photo${n === 1 ? '' : 's'}` : ''}`);
 }
 
 /* ============================================================
@@ -1572,7 +1675,8 @@ function migrate(rec){
       else if (src[k] && typeof src[k] === 'object' && !Array.isArray(src[k]) && dst[k] && typeof dst[k] === 'object') fill(dst[k], src[k]);
     }
   })(rec, fresh);
-  if (!Array.isArray(rec.sketch)) rec.sketch = null;      // earlier builds kept a placeholder id here
+  if (!Array.isArray(rec.sketch)) rec.sketch = null;
+  rec.photos = Array.isArray(rec.photos) ? rec.photos.filter(p => p && p.id && p.time) : [];      // earlier builds kept a placeholder id here
   rec.schemaVersion = SCHEMA_VERSION;
   return rec;
 }
