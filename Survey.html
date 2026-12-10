@@ -231,6 +231,8 @@ table.m td.hl{outline:3px solid var(--cherry);outline-offset:-3px;font-weight:70
 <script src="camera.js"></script>
 <script>
 'use strict';
+/* if help.js or camera.js didn't load (not uploaded yet, or offline before first visit), carry on without them */
+window.FieldHelp = window.FieldHelp || {add(){}, has:() => false, btn:() => '', show(){}, close(){}};
 /* ============================================================
    BTRA: ISA Basic Tree Risk Assessment Form V3, several trees per job.
    Risk logic, data model and form positions from the BTRA V3 data sheet.
@@ -1817,7 +1819,7 @@ async function buildIsaPdf(rec, formBytes){
 }
 
 /* ============================================================
-   In-page tests: open BTRA.html#test
+   In-page tests: open Survey.html#test
    ============================================================ */
 function runTests(){
   const out = []; let pass = 0, fail = 0;

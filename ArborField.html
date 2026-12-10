@@ -214,6 +214,9 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 <script src="camera.js"></script>
 <script>
 'use strict';
+/* if help.js or camera.js didn't load (not uploaded yet, or offline before first visit), carry on without them */
+window.FieldHelp = window.FieldHelp || {add(){}, has:() => false, btn:() => '', show(){}, close(){}};
+window.FieldCam = window.FieldCam || {missing:true, open(){ alert('The camera file (camera.js) is missing from the site. Upload it to GitHub, then reload.'); }, close(){}, gallery: async files => ({n:0, bad:files.length}), leanStep:() => 5, style:() => ({step:5}), pos:() => null, setPos(){}, leanInfo:() => null, stamp:d => String(d)};
 
 (()=>{
 const $=s=>document.querySelector(s);
