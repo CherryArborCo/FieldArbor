@@ -470,10 +470,10 @@ let saveTimer = null, lastSaved = null, saveError = null, dirty = false;
 
 function newJob(){
   return {app:'BTRA', v:1, id:uid(), client:'', street:'', suburb:'', date:todayISO(),
-          assessor:prefs.assessor || '', tools:prefs.tools || '', trees:[], updatedAt:new Date().toISOString()};
+          assessor:prefs.assessor || '', tools:prefs.tools || '', sc:newSC(), trees:[], updatedAt:new Date().toISOString()};
 }
 function normJob(j){
-  const n = Object.assign(newJob(), j || {});
+  const n = Object.assign(newJob(), j || {}); n.sc = Object.assign(newSC(), n.sc || {});
   n.trees = (Array.isArray(n.trees) ? n.trees : []).filter(r => r && r.header).map(r => invNorm(migrate(r)));
   return n;
 }
@@ -618,6 +618,7 @@ function invNorm(r){
   r.inv = Object.assign(newInv(), r.inv);
   if (r.inv.retention === 'Medium') r.inv.retention = 'Moderate';
   if (r.inv.age === 'Over mature') r.inv.age = 'Senescent';
+  if (r.inv.notes){ r.notes = [r.notes, r.inv.notes].filter(Boolean).join('\n'); r.inv.notes = ''; }   // one notes field per tree
   if (!Array.isArray(r.inv.stems) || !r.inv.stems.length) r.inv.stems = [null];
   if (r.btra == null) r.btra = false;
   return r;
@@ -650,7 +651,8 @@ function invSync(r){ const v = r.inv; v.sp = lowerSp(v.sp); r.header.species = s
 
 /* ---------- tree page sections ---------- */
 const dseg = (path, map, label, o = {}) => { const v = getP(R, path); return seg(path, Object.keys(map), label, {help:'-', ...o, hint: v && map[v] ? map[v] : (o.hint || '')}); };
-function secInv(){
+function secInv(){ const h = secInvAll(), i = h.indexOf('<section class="card" id="s-outcome">'), j = h.indexOf('<section class="card" id="s-btra">'); return {top:h.slice(0, i) + h.slice(j), outcome:h.slice(i, j)}; }
+function secInvAll(){
   const v = R.inv, n = treeNo(cur);
   return `<section class="card" id="s-header"><h2>Tree ${esc(n)}</h2>
     <div class="row">${fText('header.treeNo','Tree #')}<div class="f" style="flex:2 1 160px"><span class="lbl">&nbsp;</span>${toggle('inv.adj','On adjoining land')}${FieldHelp.btn('adj','On adjoining land')}</div></div>
@@ -676,18 +678,19 @@ function secInv(){
     ${dseg('inv.sig', D.sig, 'Landscape significance')}
     <div class="f"><span class="lbl">Retention value</span><div class="seg">${Object.keys(D.retention).map(x => `<button type="button" data-act="setRet" data-v="${x}" aria-pressed="${v.retention === x}">${x}</button>`).join('')}</div>
       <div class="hint">${v.retention ? esc(D.retention[v.retention]) + ' ' : ''}${v.retSet ? `<b>Set by you.</b> <button type="button" class="lnk" data-act="autoRet" style="min-height:0;padding:0">Use suggestion${retSuggest(v) ? ' (' + retSuggest(v) + ')' : ''}</button>` : (v.retention ? '<b>Suggested from ULE and significance.</b>' : 'Pick ULE and significance for a suggestion.')}</div></div>
-    ${fText('inv.heritage','Heritage or cultural value')}${fText('inv.ecology','Ecological or habitat value')}${fText('inv.siteFeat','Site features', {ph:'e.g. screens neighbour, landmark, surface roots near paving'})}
+    ${fText('inv.heritage','Heritage or cultural value', {help:'heritage', ph:'e.g. on the significant tree register; memorial planting'})}${fText('inv.ecology','Ecological or habitat value', {help:'ecology', ph:'e.g. 3 small hollows; swift parrot foraging'})}${fText('inv.siteFeat','Site features', {help:'sitefeat', ph:'e.g. screens neighbour; landmark; shade'})}
   </section>
   <section class="card" id="s-outcome"><h2>Outcome</h2>
-    ${fText('inv.defects','Defects observed', {area:true})}
+    ${R.btra && btraDefects(R).length ? `<div class="f"><span class="lbl">From the BTRA (Moderate and above)</span><div class="calc">${btraDefects(R).map(esc).join('<br>')}</div></div>` : ''}
+    ${fText('inv.defects', R.btra ? 'Other defects observed' : 'Defects observed', {area:true})}
     ${seg('inv.rec', D.rec, 'Recommendation')}
     ${fText('inv.works','Works / details', {area:true, help:'works', hint: R.btra && R.mitigation[0].text ? 'Left blank, the schedule uses BTRA mitigation option 1: “' + R.mitigation[0].text.slice(0, 90) + (R.mitigation[0].text.length > 90 ? '…' : '') + '”' : ''})}
     ${seg('inv.priority', D.priority, 'Priority')}
-    ${fText('inv.notes','Notes', {area:true})}
+    ${fText('notes','Notes', {area:true, hint: R.btra ? 'Also printed in the notes on the ISA form.' : ''})}
     ${fText('header.location','Tree location', {area:true, ph:'e.g. front yard, beside the driveway'})}
     <div class="toolbar" style="margin-top:-6px"><button type="button" class="btn alt small" data-act="gps">Use GPS</button><span class="hint" id="gps-msg"></span></div>
   </section>
-  <section class="card" id="s-btra"><h2>ISA BTRA${FieldHelp.btn('btra','ISA BTRA')} ${R.btra ? ratingChip(overallOf().effective) : ''}</h2>
+  <section class="card" id="s-btra"><h2>ISA BTRA${FieldHelp.btn('btra','ISA BTRA')} ${R.btra ? ratingChip(riskOf(R)) : ''}</h2>
     <div class="row" style="align-items:center"><div style="flex:1" class="muted">Basic Tree Risk Assessment on ISA's V3 form for this tree. Its risk rating goes in the schedule.</div>${toggle('btra', R.btra ? 'On' : 'Off')}</div>
     ${R.btra ? `<div class="row" style="margin-top:12px">${fNum('header.timeFrame.value','Time frame','',{min:0})}${seg('header.timeFrame.unit', ENUM.tfUnit, ' ', {nowrap:true})}</div>` : ''}
   </section>`;
@@ -705,20 +708,20 @@ const SCH_COLS = ['Tree no.','Adjoining land','Genus','Species','Common name','O
 function schRows(){
   return J.trees.map((r, i) => {
     invSync(r); const v = r.inv, n = treeNo(i), h = r.header, stems = v.stems.filter(x => x > 0);
-    const ov = r.btra ? overallOf(r).effective : null, works = v.works || (r.btra ? r.mitigation[0].text : '') || '';
+    const ov = r.btra ? riskOf(r) : null, works = v.works || (r.btra ? r.mitigation[0].text : '') || '';
     return ['T' + n, v.adj ? 'Yes' : '', v.genus, v.sp, v.common, v.origin || '', v.age || '', h.heightM ?? '', v.crown ?? '', r1(dshOf(v)) ?? '', stems.length > 1 ? stems.join(', ') : '', v.dab ?? '',
       v.health || '', v.structure || '', v.ule || '', v.sig || '', v.retention || '', v.heritage, v.ecology, v.siteFeat,
-      v.defects, v.rec || '', works, v.priority || '', r1(nrzOf(v)) ?? '', r1(srzOf(v)) ?? '', v.tpz ?? '', ov || '', r.btra ? (r.mitigation[0].residual || '') : '',
-      h.gps ? h.gps.lat : '', h.gps ? h.gps.lng : '', (h.location || '').replace(/\s*\n\s*/g, ' · '), r.photos.map((_, k) => `T${n}-${k + 1}`).join(', '), v.notes];
+      [...(r.btra ? btraDefects(r) : []), v.defects].filter(Boolean).join(' · '), v.rec || '', works, v.priority || '', r1(nrzOf(v)) ?? '', r1(srzOf(v)) ?? '', v.tpz ?? '', ov || '', r.btra ? (r.mitigation[0].residual || '') : '',
+      h.gps ? h.gps.lat : '', h.gps ? h.gps.lng : '', (h.location || '').replace(/\s*\n\s*/g, ' · '), r.photos.map((_, k) => `T${n}-${k + 1}`).join(', '), r.notes || ''];
   });
 }
 function schBook(){
   if (typeof XLSX === 'undefined') throw new Error('the spreadsheet tool needs signal the first time');
   const addr = [J.street, J.suburb].filter(Boolean).join(', ');
-  const aoa = [['Tree schedule', J.client || '', addr, 'Date: ' + fmtDate(J.date), 'Assessor: ' + (J.assessor || ''), 'Zones: AS 4970:2025'], [], SCH_COLS, ...schRows()];
+  const aoa = [['Tree schedule', J.client || '', addr, 'Date: ' + fmtDate(J.date), 'Assessor: ' + (J.assessor || ''), 'Zones: AS 4970:2025'], ['Site conditions', siteSentence()], [], SCH_COLS, ...schRows()];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = SCH_COLS.map(c => ({wch: Math.max(9, Math.min(36, c.length + 2))}));
-  ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:2, c:0}, e:{r:2 + J.trees.length, c:SCH_COLS.length - 1}})};
+  ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:3, c:0}, e:{r:3 + J.trees.length, c:SCH_COLS.length - 1}})};
   const key = [['Descriptor', 'Rating', 'Definition']];
   const add = (name, map) => Object.entries(map).forEach(([k, d]) => key.push([name, k, d]));
   add('Origin', D.origin); add('Age', D.age); add('Health', D.health); add('Structure', D.structure); add('ULE', D.ule);
@@ -755,6 +758,66 @@ FieldHelp.add({
     ['Impact · Very low','Remote chance, e.g. a rarely used site or a well-protected target.'],['Impact · Low','Not likely to impact.'],['Impact · Medium','May or may not impact, with expected odds.'],['Impact · High','Likely to impact; the target is in the path and exposed.'],
     ['Consequences · Negligible','Low-value property damage or disruption; no injury.'],['Consequences · Minor','Low to moderate damage, small disruption, or minor injury.'],['Consequences · Significant','Substantial damage or disruption, or significant injury.'],['Consequences · Severe','Serious injury or death, high-value damage, or major disruption.']], src:'ISA BTRA / TRAQ'},
   's:analysis':{t:'Risk categorisation', p:['Each failure–target line is rated in two steps. Matrix 1: likelihood of failure × likelihood of impact gives the likelihood of failure and impact (Unlikely, Somewhat likely, Likely, Very likely).','Matrix 2: that × consequences gives the risk (Low, Moderate, High, Extreme). The tree\'s overall rating is its highest line; an override needs a reason.'], src:'ISA BTRA form V3'},
+});
+
+/* ---------- BTRA → schedule ---------- */
+/** ISA gives no rating for a tree with no rated failures; Low is the floor (every tree carries some risk). */
+const riskOf = r => overallOf(r).effective || 'Low';
+/** BTRA failures rated Moderate or above, highest first: "Dead limb over footpath (High)". */
+function btraDefects(r){
+  const best = new Map();
+  catRows(r).forEach(x => { const k = x.blockId, cur = best.get(k); if (!cur || RISK.rank(x.rating) > RISK.rank(cur.rating)) best.set(k, x); });
+  return [...best.values()].filter(x => RISK.rank(x.rating) >= RISK.rank('Moderate')).sort((a, b) => RISK.rank(b.rating) - RISK.rank(a.rating))
+    .map(x => `${x.failureType || x.part} (${x.rating})`);
+}
+FieldHelp.add({
+  'heritage':{t:'Heritage or cultural value', p:['Anything that gives the tree historic, commemorative or cultural standing.'], dl:[['Examples','On a heritage register or the council\'s significant tree list · memorial or commemorative planting (e.g. avenue of honour) · historic planting tied to a homestead or church · Aboriginal cultural significance (e.g. scar tree)']]},
+  'ecology':{t:'Ecological or habitat value', p:['What the tree offers wildlife and the local ecosystem.'], dl:[['Examples','Hollows (how many, what size) · nests or dreys · foraging habitat for a threatened species (e.g. blue gum and black gum for swift parrots in Tasmania) · part of remnant bush or a wildlife corridor · locally rare species']]},
+  'sitefeat':{t:'Site features', p:['What the tree does for the site: its function relative to existing features (AS 4970:2025, 2.2.2(j)). Defects and conflicts go elsewhere.'], dl:[['Examples','Screens a neighbour or road · landmark · shade · windbreak · frames a view · stabilises a bank']]},
+});
+/* ---------- Site conditions (Job tab, once per site) ---------- */
+const SC = {weather:['Fine','Overcast','Light rain','Heavy rain','Windy','Recent storm'], terrain:['Flat','Gentle slope','Moderate slope','Steep'], aspect:['N','NE','E','SE','S','SW','W','NW'],
+  soil:['Sand','Loam','Clay','Rocky or shallow','Fill'], drainage:['Well drained','Moist','Waterlogged'], exposure:['Sheltered','Partly exposed','Exposed'],
+  changes:['None','Grade change','Site clearing','Changed hydrology','Other'], landUse:['Residential','Rural','Commercial','Public open space','Roadside']};
+const newSC = () => ({weather:[], wind:'', terrain:null, aspect:null, soil:null, drainage:null, exposure:null, changes:[], landUse:null, notes:''});
+const scSeg = (k, label, multi) => `<div class="f"><span class="lbl">${label}</span><div class="seg">${SC[k].map(x => `<button type="button" data-act="${multi ? 'scChip' : 'scSeg'}" data-k="${k}" data-v="${esc(x)}" aria-pressed="${multi ? J.sc[k].includes(x) : J.sc[k] === x}">${esc(x)}</button>`).join('')}</div></div>`;
+function vSite(){
+  const c = J.sc, s = siteSentence();
+  return `<h3>Site conditions</h3><div class="card">
+    ${scSeg('weather', 'Weather on the day', true)}
+    <label class="field"><span>Wind (km/h)</span><input type="text" inputmode="text" data-sc="wind" value="${esc(c.wind)}" placeholder="e.g. 20–35" autocomplete="off"></label>
+    ${scSeg('terrain', 'Terrain')}${c.terrain && c.terrain !== 'Flat' ? scSeg('aspect', 'Aspect') : ''}
+    ${scSeg('soil', 'Soil')}${scSeg('drainage', 'Drainage')}
+    ${scSeg('exposure', 'Wind exposure')}${scSeg('changes', 'Recent site changes', true)}${scSeg('landUse', 'Land use')}
+    <label class="field"><span>Site notes</span><textarea data-sc="notes" rows="2" placeholder="Anything else about the site">${esc(c.notes)}</textarea></label>
+    <p class="muted" style="margin:0 0 4px">Wind exposure and site changes fill each tree's BTRA; change a tree there if it differs (e.g. sheltered).</p>
+    ${s ? `<div class="f" style="margin:10px 0 0"><span class="lbl">For the report</span><div class="calc" id="scText">${esc(s)}</div><button type="button" class="lnk" data-act="scCopy">Copy</button></div>` : ''}
+  </div>`;
+}
+const listAnd = a => a.length < 2 ? (a[0] || '') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+function siteSentence(){
+  const c = J.sc, out = [], w = c.weather.filter(x => x !== 'Recent storm').map(x => x.toLowerCase());
+  const ASP = {N:'north', NE:'north-east', E:'east', SE:'south-east', S:'south', SW:'south-west', W:'west', NW:'north-west'};
+  const TER = {'Flat':'flat', 'Gentle slope':'gently sloping', 'Moderate slope':'moderately sloping', 'Steep':'steep'};
+  if (w.length || c.wind || c.weather.includes('Recent storm'))
+    out.push(`The inspection was done on ${fmtDate(J.date)}${w.length ? ` in ${listAnd(w)} conditions` : ''}${c.wind ? `, with winds of ${String(c.wind).replace(/\s*km\/?h\s*$/i, '')} km/h` : ''}${c.weather.includes('Recent storm') ? ', following a recent storm' : ''}.`);
+  if (c.terrain || c.landUse) out.push(`The site is ${c.terrain ? TER[c.terrain] + ' ' : ''}${c.landUse ? c.landUse.toLowerCase() + ' land' : 'land'}${c.aspect && c.terrain !== 'Flat' ? ` with a ${ASP[c.aspect]} aspect` : ''}.`);
+  if (c.soil || c.drainage) out.push(`Soils are ${[c.drainage && c.drainage.toLowerCase().replace('well drained', 'well-drained'), c.soil && c.soil.toLowerCase()].filter(Boolean).join(' ')}${c.soil ? '' : ''}.`);
+  if (c.exposure) out.push(c.exposure === 'Sheltered' ? 'Trees are generally sheltered from wind.' : `Trees are generally ${c.exposure.toLowerCase()} to wind.`);
+  if (c.changes.length) out.push(c.changes.includes('None') ? 'No recent site changes were observed.' : `Recent site changes: ${c.changes.map(x => x.toLowerCase()).join(', ')}.`);
+  if (c.notes.trim()) out.push(c.notes.trim().replace(/([^.!?])$/, '$1.'));
+  return out.join(' ');
+}
+/** Seed a tree's BTRA from the site (once, when its BTRA is first shown); the tree can then differ. */
+const EXPO = {'Sheltered':'Protected', 'Partly exposed':'Partial', 'Exposed':'Full'};
+function seedBtra(r){
+  if (r.scSeeded || !r.btra) return; r.scSeeded = true;
+  if (r.crown.wind == null && EXPO[J.sc.exposure]) r.crown.wind = EXPO[J.sc.exposure];
+  if (!r.site.changes.length && J.sc.changes.length) r.site.changes = [...J.sc.changes];
+}
+document.addEventListener('input', e => {
+  const k = e.target.dataset && e.target.dataset.sc; if (!k) return;
+  J.sc[k] = e.target.value; touch(); const t = document.getElementById('scText'); if (t) t.textContent = siteSentence();
 });
 
 function secTargets(){
@@ -930,7 +993,6 @@ function secWrap(){
         ${fText(`mitigation.${i}.text`, i === 0 ? 'Mitigation option for highest risk(s)' : 'Mitigation option', {area:true, hint: i===0 ? 'More than one failure type/target can be mitigated on each line.' : ''})}
         ${seg(`mitigation.${i}.residual`, ENUM.residual, 'Residual risk of the tree')}
       </div>`).join('')}
-    ${fText('notes','Notes, explanations, descriptions', {area:true})}
     <div class="f"><span class="lbl">Sketch on the form's diagrams (grid, tree outline, north circle)</span>
       <button type="button" class="skprev" data-act="sketch"><canvas id="skprev"></canvas><span>${n ? 'Edit sketch' : 'Draw sketch'}</span></button></div>
     ${chips('limitations.flags', ENUM.limits, 'Inspection limitations', {exclusive:'None'})}
@@ -956,9 +1018,9 @@ async function photoURL(id){ if (urls.has(id)) return urls.get(id); const b = aw
 function hydrate(root){ root.querySelectorAll('img[data-pid]').forEach(im => photoURL(im.dataset.pid).then(u => { if (u) im.src = u; }).catch(() => {})); }
 
 /* ---------- Tree page ---------- */
-const SECS_INV = [['s-header','Tree'],['s-size','Size'],['s-cond','Condition'],['s-value','Value'],['s-outcome','Outcome'],['s-btra','BTRA']];
+const SECS_INV = [['s-header','Tree'],['s-size','Size'],['s-cond','Condition'],['s-value','Value'],['s-btra','BTRA']];
 const SECS_BTRA = [['s-targets','Targets'],['s-site','Site'],['s-crown','Crown'],['s-branches','Branches'],['s-trunk','Trunk'],['s-roots','Roots'],['s-analysis','Analysis'],['s-wrap','Wrap-up']];
-const treeChip = r => { const ov = r.btra ? overallOf(r).effective : null, rv = r.inv.retention;
+const treeChip = r => { const ov = r.btra ? riskOf(r) : null, rv = r.inv.retention;
   return `<span class="chips2">${rv ? `<span class="rc rv-${rv.toLowerCase()}">Retention: ${esc(rv)}</span>` : ''}${ov ? `<span class="rc rc-${ov.toLowerCase()}">Risk: ${esc(ov)}</span>` : ''}</span>`; };
 const treeName = (r, i) => 'Tree ' + (r.header.treeNo || (i + 1));
 function renderSub(){
@@ -966,17 +1028,18 @@ function renderSub(){
       const rv = r.inv.retention;
       return `<button class="tp${i === cur ? ' on' : ''}" data-act="openTree" data-v="${i}" aria-label="${esc(treeName(r, i))}">${esc(r.header.treeNo || i + 1)}<i class="${rv ? 'rv-' + rv.toLowerCase() : 'rc-none'}"></i></button>`;
     }).join('')}<button class="tp add" data-act="addTree" aria-label="Add tree">+</button></div>
-    <div class="secs">${[...SECS_INV, ...(R && R.btra ? SECS_BTRA : []), ['s-photos','Photos']].map(([id, l]) => `<button data-act="go" data-v="${id}">${l}</button>`).join('')}</div>`;
+    <div class="secs">${[...SECS_INV, ...(R && R.btra ? SECS_BTRA : []), ['s-outcome','Outcome'], ['s-photos','Photos']].map(([id, l]) => `<button data-act="go" data-v="${id}">${l}</button>`).join('')}</div>`;
 }
 function render(){
   const sh = $('#sheet'), y = sh.scrollTop;
-  invSync(R);
-  $('#app').innerHTML = secInv() + (R.btra ?
+  invSync(R); seedBtra(R);
+  const sv = secInv();
+  $('#app').innerHTML = sv.top + (R.btra ?
     secTargets() + secSite() + secCrown() +
     partSection('branches','s-branches','Branches') +
     partSection('trunk','s-trunk','Trunk') +
     partSection('roots','s-roots','Root collar, roots &amp; soil') +
-    secAnalysis().replace('<h2>Risk categorisation</h2>', '<h2>Risk categorisation' + FieldHelp.btn('s:analysis', 'Risk categorisation') + '</h2>') + secWrap() : '') + secPhotos();
+    secAnalysis().replace('<h2>Risk categorisation</h2>', '<h2>Risk categorisation' + FieldHelp.btn('s:analysis', 'Risk categorisation') + '</h2>') + secWrap() : '') + sv.outcome + secPhotos();
   sh.scrollTop = y;
   liveUpdate();
   skPreview();
@@ -998,9 +1061,9 @@ function liveUpdate(){
   const ov = overallOf();
   $('#tb-risk').innerHTML = treeChip(R);
   const box = document.getElementById('overall-box');
-  if (box) box.innerHTML = `<span class="big">${ratingChip(ov.effective)}</span>${ov.overridden
+  if (box) box.innerHTML = `<span class="big">${ratingChip(ov.effective || 'Low')}</span>${ov.overridden
       ? `<span class="badge">Overridden</span><span class="hint">Calculated: ${ov.computed || '—'}</span>`
-      : `<span class="hint">${ov.computed ? 'Highest categorisation row' : 'No complete rows yet'}</span>`}`;
+      : `<span class="hint">${ov.computed ? 'Highest categorisation row' : 'No failures rated'}</span>`}`;
   const ow = document.getElementById('override-warn');
   if (ow) ow.textContent = ov.needsReason ? 'Override not applied until a reason is given.' : '';
   R.targets.forEach((t, i) => document.querySelectorAll(`option[data-tref="${t.id}"]`).forEach(o => o.textContent = targetLabel(t, i)));
@@ -1041,6 +1104,7 @@ function vJob(){
     <div class="grid2">${jf('date','Date','date')}${jf('assessor','Assessor')}</div>
     ${jf('tools','Tools','text','DBH tape, clinometer, mallet')}
     <p class="muted" style="margin:0">These go on every tree's form and the schedule.</p></div>
+    ${vSite()}
     <button class="btn wide" data-act="newJob">New job</button>
     <h3>Jobs on this phone</h3>
     ${kept.length ? kept.map((k, i) => `<div class="kjob"><button class="kjo" data-act="openKept" data-v="${i}"><b>${esc(k.client || 'Untitled job')}</b><span class="muted">${esc([k.street, k.suburb].filter(Boolean).join(', ') || 'No address')} · ${k.trees.length} tree${k.trees.length === 1 ? '' : 's'} · ${esc(fmtDate(k.date))}</span></button><button class="kjd" data-act="delKept" data-v="${i}">Delete</button></div>`).join('')
@@ -1191,6 +1255,9 @@ const ACTIONS = {
   openKept(b, v){ const j = kept.splice(+v, 1)[0]; putAside(); J = normJob(j); saveKept(); touch(); tab = 'trees'; renderMain(); toast('Opened ' + (J.client || 'job')); },
   delKept(b, v){ const k = kept[+v]; if (!confirm(`Delete ${k.client || 'this job'} (${k.trees.length} tree${k.trees.length === 1 ? '' : 's'}) from this phone? This can't be undone.`)) return; kept.splice(+v, 1); dropPhotos(k.trees); saveKept(); renderMain(); },
   sketch(){ skOpen(); },
+  scSeg(b){ const k = b.dataset.k, v = b.dataset.v; J.sc[k] = J.sc[k] === v ? null : v; if (k === 'terrain' && J.sc.terrain === 'Flat') J.sc.aspect = null; touch(); renderMain(); },
+  scChip(b){ const k = b.dataset.k, v = b.dataset.v; let a = J.sc[k].filter(x => x !== v); if (a.length === J.sc[k].length){ if (v === 'None') a = ['None']; else { a = a.filter(x => x !== 'None'); a.push(v); } } J.sc[k] = a; touch(); renderMain(); },
+  scCopy(){ const t = siteSentence(); (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('Copied'), () => toast('Select the text to copy it')); },
   addStem(){ R.inv.stems.push(null); touch(); render(); const ins = document.querySelectorAll('[data-path^="inv.stems."]'); if (ins.length) ins[ins.length - 1].focus(); },
   delStem(b, v){ R.inv.stems.splice(+v, 1); if (!R.inv.stems.length) R.inv.stems = [null]; touch(); render(); },
   setRet(b, v){ const x = R.inv; if (x.retention === v && x.retSet){ x.retSet = false; } else { x.retention = v; x.retSet = true; } touch(); render(); },
@@ -1714,9 +1781,9 @@ async function buildIsaPdf(rec, formBytes){
   if (!rec.branches.noConcerns){
     fillBlock(rec.branches.failures[0], M.blocks.branch1, 'Failure type 1');
     fillBlock(rec.branches.failures[1], M.blocks.branch2, 'Failure type 2');
-  }
-  if (!rec.trunk.noConcerns) fillBlock(rec.trunk.failure, M.blocks.trunk, 'Main trunk failure');
-  if (!rec.roots.noConcerns) fillBlock(rec.roots.failure, M.blocks.roots, 'Main root/soil failure');
+  } else text(p1, 'None', M.blocks.branch1.failureType, 'Failure type 1');
+  if (!rec.trunk.noConcerns) fillBlock(rec.trunk.failure, M.blocks.trunk, 'Main trunk failure'); else text(p1, 'None', M.blocks.trunk.failureType, 'Main trunk failure');
+  if (!rec.roots.noConcerns) fillBlock(rec.roots.failure, M.blocks.roots, 'Main root/soil failure'); else text(p1, 'None', M.blocks.roots.failureType, 'Main root/soil failure');
 
   /* ---- Page 2: risk categorisation table (one row per failure block, in form order) ---- */
   const TB = M.table;
@@ -1750,7 +1817,7 @@ async function buildIsaPdf(rec, formBytes){
   });
 
   /* ---- Overall, notes, mitigation, wrap-up ---- */
-  const ov = overallOf(rec);
+  const ov = overallOf(rec); if (!ov.effective) ov.effective = 'Low';   // ISA gives no rating for a tree with no failures; Low is the floor
   pick(p2, M.overall, ov.effective);
   if (ov.overridden) overflow.push({label:'Overall tree risk rating', text:`${ov.effective}: overridden by the assessor (calculated: ${ov.computed || 'none'}). Reason: ${rec.overall.overrideReason.trim()}`});
 
