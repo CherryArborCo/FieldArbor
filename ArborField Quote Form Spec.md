@@ -131,6 +131,53 @@ Replaces a plain photo field. Opens full screen from the tree step.
 - **Risk matrix in Settings:** just **Minimum %** (default 2) and **Maximum %** (default 20); plus an **Even / Steep** switch (default Even). The grid fills itself from the standard risk score, likelihood × consequence (1–25): scores 1–3 = 0%, score 4 = Minimum, score 25 = Maximum, climbing in a straight line between (Even) or rising faster early (Steep, square-root curve). Shows as a read-only preview. The grid on each tree is unchanged
 - **Custom %** on each tree (optional) overrides the matrix for that tree; shown as "(custom)" on cards and in the PDF
 
+### Survey tool (10 Dec 2026): tree schedule + optional ISA BTRA
+
+BTRA became **Survey** (`Survey.html`; `BTRA.html` redirects; same storage, jobs carry over). Launcher: "Survey · Tree schedule and ISA BTRA".
+
+- **Tree page, top:** Tree #, on adjoining land, species search (Quote's list) with genus / species / common name, origin (Locally native, Native, Exotic, Environmental weed)
+- **Size:** height, crown radius (to the drip line), DSH at 1.4 m with + Add stem, palm/cycad/tree fern, diameter above root buttress (optional), TPZ (only if different from the NRZ). Live: combined DSH √(Σ DSH²), NRZ = 12 × DSH (2–15 m; palms etc. 2 m), SRZ = (D × 50)^0.42 × 0.64 (1.5 m when D < 0.15 m) — AS 4970:2025 cl. 3.2, 3.4, App. A
+- **Condition:** age, health, structure, with the assessor's AHCARB511 descriptors shown for the chosen option
+- **Value:** ULE (Long / Medium / Short / Remove) + category 1–n with its definition, landscape significance (Very high / High / Moderate / Low), retention value (High / Medium / Low / Remove) suggested from ULE × significance (AHCARB511 matrix collapsed to four columns; dead/dying, hazardous or Remove 1 → Remove), override with "Use suggestion" to go back; heritage/cultural, ecological/habitat, site features
+- **Outcome:** defects observed, recommendation (Retain, Retain and prune, Transplant, Remove), works/details (blank uses BTRA mitigation option 1), priority, notes, tree location + GPS
+- **ISA BTRA switch** per tree: on shows time frame and the full ISA form sections; trees made before Survey have it on
+- **Chips:** "Retention: …" (green/yellow/coral/navy) and "Risk: …" (ISA rating) on tree cards and the tree header
+- **Save ZIP** `Base-YYMMDD-FLD.zip` → `YYMMDD-FLD/` with `Base-SCH.xlsx`, `Base-BTRA.pdf` (BTRA trees only), `Photos/T1-1.jpg…`, `job.json`. Also Schedule only, BTRA PDF only, Open ZIP
+- **Base-SCH.xlsx:** row 1 site (client, address, date, assessor, AS 4970:2025), header row 3 with filter, one row per tree: Tree no., adjoining, genus, species, common, origin, age, height, crown radius, DSH, stems, buttress diameter, health, structure, ULE, ULE category, significance, retention, heritage, ecological, site features, defects, recommendation, works, priority, NRZ, SRZ, TPZ, ISA risk rating, residual risk, latitude, longitude, location, photos, notes. Second sheet **Key** with every descriptor definition and the zone formulas. Latitude/longitude let Google My Maps import the file as pins
+- Not used (decided): TreeAZ, IACA STARS, Hazard rating (ISA rating instead), vigour, ULE category (10 Dec: removed; ULE alone)
+- Descriptors are the assessor's wording verbatim (Age last option "Senescent"; retention High / Moderate / Low + Remove). Definition of the chosen option shows under each field; no "?" on those fields
+- Species epithet always lower case (genus capitalised), in Survey and Quote
+- New job, Open ZIP and Jobs on this phone are on the Job tab (tap New job twice); Save tab holds the exports
+
+### Help cards (10 Dec 2026)
+
+- Shared `help.js`: small "?" beside a label opens a short card from the bottom (Close or tap outside). Quote: address, site map, difficulty, works, hours, hazards, risk loading (uses current settings), Custom %, tree location, labour (uses day length and minimum), crew and equipment, Settings items. Lean: reading the angle. Survey: DSH, buttress diameter, NRZ/SRZ (AS 4970:2025 clauses), TPZ, adjoining land, works, BTRA switch, ISA target zone, occupancy, one card per failure (likelihood of failure, impact, consequences), risk categorisation
+
+### Quote updates (10 Dec 2026)
+
+- Settings → Standard works is a list editor like Equipment and extras (name, scope wording, ✕ with tap-again, + Add work). Renaming a work updates trees on the current job
+- Full-screen maps show a live blue "you are here" dot (`--map-me`) and a locate button that centres on it
+- Aerial photos requested up to zoom 18 (`--map-aerial-max-zoom`, was 19) and enlarged past that, so rural sites don't fall back to grey "no data" tiles; 17 if a site still shows grey
+
+
+### BTRA tool (9 Dec 2026)
+
+Separate from Quote: own file (`BTRA.html`), own storage, launcher tile **BTRA**. Same look via theme.css (section 11: risk chip colours, sketch colours and line weights).
+
+- **Tabs:** Job (client, street, suburb, date, assessor, tools; shared by every tree's form) · Trees (cards with tree number, species, DBH, height, targets, overall rating) · Save
+- **Tree page:** numbered tree tabs (rating dot, + adds a tree) and section links; all ISA V3 BTRA fields and logic from the earlier data sheet (Matrix 1, Matrix 2, overall = highest row, override needs a reason, 66 checks at `BTRA.html#test`). Tree location per tree with Use GPS
+- **Sketch:** Draw sketch opens the form's own page 2 diagrams (grid, tree outline, north circle) with pen, arrow, circle, line and text; marks are stored in form coordinates and land exactly on the PDF. Default colours: blue ink, red, black, green
+- **Save tab:** Save PDF (all trees, A4, 2 pages per tree plus continuation pages for long entries; each tree also has its own Save PDF), Save backup / Open backup (`Surname-Street-Suburb-YYMMDD-BTRA.json`), Jobs on this phone (New job and Open backup put the current job aside, never wipe it). Autosaves as you type
+- **ISA form:** uses `Tree_Risk_Assessment_Form_V3.pdf` from the repo if present, otherwise asks once to pick it and keeps it on the phone; checked against the V3 file the positions were measured from
+- Dropped from the data sheet: the RPG theme and its switch, embedded fonts; pdf-lib now loads from cdnjs (cached for offline)
+- **Photos (10 Dec 2026):** floating camera button on each tree page (bottom right) plus a Photos section at the end of the tree with Camera and Gallery. Same camera as Quote (stamp, lean, zoom, lens). Photos belong to the tree, are not printed on the ISA form, and are numbered T1-1, T1-2… Viewer: Save (as `Base-YYMMDD-T1-1.jpg`), Delete
+- **Save ZIP:** `Base-YYMMDD-BTRA.zip` unzips to `YYMMDD-FLD/` holding `Base-BTRA.pdf`, `Photos/T1-1.jpg…` and `job.json`; drop it into the site folder (the folder is the label, so photo names carry no codes). **Open ZIP** reopens the job with its photos (also opens older .json backups). PDF only remains as a separate button. Save tab shows storage used on the phone
+
+### Shared camera (10 Dec 2026)
+
+- `camera.js` at the repo root holds the camera, lean lines, stamp and gallery import, used by Quote, Lean and BTRA. Each tool decides where photos are kept; the camera itself is identical everywhere, so fixes are made once
+- Quote's camera behaviour is unchanged (retested: camera, gallery import, lean mode)
+
 ### Tree locations and maps (Dec 2026, trial: refine or remove)
 
 - **Pin tree here** (tree page, under Photos): stand at the trunk and tap. Averages up to ~9 s of GPS, weighting the best fixes, and stops early once it gets three fixes at ±4 m or better. Shows "Pinned ±x m"

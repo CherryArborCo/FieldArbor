@@ -161,6 +161,9 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px}
 .lgrid .thumb{width:100%;height:auto;aspect-ratio:3/4;border:0;padding:0;position:relative}
 .erow{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) 44px;gap:8px;align-items:center;margin-bottom:8px}
+.wrow{padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}
+.wrow:last-of-type{border-bottom:0}
+.wrow textarea{min-height:0}
 .erow.ehead{font-size:13px;color:var(--muted);margin-bottom:4px}
 .xdel{width:44px;height:44px;border-radius:10px;border:1px solid #EBC3BE;background:#fff;color:var(--cherry2);font-size:16px}
 .xdel[data-armed]{width:auto;min-width:44px;font-size:12px;background:var(--cherry2);color:#fff}
@@ -197,7 +200,7 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 </div>
 <div class="viewer" id="viewer" hidden></div>
 <div class="mapfs" id="mapfs" hidden><header><h2 id="mapTitle">Site map</h2><span class="row" style="gap:8px;flex-wrap:nowrap"><button class="btn alt" id="mapUse" data-a="mapUse" hidden>Use view</button><button class="btn cherry" data-a="mapClose">Done</button></span></header>
-<div class="mapwrap"><canvas id="mapc"></canvas><div class="mapctl"><button data-a="mapZ" data-v="1" aria-label="Zoom in">+</button><button data-a="mapZ" data-v="-1" aria-label="Zoom out">−</button><button class="sm" data-a="mapFit">Fit</button><button class="sm" id="mapStyleBtn" data-a="mapStyle">Aerial</button></div><div class="maphint" id="mapHint" hidden></div></div></div>
+<div class="mapwrap"><canvas id="mapc"></canvas><div class="mapctl"><button data-a="mapZ" data-v="1" aria-label="Zoom in">+</button><button data-a="mapZ" data-v="-1" aria-label="Zoom out">−</button><button class="sm" data-a="mapFit">Fit</button><button class="sm" id="mapStyleBtn" data-a="mapStyle">Aerial</button><button data-a="mapMe" aria-label="Centre on my location"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div><div class="maphint" id="mapHint" hidden></div></div></div>
 <div class="mk" id="mk" hidden>
 <div class="mkstage"><canvas id="mkc"></canvas><div class="mkedit" id="mked" contenteditable="true" spellcheck="false" autocapitalize="sentences" enterkeyhint="done" hidden></div></div>
 <div class="mkbar">
@@ -207,11 +210,34 @@ pre.scope{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 var(--font-
 <div class="mkrow mkact"><button class="btn alt" data-a="mkCancel">Cancel</button><button class="btn cherry" data-a="mkSave">Save</button></div>
 </div></div>
 <div class="toast" id="toast" role="status"></div>
+<script src="help.js"></script>
 <script src="camera.js"></script>
 <script>
-(()=>{
 'use strict';
+
+(()=>{
 const $=s=>document.querySelector(s);
+/* ---------- help cards (shared help.js) ---------- */
+FieldHelp.add({
+'q:addr':{t:'Find address',p:['Type a few words of the address and pick it from the list (OpenStreetMap, Australia only), or tap the location button to fill it from where you are standing.','Street types are shortened (Street → St). Everything below stays editable if the lookup is off.']},
+'q:site':{t:'Site map',p:['If the lookup put the pin in the wrong spot, drag the house pin onto the house.','Zoom and drag so the property fills the screen, then tap Use view. That frame becomes the site view for the Trees and Summary maps and the PDF. It is only set here.']},
+'q:diff':{t:'Site difficulty',p:['Sets expectations for the crew and the client. It does not change the price.','If a site will slow you down, add the time to the trees it affects (Hours on this tree).']},
+'q:works':{t:'Works',p:['Tap each standard work for this tree. Their wording builds the scope of works on the Summary and PDF.','Edit the list and wording in Settings → Standard works.']},
+'q:hours':{t:'Hours on this tree',p:['Crew time on site for this tree, in 1-hour steps. Add time here for awkward access, rigging or a long carry.','The Summary adds every tree together and turns the total into hours or days.']},
+'q:haz':{t:'Hazards',p:['Notes what makes this tree harder or riskier. They show on the tree card and the PDF so nothing is forgotten when you price it.','They don\'t change the risk loading; the matrix does that.']},
+'q:risk':()=>({t:'Risk loading',p:['Tap the cell for this tree: likelihood (down) against consequence (across).','The score is likelihood × consequence, 1 to 25. Scores 1–3 carry no loading; 4 gets the minimum ('+S.riskMin+'%) and 25 the maximum ('+S.riskMax+'%), climbing '+(S.riskCurve==='steep'?'faster at first (Steep)':'in a straight line (Even)')+'.','The job\'s loading is the average of all trees, so low-risk trees bring it down. Unrated trees count as 0%.']}),
+'q:custom':{t:'Custom %',p:['Overrides the matrix for this tree only, e.g. when the matrix doesn\'t capture something unusual.','Shown as "(custom)" on the card and in the PDF. Clear it to go back to the matrix.']},
+'q:loc':{t:'Tree location',p:['Pin tree here: stand at the trunk and tap. It averages GPS for up to about 9 seconds and stops early once it has good fixes.','Place on map: tap where the tree is on the site map, then drag the pin to fine-tune. Handy when you can\'t reach the trunk or GPS is poor.','A tree with no pin uses its first photo\'s position, drawn as a dashed pin.']},
+'q:labour':()=>({t:'Labour',p:['All tree hours added together, times the crew.','Under half a day ('+(S.dayLen/2)+' h) the job is billed in hours, with a minimum charge of '+S.minHrs+' h. Otherwise it rounds up to half days of '+S.dayLen+' h (e.g. '+(S.dayLen+0.5)+' h → 1½ days).','Prices are set in Xero; the app only works out the quantities.']}),
+'q:loading':{t:'Risk loading',p:['The average of every tree\'s percentage (unrated trees count as 0%), rounded to a whole number.','Apply it to the labour line in Xero only, never to extras like the chipper or green waste.']},
+'q:crew':{t:'Crew and equipment',p:['Crew is the number of people on site; labour is multiplied by it.','Extras are quantities only (loads, days). Name them to match your Xero items in Settings → Equipment and extras.']},
+'q:pins':{t:'Site map',p:['Tree pins on the site view set on the Client tab. Zoom to look around; that doesn\'t change the saved view.','Positions are phone GPS, so allow ±5–10 m.']},
+'q:daylen':{t:'Hours in a day',p:['How many hours make one billed day. Jobs over this become a day and a half, in half-day steps.']},
+'q:minhrs':{t:'Minimum charge',p:['The least you bill for a short job (under half a day), in hours.']},
+'q:matrix':{t:'Risk loading settings',p:['Minimum is the loading at score 4; Maximum at score 25 (Expected × Catastrophic). Scores 1–3 always carry 0%.','Even climbs in a straight line between them. Steep rises faster at first, so mid-range risks carry more.','A tree can override the matrix with its own Custom %.']},
+'q:leanstep':{t:'Camera lean lines',p:['The degree step between the guide lines in the older "fan" lean style. The +/− buttons in the camera change it on this phone; copy the value into theme.css to make it the default everywhere.']},
+'q:lean':{t:'Reading the lean',p:['Stand side-on to the lean, about 90° to the way the tree leans. Tilt the phone until the centre line runs up the trunk; the angle on screen is the lean from vertical.','The direction is worked out from the compass: the way you face, plus or minus 90°. Take a second shot from 90° around to check.','Each photo is stamped with the angle, direction, time and GPS.']},
+});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clone=o=>JSON.parse(JSON.stringify(o));
 const LIK=['Rare','Unlikely','Possible','Likely','Expected'];
@@ -220,7 +246,7 @@ const CONS=['Insig.','Minor','Mod.','Major','Catas.'];
 const HAZ=['Deadwood / decay','Lean','Over structure','Near power','Near road / footpath','Poor access','Needs rigging','Unstable ground'];
 const DCH=['Steep block','Tight access','No truck access','Long carry to chipper','Traffic management','Overhead lines','Soft ground'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const APP_VERSION='261210-0900';
+const APP_VERSION='261210-1800';
 /* version label, e.g. 261209-0730 -> 9 Dec 2026, 7:30 am */
 const fmtWhen=d=>d.toLocaleString('en-AU',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
 function verText(){const m=APP_VERSION.match(/^(\d\d)(\d\d)(\d\d)-(\d\d)(\d\d)$/);return m?fmtWhen(new Date(2000+ +m[1],+m[2]-1,+m[3],+m[4],+m[5])):APP_VERSION}
@@ -339,14 +365,14 @@ function vJob(){return `${sampleNote()}<h2>Client</h2>
 <label class="field"><span>Client name</span><input id="f-client" data-b="j.client" value="${esc(J.client)}" autocomplete="off" autocapitalize="words"></label>
 <label class="field"><span>Mobile / phone</span><input id="f-contact" data-b="j.contact" type="tel" inputmode="tel" value="${esc(fmtPhone(J.contact))}" autocomplete="off"></label>
 <label class="field"><span>Email</span><input id="f-email" data-b="j.email" type="email" inputmode="email" value="${esc(J.email||'')}" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
-<div class="field"><span class="flabel">Find address</span><div class="findrow"><input id="f-find" type="search" placeholder="Start typing an address" autocomplete="off" enterkeyhint="search"><button class="btn alt" data-a="hereAddr" aria-label="Use my location"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
+<div class="field"><span class="flabel">Find address${FieldHelp.btn('q:addr','Find address')}</span><div class="findrow"><input id="f-find" type="search" placeholder="Start typing an address" autocomplete="off" enterkeyhint="search"><button class="btn alt" data-a="hereAddr" aria-label="Use my location"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="12" cy="12" r="3.5" fill="currentColor"/><circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button></div>
 <div id="addrRes" class="addrres" role="listbox"></div><span class="muted" style="font-size:13px">Not listed? Type it in below.</span></div>
 <label class="field"><span>Street address</span><input id="f-street" data-b="j.street" value="${esc(J.street)}" placeholder="14 Oak St" autocapitalize="words"></label>
 <div class="grid2"><label class="field"><span>Suburb</span><input id="f-suburb" data-b="j.suburb" value="${esc(J.suburb)}" autocapitalize="words"></label>
 <label class="field"><span>State and postcode</span><input id="f-statepc" data-b="j.statePc" value="${esc(J.statePc||'')}" placeholder="NSW 2291" autocapitalize="characters"></label></div>
-${J.site?`<div class="field"><span class="flabel">Site map · tap to move the house pin or frame the property</span>${mapCard('site')}</div>`:`<div class="row" style="margin:-2px 0 12px;gap:10px"><button class="btn alt" data-a="findTyped">Find on map</button><span class="muted" style="font-size:13px;flex:1">Pick an address above, or type it and tap Find on map.</span></div>`}
+${J.site?`<div class="field"><span class="flabel">Site map · tap to move the house pin or frame the property${FieldHelp.btn('q:site','Site map')}</span>${mapCard('site')}</div>`:`<div class="row" style="margin:-2px 0 12px;gap:10px"><button class="btn alt" data-a="findTyped">Find on map</button><span class="muted" style="font-size:13px;flex:1">Pick an address above, or type it and tap Find on map.</span></div>`}
 </div>
-<h3>Site difficulty</h3>
+<h3>Site difficulty${FieldHelp.btn('q:diff','Site difficulty')}</h3>
 <div class="seg">${['Easy','Moderate','Difficult'].map(d=>`<button data-a="diff" data-v="${d}" class="${J.difficulty===d?'on':''}">${d}</button>`).join('')}</div>
 <div class="chips" style="margin-top:10px">${DCH.map((c,i)=>chip('dchip',i,c,J.dchips.includes(c))).join('')}</div>
 <label class="field" style="margin-top:12px"><span>Site note</span><textarea id="f-dnote" data-b="j.dnote" rows="2" placeholder="Access, parking, anything the crew should know">${esc(J.dnote)}</textarea></label>
@@ -384,11 +410,11 @@ ${t.photos.length?`<span class="rphotos">${t.photos.map((ph,k)=>`<span class="pt
 ${hasMap?`<span class="rmap" data-a="mapOpen" data-v="tree:${i}"><canvas data-map="tree:${i}"></canvas>${EXPICON}</span>`:''}</div>`}
 function vQuote(){const q=calc(),L=xero(q),m=missing(),site=[J.difficulty,J.dchips.join(', ').toLowerCase()].filter(Boolean).join(' — ');return `${sampleNote()}<h2>Summary</h2>
 ${m.length?`<div class="miss"><b>${m.length} thing${m.length===1?'':'s'} missing</b>${m.map(x=>`<button data-a="${x[1]}" data-v="${esc(x[2])}"><span></span>${esc(x[0])}</button>`).join('')}</div>`:`<div class="miss ok"><b>Complete</b> Everything's filled in.</div>`}
-<div class="card"><div class="muted">Labour</div><div class="big">${esc(lab(q))}</div>
-<div class="kv"><span>Hours on site</span><span class="v">${hr(q.hrs)}</span><span>Crew</span><span class="v">${q.crew}</span><span>Risk loading</span><span class="v">${q.risk}%</span>${site?`<span>Site</span><span class="v" style="white-space:normal;font-family:inherit">${esc(site)}</span>`:''}</div>
+<div class="card"><div class="muted">Labour${FieldHelp.btn('q:labour','Labour')}</div><div class="big">${esc(lab(q))}</div>
+<div class="kv"><span>Hours on site</span><span class="v">${hr(q.hrs)}</span><span>Crew</span><span class="v">${q.crew}</span><span>Risk loading${FieldHelp.btn('q:loading','Risk loading')}</span><span class="v">${q.risk}%</span>${site?`<span>Site</span><span class="v" style="white-space:normal;font-family:inherit">${esc(site)}</span>`:''}</div>
 <p class="muted" style="margin:10px 0 0">Under ${esc(String(+(S.dayLen/2).toFixed(2)))} hrs bills in hours, ${esc(fmtH(S.minHrs))} hr minimum. Then half days, with up to ${esc(fmtH(S.dayLen))} hrs as a day. Loading is the average of every tree's rating.</p></div>
-<h3>Site map</h3>${mapCard('pins')}
-<h3>Crew and equipment</h3><div class="card" style="padding-block:4px"><div class="exrow"><span><b>Crew</b><br><span class="muted">people on site</span></span>${stepper('crew',J.crew,'')}</div>${S.extras.map((e,i)=>`<div class="exrow"><span><b>${esc(e.name)}</b>${e.unit?`<br><span class="muted">${esc(e.unit)}</span>`:''}</span>${stepper('ext',J.extras[e.name]||0,'',i)}</div>`).join('')||'<p class="muted">Add extras in Settings.</p>'}</div>
+<h3>Site map${FieldHelp.btn('q:pins','Site map')}</h3>${mapCard('pins')}
+<h3>Crew and equipment${FieldHelp.btn('q:crew','Crew and equipment')}</h3><div class="card" style="padding-block:4px"><div class="exrow"><span><b>Crew</b><br><span class="muted">people on site</span></span>${stepper('crew',J.crew,'')}</div>${S.extras.map((e,i)=>`<div class="exrow"><span><b>${esc(e.name)}</b>${e.unit?`<br><span class="muted">${esc(e.unit)}</span>`:''}</span>${stepper('ext',J.extras[e.name]||0,'',i)}</div>`).join('')||'<p class="muted">Add extras in Settings.</p>'}</div>
 <h3 class="hc">For Xero <button class="lnk" data-a="copyX">Copy</button></h3><div class="scroll"><table class="lines"><tbody>${L.map(l=>`<tr><td><b>${esc(l[0])}</b>${l[2]?`<br><span class="muted">${esc(l[2])}</span>`:''}</td><td class="n">${esc(l[1])}</td></tr>`).join('')||'<tr><td class="muted">Add trees and hours to build the quote.</td></tr>'}</tbody></table></div>
 <div class="grid2" style="margin-top:14px"><button class="btn alt" data-a="exportJob">Save backup</button><button class="btn cherry" data-a="exportPdf">Save PDF</button></div>
 <p class="muted" style="margin:6px 0 0"><b>Save PDF</b> saves one PDF with this summary, the scope and ${nPhotos()} photo${nPhotos()===1?'':'s'} to your device (<button class="lnk" data-a="exportPdf" data-share="1" style="min-height:0;padding:0">or share it</button>). <b>Save backup</b> saves a file you can reopen in this app (${J.exportedAt?'last saved '+esc(new Date(J.exportedAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):'not saved yet'}). ${nPhotos()?'<button class="lnk" data-a="photos">Save full-size photos</button>':''}</p>
@@ -396,14 +422,16 @@ ${m.length?`<div class="miss"><b>${m.length} thing${m.length===1?'':'s'} missing
 ${J.trees.map(treeCard).join('')||'<p class="muted">No trees yet.</p>'}`}
 
 function vSet(){return `<h2>Settings</h2><p class="muted">Saved on this phone. Lists are examples: swap in your own.</p>
-<div class="card"><div class="grid2"><label class="field"><span>Hours in a day</span><input id="s-day" type="number" inputmode="decimal" step="0.5" data-b="s.dayLen" value="${esc(S.dayLen)}"></label><label class="field"><span>Minimum charge (hrs)</span><input id="s-min" type="number" inputmode="numeric" data-b="s.minHrs" value="${esc(S.minHrs)}"></label><label class="field"><span>Default crew</span><input id="s-crew" type="number" inputmode="numeric" data-b="s.crew" value="${esc(S.crew)}"></label></div></div>
-<h3>Risk loading</h3><div class="card"><div class="grid2"><label class="field"><span>Minimum %</span><input id="s-rmin" type="number" inputmode="numeric" data-b="s.riskMin" value="${esc(S.riskMin)}"></label><label class="field"><span>Maximum %</span><input id="s-rmax" type="number" inputmode="numeric" data-b="s.riskMax" value="${esc(S.riskMax)}"></label></div>
+<div class="card"><div class="grid2"><label class="field"><span>Hours in a day${FieldHelp.btn('q:daylen','Hours in a day')}</span><input id="s-day" type="number" inputmode="decimal" step="0.5" data-b="s.dayLen" value="${esc(S.dayLen)}"></label><label class="field"><span>Minimum charge (hrs)${FieldHelp.btn('q:minhrs','Minimum charge')}</span><input id="s-min" type="number" inputmode="numeric" data-b="s.minHrs" value="${esc(S.minHrs)}"></label><label class="field"><span>Default crew</span><input id="s-crew" type="number" inputmode="numeric" data-b="s.crew" value="${esc(S.crew)}"></label></div></div>
+<h3>Risk loading${FieldHelp.btn('q:matrix','Risk loading settings')}</h3><div class="card"><div class="grid2"><label class="field"><span>Minimum %</span><input id="s-rmin" type="number" inputmode="numeric" data-b="s.riskMin" value="${esc(S.riskMin)}"></label><label class="field"><span>Maximum %</span><input id="s-rmax" type="number" inputmode="numeric" data-b="s.riskMax" value="${esc(S.riskMax)}"></label></div>
 <div class="seg" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:2px 0 12px">${['even','steep'].map(c=>`<button data-a="curve" data-v="${c}" class="${(S.riskCurve||'even')===c?'on':''}">${c==='even'?'Even':'Steep'}</button>`).join('')}</div>
 <div class="mx" id="mxPrev">${mxPreview()}</div><p class="muted" style="margin:8px 0 0">Risk score = likelihood × consequence (1 to 25). Scores 1–3 have no loading; 4 gets the minimum and 25 the maximum. Even climbs in a straight line; Steep rises faster at first. Applied to each tree's labour only; a tree can also take its own Custom %.</p></div>
-<h3>Camera lean lines</h3><div class="card"><div class="kv"><span>Step on this phone</span><span class="v">${FieldCam.leanStep()}°</span><span class="muted">Step in theme.css</span><span class="v muted">${FieldCam.style().step}°</span></div>
+<h3>Camera lean lines${FieldHelp.btn('q:leanstep','Camera lean lines')}</h3><div class="card"><div class="kv"><span>Step on this phone</span><span class="v">${FieldCam.leanStep()}°</span><span class="muted">Step in theme.css</span><span class="v muted">${FieldCam.style().step}°</span></div>
 <p class="muted" style="margin:8px 0 10px">Change it with − + in the camera when Lean is on. When you're happy, copy the line into theme.css on GitHub.</p>
 <div class="grid2"><button class="btn alt" data-a="lstepCopy">Copy for theme.css</button><button class="btn alt" data-a="lstepReset">Use theme.css value</button></div></div>
-<h3>Standard works</h3><p class="muted" style="margin-top:0">One per line: <b>Name | scope wording</b></p><textarea id="s-works" data-b="s.works" rows="10">${esc(S.works.map(w=>w.name+' | '+w.scope).join('\n'))}</textarea>
+<h3>Standard works</h3><p class="muted" style="margin-top:0">Tap them on each tree. The wording builds the scope of works.</p>
+<div class="card">${S.works.map((w,i)=>`<div class="wrow"><div class="erow" style="grid-template-columns:minmax(0,1fr) 44px"><input id="w-${i}-n" data-b="w.${i}.name" value="${esc(w.name)}" autocapitalize="sentences" aria-label="Work name" placeholder="Name"><button class="xdel" data-a="wkDel" data-v="${i}" aria-label="Delete ${esc(w.name)}">✕</button></div><textarea data-b="w.${i}.scope" rows="${Math.min(6,Math.max(2,Math.ceil((w.scope||'').length/32)))}" placeholder="Scope wording, e.g. Remove deadwood over 25 mm to AS 4373">${esc(w.scope||'')}</textarea></div>`).join('')||'<p class="muted">No works yet.</p>'}
+<button class="btn alt block" data-a="wkAdd" style="margin-top:10px">+ Add work</button></div>
 <h3>Equipment and extras</h3><p class="muted" style="margin-top:0">Shown on the Summary under Crew. Use your Xero item names or codes.</p>
 <div class="card"><div class="erow ehead"><span>Name</span><span>Unit</span><span></span></div>${S.extras.map((e,i)=>`<div class="erow"><input id="x-${i}-n" data-b="x.${i}.name" value="${esc(e.name)}" autocapitalize="words" aria-label="Item name"><input id="x-${i}-u" data-b="x.${i}.unit" value="${esc(e.unit||'')}" placeholder="e.g. days" aria-label="Unit"><button class="xdel" data-a="exDel" data-v="${i}" aria-label="Delete ${esc(e.name)}">✕</button></div>`).join('')||'<p class="muted">No items yet.</p>'}
 <button class="btn alt block" data-a="exAdd" style="margin-top:10px">+ Add item</button></div>
@@ -416,18 +444,18 @@ function vSheet(){const i=open,t=T(),p=pct(t);if(t.genus==null){Object.assign(t,
 return `<header><h2>T${i+1}</h2><button class="btn cherry" data-a="closeTree">Done</button></header><div class="in">
 <h3 style="margin-top:6px">Photos</h3><div class="photos"><button class="camBtn" data-a="cam">${CAMICON}Camera</button><button class="camBtn gal" data-a="gal">${GALICON}Gallery</button>${t.photos.map((ph,k)=>`<button class="thumb pnum" data-a="viewPh" data-v="${esc(ph.id)}" aria-label="View photo ${k+1}"><img data-pid="${esc(ph.id)}" alt=""><b>${k+1}</b></button>`).join('')}${treePos(t)||t.photos.some(p=>p.lat!=null)?`<button class="thumb mapthumb" data-a="mapOpen" data-v="tree:${i}" aria-label="Map"><canvas data-map="tree:${i}" data-small="1"></canvas></button>`:''}</div>
 <input type="file" id="f-gal" accept="image/*" multiple hidden>
-<h3>Tree location</h3><div class="row" style="gap:8px"><button class="btn alt" id="pinBtn" data-a="pinTree">${t.loc?'Re-pin here':'Pin tree here'}</button><button class="btn alt" data-a="mapOpen" data-v="place:${i}">Place on map</button><span class="muted">${t.loc?(t.loc.placed?'Placed on map':`Pinned ±${t.loc.acc??'?'} m${t.loc.moved?' · moved on map':''}`):'Stand at the trunk and tap'}</span></div>
+<h3>Tree location${FieldHelp.btn('q:loc','Tree location')}</h3><div class="row" style="gap:8px"><button class="btn alt" id="pinBtn" data-a="pinTree">${t.loc?'Re-pin here':'Pin tree here'}</button><button class="btn alt" data-a="mapOpen" data-v="place:${i}">Place on map</button><span class="muted">${t.loc?(t.loc.placed?'Placed on map':`Pinned ±${t.loc.acc??'?'} m${t.loc.moved?' · moved on map':''}`):'Stand at the trunk and tap'}</span></div>
 <h3>Species</h3><input id="f-spfind" type="search" placeholder="Search species or common name" autocomplete="off" enterkeyhint="search">
 <div id="spRes" class="addrres" role="listbox"></div>
 <div class="grid2" style="margin-top:8px"><label class="field"><span>Genus</span><input id="t-genus" data-b="t.genus" value="${esc(t.genus||'')}" autocomplete="off" autocapitalize="words" spellcheck="false"></label>
 <label class="field"><span>Species</span><input id="t-sp" data-b="t.sp" value="${esc(t.sp||'')}" placeholder="spp." autocomplete="off" autocapitalize="none" spellcheck="false"></label></div>
 <label class="field"><span>Common name</span><input id="t-common" data-b="t.common" value="${esc(t.common||'')}" autocomplete="off" autocapitalize="words"></label>
-<h3>Works</h3><div class="chips">${S.works.map((w,k)=>chip('work',k,w.name,t.works.includes(w.name))).join('')}</div>
-<h3>Hours on this tree</h3><div class="row">${stepper('hrs',fmtH(t.hours),' h')}<span class="muted">Add time here for awkward access</span></div>
-<h3>Hazards</h3><div class="chips">${HAZ.map((h,k)=>chip('haz',k,h,t.haz.includes(h))).join('')}</div>
-<h3>Risk loading</h3><div class="mx">${mxHead()}${LIK.map((l,a)=>`<span class="rl">${l}</span>`+CON.map((c,b)=>`<button class="cell${t.L===a&&t.C===b?' sel':''}" style="${cellBg(S.matrix[a][b])}" data-a="cell" data-v="${a},${b}" aria-label="${l} × ${CON[b]}">${esc(S.matrix[a][b])}</button>`).join('')).join('')}</div>
+<h3>Works${FieldHelp.btn('q:works','Works')}</h3><div class="chips">${S.works.map((w,k)=>chip('work',k,w.name,t.works.includes(w.name))).join('')}</div>
+<h3>Hours on this tree${FieldHelp.btn('q:hours','Hours on this tree')}</h3><div class="row">${stepper('hrs',fmtH(t.hours),' h')}<span class="muted">Add time here for awkward access</span></div>
+<h3>Hazards${FieldHelp.btn('q:haz','Hazards')}</h3><div class="chips">${HAZ.map((h,k)=>chip('haz',k,h,t.haz.includes(h))).join('')}</div>
+<h3>Risk loading${FieldHelp.btn('q:risk','Risk loading')}</h3><div class="mx">${mxHead()}${LIK.map((l,a)=>`<span class="rl">${l}</span>`+CON.map((c,b)=>`<button class="cell${t.L===a&&t.C===b?' sel':''}" style="${cellBg(S.matrix[a][b])}" data-a="cell" data-v="${a},${b}" aria-label="${l} × ${CON[b]}">${esc(S.matrix[a][b])}</button>`).join('')).join('')}</div>
 <p class="mxout">${hasCustom(t)?`<b>Custom ${p}%</b> (matrix says ${mxPct(t)}%)`:t.L!=null?`<b>${LIK[t.L]} × ${CON[t.C]}</b> → ${p}% loading`:'Not rated, so 0%. Tap a cell.'}</p>
-<label class="field" style="margin-top:8px"><span>Custom % (optional: overrides the matrix for this tree)</span><input id="t-custom" data-b="t.custom" type="number" inputmode="decimal" value="${esc(t.custom??'')}" placeholder="Use matrix"></label>
+<label class="field" style="margin-top:8px"><span>Custom % (optional: overrides the matrix for this tree)${FieldHelp.btn('q:custom','Custom %')}</span><input id="t-custom" data-b="t.custom" type="number" inputmode="decimal" value="${esc(t.custom??'')}" placeholder="Use matrix"></label>
 <h3>Notes</h3><textarea id="t-notes" data-b="t.notes" rows="3" placeholder="Tap the keyboard mic to dictate">${esc(t.notes)}</textarea>
 <button class="btn danger block" data-a="delTree" style="margin-top:24px">Delete T${i+1}</button></div>`}
 
@@ -684,9 +712,12 @@ vClose:()=>{$('#viewer').hidden=true},
 pinTree:()=>pinTree(),
 mapOpen:v=>mapOpen(v),
 mapClose:()=>mapClose(),
+mapMe:()=>{if(!MV.me){toast(navigator.geolocation?'Waiting for GPS…':'GPS not available');meStart();return}const m=merc(MV.me.lat,MV.me.lon);MV.v.cx=m[0];MV.v.cy=m[1];MV.v.z=Math.max(MV.v.z,Math.min(19,tileSrc().maxZ+1));mapDraw();toast(`You are here (±${Math.round(MV.me.acc)} m)`)},
 mapZ:v=>{if(!MV.v)return;MV.v.z=Math.max(3,Math.min(MS.maxZ+2,MV.v.z+(+v)));mapDraw()},
 mapFit:()=>{MV.v=null;mapDraw()},
 curve:v=>{S.riskCurve=v;S.matrix=genMatrix(+S.riskMin||0,+S.riskMax||0,v);store('afq-settings',S);render();updateTop()},
+wkAdd:()=>{S.works.push({name:'New work',scope:''});store('afq-settings',S);render();const el=document.getElementById(`w-${S.works.length-1}-n`);if(el){el.focus();el.select();el.scrollIntoView({block:'center'})}},
+wkDel:(v,b)=>arm(b,()=>{const w=S.works.splice(+v,1)[0];store('afq-settings',S);render();if(w)toast(`${w.name} removed`)},'Tap again'),
 exAdd:()=>{S.extras.push({name:'New item',unit:''});store('afq-settings',S);render();const i=S.extras.length-1,el=document.getElementById(`x-${i}-n`);if(el){el.focus();el.select();el.scrollIntoView({block:'center'})}},
 exDel:(v,b)=>arm(b,()=>{const e=S.extras.splice(+v,1)[0];store('afq-settings',S);render();if(e)toast(`${e.name} removed`)},'Tap again'),
 findTyped:()=>findTyped(),
@@ -723,14 +754,15 @@ resetSet:(v,b)=>arm(b,()=>{S=clone(DEF);store('afq-settings',S);render();toast('
 lstepCopy:()=>copy(`--lean-step: ${FieldCam.leanStep()};`),
 lstepReset:()=>{try{localStorage.removeItem('afq-leanstep')}catch(e){}render();toast('Using theme.css value')}};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const f=ACT[b.dataset.a];if(f)f(b.dataset.v,b,e)});
-document.addEventListener('input',e=>{const el=e.target,k=el.dataset&&el.dataset.b;if(!k)return;const v=el.value,[ns,a,b]=k.split('.');
+document.addEventListener('input',e=>{const el=e.target,k=el.dataset&&el.dataset.b;if(!k)return;let v=el.value;const[ns,a,b]=k.split('.');
 if(ns==='j'){if(a==='contact'&&String(e.inputType||'').startsWith('insert')){const f=fmtPhone(v);if(f!==v){el.value=f}J[a]=f}else J[a]=v;save();const bp=$('#basePrev');if(bp)bp.textContent=base()+'-'+yymmdd()}
-else if(ns==='t'){const t=T();t[a]=v;if(a==='genus'||a==='sp'||a==='common')t.species=spName(t);save()}
+else if(ns==='t'){const t=T();if(a==='sp'&&/^[A-Z]/.test(v)){const c=el.selectionStart;v=v[0].toLowerCase()+v.slice(1);el.value=v;try{el.setSelectionRange(c,c)}catch(_){}}t[a]=v;if(a==='genus'||a==='sp'||a==='common')t.species=spName(t);save()}
 else if(ns==='s'){if(a==='riskMin'||a==='riskMax'){S[a]=Math.max(0,Math.min(100,+v||0));S.matrix=genMatrix(+S.riskMin||0,+S.riskMax||0,S.riskCurve);const pv=$('#mxPrev');if(pv)pv.innerHTML=mxPreview()}else if(a==='dayLen')S.dayLen=Math.max(1,+v||8.5);else if(a==='minHrs')S.minHrs=Math.max(0,+v||0);else if(a==='crew')S.crew=Math.max(1,Math.round(+v)||1);
 else if(a==='works')S.works=parseLines(v).map(([n,s])=>({name:n,scope:s||''}));
 else if(a==='extras')S.extras=parseLines(v).map(([n,u])=>({name:n,unit:u||''}));
 else if(a==='species')S.species=v.split('\n').map(x=>x.trim()).filter(Boolean);
 store('afq-settings',S);updateTop()}
+else if(ns==='w'){const w=S.works[+a];if(w){if(b==='name'){const old=w.name,nv=v.trim();J.trees.forEach(t=>{const k=t.works.indexOf(old);if(k>=0)t.works[k]=nv});save();w.name=nv}else w.scope=v;store('afq-settings',S)}}
 else if(ns==='x'){const e=S.extras[+a];if(e){if(b==='name'){const old=e.name,nv=v.trim();if(old in J.extras){J.extras[nv]=J.extras[old];delete J.extras[old];save()}e.name=nv}else e.unit=v.trim();store('afq-settings',S)}}
 else if(ns==='m'){const n=Math.max(0,Math.min(100,+v||0));S.matrix[+a][+b]=n;el.style.cssText=cellBg(n);store('afq-settings',S);updateTop()}});
 
@@ -744,7 +776,7 @@ save();renderSheet();toast(bad?`Added ${n}, ${bad} couldn't be read`:`Added ${n}
 function leanName(ph){const d=new Date(ph&&ph.time||Date.now()),l=ph&&ph.lean;return `Lean-${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}${l?'-'+l.deg+(l.side==='plumb'?'P':l.side[0].toUpperCase()):''}.jpg`}
 function vLean(){const ps=LEANT.photos.map((p,i)=>({p,i})).reverse();return `<button class="btn cherry block leanbtn" data-a="cam">${CAMICON}<span>Open lean camera</span></button>
 <p class="muted" style="margin:10px 0 18px">Stand side-on to the lean. Tilt the phone until the centre line runs up the trunk, then take the photo. The angle and lean direction are stamped on it.</p>
-<h3>Photos (${ps.length})</h3>${ps.length?`<div class="lgrid">${ps.map(({p})=>`<button class="thumb pnum" data-a="viewPh" data-v="${esc(p.id)}" aria-label="View photo"><img data-pid="${esc(p.id)}" alt="">${p.lean?`<b>${(+p.lean.deg).toFixed(1)}°${p.lean.side==='plumb'?'':' '+p.lean.side[0].toUpperCase()}</b>`:''}</button>`).join('')}</div>`:'<p class="muted">No lean photos yet.</p>'}
+<h3>Photos (${ps.length})${FieldHelp.btn('q:lean','Reading the lean')}</h3>${ps.length?`<div class="lgrid">${ps.map(({p})=>`<button class="thumb pnum" data-a="viewPh" data-v="${esc(p.id)}" aria-label="View photo"><img data-pid="${esc(p.id)}" alt="">${p.lean?`<b>${(+p.lean.deg).toFixed(1)}°${p.lean.side==='plumb'?'':' '+p.lean.side[0].toUpperCase()}</b>`:''}</button>`).join('')}</div>`:'<p class="muted">No lean photos yet.</p>'}
 <p class="muted" style="margin-top:16px;font-size:13px">Photos stay in the app. Tap one to save it to your phone, mark it up or delete it.</p>`}
 function renderLean(){const m=$('#main');m.innerHTML=vLean();hydrate(m)}
 
@@ -754,7 +786,7 @@ if(await saveFile(new File([b],open===-1?leanName(t.photos[k]):`${base()}-${yymm
 /* ---------- species: search like the address lookup; Genus / Species / Common name fields ---------- */
 function splitSp(str){str=String(str||'').trim();if(!str)return{genus:'',sp:'',common:''};if(/^unknown$/i.test(str))return{genus:'',sp:'',common:'Unknown'};
 const m=str.match(/^((?:×\s*)?[A-Z][a-z]+)\s*([^()]*?)\s*(?:\(([^)]*)\))?\s*$/);return m?{genus:m[1],sp:m[2].trim(),common:(m[3]||'').trim()}:{genus:'',sp:'',common:str}}
-function spName(t){const b=[t.genus,t.sp].filter(Boolean).join(' ');return b?(t.common?`${b} (${t.common})`:b):(t.common||'')}
+function spName(t){if(t.sp&&/^[A-Z]/.test(t.sp))t.sp=t.sp[0].toLowerCase()+t.sp.slice(1);const b=[t.genus,t.sp].filter(Boolean).join(' ');return b?(t.common?`${b} (${t.common})`:b):(t.common||'')}
 let SPR=[];
 function findSp(q){const r=$('#spRes');if(!r)return;q=q.trim().toLowerCase();if(q.length<2){r.innerHTML='';return}
 const all=S.species.map(splitSp),gen=[...new Set(all.map(a=>a.genus).filter(Boolean))].map(g=>({genus:g,sp:'spp.',common:''}));
@@ -772,7 +804,7 @@ function mapTheme(){const cs=getComputedStyle(document.documentElement),g=(n,d)=
 return{tiles:str('--map-tiles','https://tile.openstreetmap.org/{z}/{x}/{y}.png'),attr:str('--map-attribution','© OpenStreetMap contributors'),pin:g('--map-pin','#2C3E5A'),pinText:g('--map-pin-text','#FFFFFF'),active:g('--map-pin-active','#2C3E5A'),other:g('--map-pin-other','#9AA1AD'),
 house:g('--map-house','#E8736A'),photo:g('--map-photo','#E8736A'),photoText:g('--map-photo-text','#FFFFFF'),coneOp:Math.min(1,Math.max(0,num('--map-cone-opacity',.25))),coneEdge:Math.min(1,Math.max(0,num('--map-cone-edge',.8))),coneAng:Math.min(170,Math.max(5,num('--map-cone-angle',60))),decl:num('--map-declination',13),maxZ:Math.min(22,Math.max(10,num('--map-max-zoom',19))),
 aerial:str('--map-aerial-tiles','https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'),esriKey:str('--map-esri-key',''),
-aerialAttr:str('--map-aerial-attribution','Imagery © Esri, Maxar, Earthstar Geographics'),aerialMaxZ:Math.min(23,Math.max(10,num('--map-aerial-max-zoom',19)))}}
+aerialAttr:str('--map-aerial-attribution','Imagery © Esri, Maxar, Earthstar Geographics'),aerialMaxZ:Math.min(23,Math.max(10,num('--map-aerial-max-zoom',18))),me:/^#[0-9a-f]{6}$/i.test(g('--map-me','#1A73E8'))?g('--map-me','#1A73E8'):'#1A73E8'}}
 /* Street (OpenStreetMap) or Aerial (Esri World Imagery); remembered on this phone */
 let MAPSTYLE=load('afq-mapstyle','street')==='aerial'?'aerial':'street';
 function tileSrc(){if(MAPSTYLE==='aerial'){const u=MS.esriKey?'https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token='+encodeURIComponent(MS.esriKey):MS.aerial;return{style:'aerial',u,attr:MS.aerialAttr,maxZ:MS.aerialMaxZ}}return{style:'street',u:MS.tiles,attr:MS.attr,maxZ:MS.maxZ}}
@@ -837,8 +869,8 @@ function mapPaint(m){if(!m.c.isConnected)return;const d=mapData(m.mode,m.ti),W=m
 if(!m.v){if(m.mode==='tree'){const pts=[...d.pins.filter(p=>p.i===m.ti),...d.shots];m.v=fitView(W,H,pts.length?pts:d.pins,m.small?14:30)}else m.v=overviewView(W,H,36)}drawMap(m.c,m.v,d,{small:m.small})}
 function mapRedrawSoon(){if(mapQ)return;mapQ=requestAnimationFrame(()=>{mapQ=0;MAPS=MAPS.filter(m=>m.c.isConnected);MAPS.forEach(mapPaint);if(!$('#mapfs').hidden)mapDraw()})}
 /* full-screen map: drag to pan, pinch or +/− to zoom; in a tree's map, drag its pin to fine-tune the position */
-const MV={mode:'all',ti:null,v:null,ptr:new Map(),drag:null};const mapc=$('#mapc');
-function mapOpen(v){const[mode,ti]=String(v).split(':');Object.assign(MV,{mode,ti:ti!=null?+ti:null,v:null,drag:null});MV.ptr.clear();MS=mapTheme();
+const MV={mode:'all',ti:null,v:null,ptr:new Map(),drag:null,me:null,wid:null};const mapc=$('#mapc');
+function mapOpen(v){const[mode,ti]=String(v).split(':');meStart();Object.assign(MV,{mode,ti:ti!=null?+ti:null,v:null,drag:null});MV.ptr.clear();MS=mapTheme();
 $('#mapTitle').textContent=mode==='tree'?`Tree ${MV.ti+1}`:mode==='place'?`Place tree ${MV.ti+1}`:mode==='site'?'Site':'Tree locations';$('#mapUse').hidden=mode!=='site';
 const h=$('#mapHint');clearTimeout(MV.ht);h.hidden=true;let hint='';
 if(mode==='tree')hint=J.trees[MV.ti].loc?`Drag pin ${MV.ti+1} to fine-tune it. Numbered dots are this tree's photos and which way each faced.`:`Not pinned yet: the dashed pin comes from a photo. Pin the tree from its page, or drag the pin here.`;
@@ -847,10 +879,15 @@ else if(mode==='place')hint=`Tap where tree ${MV.ti+1} is. Drag the pin to fine-
 else hint='Zoom and drag to look around. The site view itself is set on the Client tab.';
 if(hint){h.textContent=hint;h.hidden=false;MV.ht=setTimeout(()=>{h.hidden=true},mode==='place'?7000:4500)}
 $('#mapStyleBtn').textContent=MAPSTYLE==='aerial'?'Street':'Aerial';$('#mapfs').hidden=false;requestAnimationFrame(mapDraw)}
-function mapClose(){$('#mapfs').hidden=true;MAPS.forEach(m=>{m.v=null});if(open!=null)renderSheet();else render()}
+function mapClose(){$('#mapfs').hidden=true;meStop();MAPS.forEach(m=>{m.v=null});if(open!=null)renderSheet();else render()}
 function mapDraw(){if($('#mapfs').hidden)return;const W=mapc.clientWidth,H=mapc.clientHeight;if(!W||!H)return;const d=mapData(MV.mode==='place'?'tree':MV.mode,MV.ti);if(MV.mode==='place'&&J.site&&J.site.lat!=null)d.site={lat:J.site.lat,lon:J.site.lon};
 if(!MV.v){if(MV.mode==='tree'){const pts=[...d.pins.filter(p=>p.i===MV.ti),...d.shots];MV.v=fitView(W,H,pts.length?pts:d.pins,60)}else MV.v=overviewView(W,H,MV.mode==='site'?20:50);MV.v=MV.v||{cx:.5,cy:.5,z:3}}
-drawMap(mapc,MV.v,d,{})}
+drawMap(mapc,MV.v,d,{});meDraw()}
+/* live "you are here" dot while a full-screen map is open */
+function meStart(){if(!navigator.geolocation||MV.wid!=null)return;MV.wid=navigator.geolocation.watchPosition(p=>{MV.me={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};mapDraw()},()=>{},{enableHighAccuracy:true,maximumAge:3000,timeout:30000})}
+function meStop(){if(MV.wid!=null)navigator.geolocation.clearWatch(MV.wid);MV.wid=null}
+function meDraw(){if(!MV.me||!MV.v)return;const x=mapc.getContext('2d'),sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight,m=merc(MV.me.lat,MV.me.lon),px=(m[0]-MV.v.cx)*sc+W/2,py=(m[1]-MV.v.cy)*sc+H/2;
+x.beginPath();x.arc(px,py,14,0,Math.PI*2);x.fillStyle=MS.me+'33';x.fill();x.beginPath();x.arc(px,py,7,0,Math.PI*2);x.fillStyle=MS.me;x.fill();x.lineWidth=2.5;x.strokeStyle='#fff';x.stroke()}
 const mapScale=()=>256*2**MV.v.z;
 function mapLatLon(px,py){const sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight;return unmerc(MV.v.cx+(px-W/2)/sc,MV.v.cy+(py-H/2)/sc)}
 function pinHit(px,py){const p=MV.mode==='tree'||MV.mode==='place'?treePos(J.trees[MV.ti]):MV.mode==='site'&&J.site?J.site:null;if(!p)return false;const m=merc(p.lat,p.lon),sc=mapScale(),W=mapc.clientWidth,H=mapc.clientHeight;

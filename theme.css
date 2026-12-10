@@ -128,7 +128,8 @@
   --map-esri-key: "";           /* paste your free ArcGIS access key between the quotes (see below) */
   --map-aerial-tiles: "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";   /* used when no key is set */
   --map-aerial-attribution: "Imagery © Esri, Maxar, Earthstar Geographics";   /* Aerial credit (required) */
-  --map-aerial-max-zoom: 19;    /* closest zoom with real detail; past this the photo is enlarged */
+  --map-aerial-max-zoom: 18;    /* closest zoom with aerial photos; past this the photo is enlarged. Use 17 if rural sites show grey "no data" tiles */
+  --map-me: #1A73E8;            /* live "you are here" dot on full-screen maps */
   /* Getting a key: sign up free at location.arcgis.com, create an API key with the
      "Basemaps" privilege, restrict it to cherryarborco.github.io, and paste it above. */
 

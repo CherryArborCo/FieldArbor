@@ -227,6 +227,7 @@ table.m td.hl{outline:3px solid var(--cherry);outline-offset:-3px;font-weight:70
 <div class="viewer" id="viewer" hidden></div>
 <input type="file" id="f-gal" accept="image/*" multiple hidden>
 <div class="toast" id="toast" role="status"></div>
+<script src="help.js"></script>
 <script src="camera.js"></script>
 <script>
 'use strict';
@@ -519,6 +520,7 @@ setInterval(updateSaveStatus, 5000);
 let tt = 0;
 function toast(s){ const t = $('#toast'); t.textContent = s; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2200); }
 
+const hb = (o, label) => FieldHelp.btn(o.help || 'l:' + label, label);
 /* ============================================================
    Rendering helpers
    ============================================================ */
@@ -528,15 +530,15 @@ function fText(path, label, o = {}){
   const ctl = o.area
     ? `<textarea data-path="${path}" id="i-${path}" placeholder="${esc(o.ph||'')}"${dis}>${esc(v)}</textarea>`
     : `<input type="text" data-path="${path}" id="i-${path}" value="${esc(v)}" placeholder="${esc(o.ph||'')}" autocomplete="off"${dis}>`;
-  return `<div class="f">${label ? `<label for="i-${path}">${esc(label)}</label>` : ''}${ctl}${o.hint ? `<div class="hint">${esc(o.hint)}</div>` : ''}</div>`;
+  return `<div class="f">${label ? `<label for="i-${path}">${esc(label)}${hb(o, label)}</label>` : ''}${ctl}${o.hint ? `<div class="hint">${esc(o.hint)}</div>` : ''}</div>`;
 }
 function fNum(path, label, unit, o = {}){
   const v = getP(R, path);
-  return `<div class="f">${label ? `<label for="i-${path}">${esc(label)}</label>` : ''}<div class="num"><input type="number" inputmode="decimal" step="any" data-path="${path}" data-num id="i-${path}" value="${v ?? ''}"${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}><span class="u">${esc(unit||'')}</span></div>${o.hint ? `<div class="hint">${esc(o.hint)}</div>` : ''}</div>`;
+  return `<div class="f">${label ? `<label for="i-${path}">${esc(label)}${hb(o, label)}</label>` : ''}<div class="num"><input type="number" inputmode="decimal" step="any" data-path="${path}" data-num id="i-${path}" value="${v ?? ''}"${o.min!=null?` min="${o.min}"`:''}${o.max!=null?` max="${o.max}"`:''}><span class="u">${esc(unit||'')}</span></div>${o.hint ? `<div class="hint">${esc(o.hint)}</div>` : ''}</div>`;
 }
 function seg(path, opts, label, o = {}){
   const v = getP(R, path);
-  return `<div class="f">${label ? `<span class="lbl">${esc(label)}</span>` : ''}<div class="seg${o.nowrap ? ' nowrap' : ''}" role="group" aria-label="${esc(label||path)}">${
+  return `<div class="f">${label ? `<span class="lbl">${esc(label)}${hb(o, label)}</span>` : ''}<div class="seg${o.nowrap ? ' nowrap' : ''}" role="group" aria-label="${esc(label||path)}">${
     opts.map(x => `<button type="button" data-seg="${path}" data-val="${esc(x)}" aria-pressed="${v === x}">${esc(x)}</button>`).join('')
   }</div>${o.hint ? `<div class="hint">${esc(o.hint)}</div>` : ''}</div>`;
 }
@@ -574,14 +576,14 @@ function secTree(){
 const D = {
   origin:{'Locally native':'Indigenous to the local area.', 'Native':'Australian native, not local to this area.', 'Exotic':'Not native to Australia.', 'Environmental weed':'Listed or known as an environmental weed.'},
   age:{'Young':'Juvenile or recently planted, approximately 1–7 years.', 'Semi mature':'Tree actively growing.', 'Mature':'Tree has reached expected size in situation.', 'Senescent':'Tree is over mature and has started to decline.'},
-  health:{'Good':'Foliage entire, good colour and density, very little sign of pathogens. Growth indicators good (twig extension, wound wood). Minimal or no canopy dieback.',
-    'Fair':'One or more of: < 25% deadwood, minor canopy dieback, foliage generally good colour with some imperfections, minor pathogen damage. Growth indicators typical for the species here.',
-    'Poor':'Signs of decline: > 25% deadwood, observable canopy dieback, discoloured or distorted leaves, pathogens present, stress symptoms (reduced leaf size, extension growth, canopy density).',
-    'Dead or dying':'Severe decline: > 55% deadwood, very little foliage, possibly epicormic shoots, minimal extension growth.'},
-  structure:{'Good':'Trunk and scaffold branches show good taper and attachment with minor or no structural defects. A good example of the species, well-developed form, no obvious root problems or pests and diseases.',
-    'Fair':'Some minor structural defects or minor trunk damage (e.g. missing bark); cavities could be present. Minimal damage to structural roots. Typical for the species.',
-    'Poor':'Major structural defects, trunk damage or missing bark. Co-dominant stems or poor structure with likely points of failure. Girdling or damaged roots obvious. Structurally problematic.',
-    'Hazardous':'Immediate hazard with potential to fail; should be rectified as soon as possible.'},
+  health:{'Good':'Foliage of tree is entire, with good colour, very little sign of pathogens and of good density. Growth indicators are good, i.e. extension growth of twigs and wound wood development. Minimal or no canopy die back (deadwood).',
+    'Fair':'Tree is showing one or more of the following symptoms: < 25% dead wood, minor canopy die back, foliage generally with good colour though some imperfections may be present. Minor pathogen damage present, with growth indicators such as leaf size, canopy density and twig extension growth typical for the species in this location.',
+    'Poor':'Tree is showing one or more of the following symptoms of tree decline: > 25% deadwood, canopy die back is observable, discoloured or distorted leaves. Pathogens present, stress symptoms are observable as reduced leaf size, extension growth and canopy density.',
+    'Dead or dying':'Tree is in severe decline: > 55% deadwood, very little foliage, possibly epicormic shoots, minimal extension growth.'},
+  structure:{'Good':'Trunk and scaffold branches show good taper and attachment with minor or no structural defects. Tree is a good example of the species with a well-developed form showing no obvious root problems or pests and diseases.',
+    'Fair':'Tree shows some minor structural defects or minor damage to trunk, e.g. bark missing; there could be cavities present. Minimal damage to structural roots. Tree could be seen as typical for this species.',
+    'Poor':'There are major structural defects, damage to trunk or bark missing. Co-dominant stems could be present or poor structure with likely points of failure. Girdling or damaged roots obvious. Tree is structurally problematic.',
+    'Hazardous':'Tree is an immediate hazard with potential to fail; this should be rectified as soon as possible.'},
   ule:{'Long':'Retainable with an acceptable level of risk for more than 40 years.', 'Medium':'Retainable with an acceptable level of risk for 15 to 40 years.', 'Short':'Retainable with an acceptable level of risk for 5 to 15 years.', 'Remove':'High level of risk; would need removal within the next 5 years.'},
   uleSub:{
     'Long':['Structurally sound trees located in positions that can accommodate future growth.','Storm damaged or defective trees that could be made suitable for retention in the long term by remedial tree surgery.','Trees of special significance for historical, commemorative or rarity reasons that would warrant extraordinary efforts to secure their long-term retention.'],
@@ -600,7 +602,7 @@ const D = {
 const RET = {Long:['High','High','Moderate','Low'], Medium:['High','High','Moderate','Low'], Short:['High','Moderate','Low','Remove'], Remove:['Moderate','Low','Remove','Remove']};
 function retSuggest(v){
   if (!v.ule || !v.sig) return null;
-  if (v.health === 'Dead or dying' || v.structure === 'Hazardous' || (v.ule === 'Remove' && v.uleSub === '1')) return 'Remove';   // "dead or hazardous" row
+  if (v.health === 'Dead or dying' || v.structure === 'Hazardous') return 'Remove';   // "dead or hazardous" row
   return RET[v.ule][Object.keys(D.sig).indexOf(v.sig)];
 }
 const newInv = () => ({adj:false, genus:'', sp:'', common:'', origin:null, crown:null, stems:[null], palm:false, dab:null, age:null, health:null, structure:null,
@@ -624,6 +626,9 @@ function spList(){ try { const s = JSON.parse(localStorage.getItem('afq-settings
 function splitSp(str){ str = String(str || '').trim(); if (!str) return {genus:'', sp:'', common:''}; if (/^unknown$/i.test(str)) return {genus:'', sp:'', common:'Unknown'};
   const m = str.match(/^((?:×\s*)?[A-Z][a-z]+)\s*([^()]*?)\s*(?:\(([^)]*)\))?\s*$/); return m ? {genus:m[1], sp:m[2].trim(), common:(m[3] || '').trim()} : {genus:'', sp:'', common:str}; }
 function spName(v){ const b = [v.genus, v.sp].filter(Boolean).join(' '); return b ? (v.common ? `${b} (${v.common})` : b) : (v.common || ''); }
+/* the species epithet is always lower case (genus capitalised); cultivar names in quotes keep theirs */
+const lowerSp = s => { s = String(s || ''); return /^[A-Z]/.test(s) ? s[0].toLowerCase() + s.slice(1) : s; };
+document.addEventListener('input', e => { const el = e.target; if (el.dataset && el.dataset.path === 'inv.sp'){ const f = lowerSp(el.value); if (f !== el.value){ const p = el.selectionStart; el.value = f; try { el.setSelectionRange(p, p); } catch(_){} } } }, true);
 let SPR = [];
 function findSp(q){
   const r = $('#spRes'); if (!r) return; q = q.trim().toLowerCase(); if (q.length < 2){ r.innerHTML = ''; return; }
@@ -639,14 +644,14 @@ function nrzOf(v){ if (v.palm) return 2; const d = dshOf(v); if (d == null) retu
 function srzOf(v){ if (v.palm || v.dab == null || !(v.dab > 0)) return null; const D_ = v.dab / 100; return D_ < 0.15 ? 1.5 : Math.pow(D_ * 50, 0.42) * 0.64; }  // 3.4
 const r1 = x => x == null ? null : Math.round(x * 10) / 10;
 /** Keep the BTRA form's header in step with the schedule (species, DBH). */
-function invSync(r){ const v = r.inv; r.header.species = spName(v); const d = dshOf(v); r.header.dbhCm = d == null ? null : r1(d); if (!v.retSet) v.retention = retSuggest(v); }
+function invSync(r){ const v = r.inv; v.sp = lowerSp(v.sp); r.header.species = spName(v); const d = dshOf(v); r.header.dbhCm = d == null ? null : r1(d); if (!v.retSet) v.retention = retSuggest(v); }
 
 /* ---------- tree page sections ---------- */
-const dseg = (path, map, label, o = {}) => { const v = getP(R, path); return seg(path, Object.keys(map), label, {...o, hint: v && map[v] ? map[v] : (o.hint || '')}); };
+const dseg = (path, map, label, o = {}) => { const v = getP(R, path); return seg(path, Object.keys(map), label, {help:'-', ...o, hint: v && map[v] ? map[v] : (o.hint || '')}); };
 function secInv(){
   const v = R.inv, n = treeNo(cur);
   return `<section class="card" id="s-header"><h2>Tree ${esc(n)}</h2>
-    <div class="row">${fText('header.treeNo','Tree #')}<div class="f" style="flex:2 1 160px"><span class="lbl">&nbsp;</span>${toggle('inv.adj','On adjoining land')}</div></div>
+    <div class="row">${fText('header.treeNo','Tree #')}<div class="f" style="flex:2 1 160px"><span class="lbl">&nbsp;</span>${toggle('inv.adj','On adjoining land')}${FieldHelp.btn('adj','On adjoining land')}</div></div>
     <div class="f"><label for="f-spfind">Find species</label><input type="search" id="f-spfind" placeholder="Type a few letters, botanical or common" autocomplete="off"><div class="spres" id="spRes"></div></div>
     <div class="row">${fText('inv.genus','Genus')}${fText('inv.sp','Species')}</div>
     ${fText('inv.common','Common name')}
@@ -654,19 +659,18 @@ function secInv(){
   </section>
   <section class="card" id="s-size"><h2>Size</h2>
     <div class="row">${fNum('header.heightM','Height','m',{min:0})}${fNum('inv.crown','Crown radius','m',{min:0, hint:'To the drip line'})}</div>
-    <div class="f"><span class="lbl">DSH at 1.4 m${v.stems.length > 1 ? ' (each stem)' : ''}</span>
+    <div class="f"><span class="lbl">DSH at 1.4 m${v.stems.length > 1 ? ' (each stem)' : ''}${FieldHelp.btn('dsh','DSH')}</span>
       ${v.stems.map((s, k) => `<div class="num" style="margin-bottom:6px"><input type="number" inputmode="decimal" step="any" min="0" data-path="inv.stems.${k}" data-num value="${s ?? ''}" aria-label="Stem ${k + 1} diameter"><span class="u">cm</span>${v.stems.length > 1 ? `<button type="button" class="btn alt small" data-act="delStem" data-v="${k}" aria-label="Remove stem">✕</button>` : ''}</div>`).join('')}
       <div class="toolbar" style="margin:4px 0 0"><button type="button" class="btn alt small" data-act="addStem">+ Add stem</button>${toggle('inv.palm','Palm, cycad or tree fern')}</div></div>
-    ${fNum('inv.dab','Diameter above root buttress','cm',{min:0, hint:'Only needed for the SRZ (major encroachment, over 20%)'})}
-    <div class="calc" id="zones"></div>
-    ${fNum('inv.tpz','TPZ (if different from the NRZ)','m',{min:0})}
+    ${fNum('inv.dab','Diameter above root buttress','cm',{min:0, help:'dab', hint:'Only needed for the SRZ (major encroachment, over 20%)'})}
+    <div class="row" style="align-items:center;flex-wrap:nowrap"><div class="calc" id="zones" style="flex:1"></div>${FieldHelp.btn('zones','NRZ and SRZ')}</div>
+    ${fNum('inv.tpz','TPZ (if different from the NRZ)','m',{min:0, help:'tpz'})}
   </section>
   <section class="card" id="s-cond"><h2>Condition</h2>
     ${dseg('inv.age', D.age, 'Age')}${dseg('inv.health', D.health, 'Health')}${dseg('inv.structure', D.structure, 'Structure')}
   </section>
   <section class="card" id="s-value"><h2>Value</h2>
     ${dseg('inv.ule', D.ule, 'ULE (useful life expectancy)')}
-    ${v.ule ? seg('inv.uleSub', D.uleSub[v.ule].map((_, k) => String(k + 1)), 'ULE category', {hint: v.uleSub && D.uleSub[v.ule][+v.uleSub - 1] || ''}) : ''}
     ${dseg('inv.sig', D.sig, 'Landscape significance')}
     <div class="f"><span class="lbl">Retention value</span><div class="seg">${Object.keys(D.retention).map(x => `<button type="button" data-act="setRet" data-v="${x}" aria-pressed="${v.retention === x}">${x}</button>`).join('')}</div>
       <div class="hint">${v.retention ? esc(D.retention[v.retention]) + ' ' : ''}${v.retSet ? `<b>Set by you.</b> <button type="button" class="lnk" data-act="autoRet" style="min-height:0;padding:0">Use suggestion${retSuggest(v) ? ' (' + retSuggest(v) + ')' : ''}</button>` : (v.retention ? '<b>Suggested from ULE and significance.</b>' : 'Pick ULE and significance for a suggestion.')}</div></div>
@@ -675,13 +679,13 @@ function secInv(){
   <section class="card" id="s-outcome"><h2>Outcome</h2>
     ${fText('inv.defects','Defects observed', {area:true})}
     ${seg('inv.rec', D.rec, 'Recommendation')}
-    ${fText('inv.works','Works / details', {area:true, hint: R.btra && R.mitigation[0].text ? 'Left blank, the schedule uses BTRA mitigation option 1: “' + R.mitigation[0].text.slice(0, 90) + (R.mitigation[0].text.length > 90 ? '…' : '') + '”' : ''})}
+    ${fText('inv.works','Works / details', {area:true, help:'works', hint: R.btra && R.mitigation[0].text ? 'Left blank, the schedule uses BTRA mitigation option 1: “' + R.mitigation[0].text.slice(0, 90) + (R.mitigation[0].text.length > 90 ? '…' : '') + '”' : ''})}
     ${seg('inv.priority', D.priority, 'Priority')}
     ${fText('inv.notes','Notes', {area:true})}
     ${fText('header.location','Tree location', {area:true, ph:'e.g. front yard, beside the driveway'})}
     <div class="toolbar" style="margin-top:-6px"><button type="button" class="btn alt small" data-act="gps">Use GPS</button><span class="hint" id="gps-msg"></span></div>
   </section>
-  <section class="card" id="s-btra"><h2>ISA BTRA ${R.btra ? ratingChip(overallOf().effective) : ''}</h2>
+  <section class="card" id="s-btra"><h2>ISA BTRA${FieldHelp.btn('btra','ISA BTRA')} ${R.btra ? ratingChip(overallOf().effective) : ''}</h2>
     <div class="row" style="align-items:center"><div style="flex:1" class="muted">Basic Tree Risk Assessment on ISA's V3 form for this tree. Its risk rating goes in the schedule.</div>${toggle('btra', R.btra ? 'On' : 'Off')}</div>
     ${R.btra ? `<div class="row" style="margin-top:12px">${fNum('header.timeFrame.value','Time frame','',{min:0})}${seg('header.timeFrame.unit', ENUM.tfUnit, ' ', {nowrap:true})}</div>` : ''}
   </section>`;
@@ -694,14 +698,14 @@ function invLive(){
 
 /* ---------- schedule spreadsheet (Base-SCH.xlsx) ---------- */
 const SCH_COLS = ['Tree no.','Adjoining land','Genus','Species','Common name','Origin','Age','Height (m)','Crown radius (m)','DSH (cm)','Stems','Diameter above buttress (cm)',
-  'Health','Structure','ULE','ULE category','Landscape significance','Retention value','Heritage or cultural','Ecological or habitat','Site features',
+  'Health','Structure','ULE','Landscape significance','Retention value','Heritage or cultural','Ecological or habitat','Site features',
   'Defects observed','Recommendation','Works / details','Priority','NRZ (m)','SRZ (m)','TPZ (m)','ISA risk rating','Residual risk','Latitude','Longitude','Location','Photos','Notes'];
 function schRows(){
   return J.trees.map((r, i) => {
     invSync(r); const v = r.inv, n = treeNo(i), h = r.header, stems = v.stems.filter(x => x > 0);
     const ov = r.btra ? overallOf(r).effective : null, works = v.works || (r.btra ? r.mitigation[0].text : '') || '';
     return ['T' + n, v.adj ? 'Yes' : '', v.genus, v.sp, v.common, v.origin || '', v.age || '', h.heightM ?? '', v.crown ?? '', r1(dshOf(v)) ?? '', stems.length > 1 ? stems.join(', ') : '', v.dab ?? '',
-      v.health || '', v.structure || '', v.ule || '', v.ule && v.uleSub ? v.ule + ' ' + v.uleSub : '', v.sig || '', v.retention || '', v.heritage, v.ecology, v.siteFeat,
+      v.health || '', v.structure || '', v.ule || '', v.sig || '', v.retention || '', v.heritage, v.ecology, v.siteFeat,
       v.defects, v.rec || '', works, v.priority || '', r1(nrzOf(v)) ?? '', r1(srzOf(v)) ?? '', v.tpz ?? '', ov || '', r.btra ? (r.mitigation[0].residual || '') : '',
       h.gps ? h.gps.lat : '', h.gps ? h.gps.lng : '', (h.location || '').replace(/\s*\n\s*/g, ' · '), r.photos.map((_, k) => `T${n}-${k + 1}`).join(', '), v.notes];
   });
@@ -716,7 +720,6 @@ function schBook(){
   const key = [['Descriptor', 'Rating', 'Definition']];
   const add = (name, map) => Object.entries(map).forEach(([k, d]) => key.push([name, k, d]));
   add('Origin', D.origin); add('Age', D.age); add('Health', D.health); add('Structure', D.structure); add('ULE', D.ule);
-  Object.entries(D.uleSub).forEach(([u, a]) => a.forEach((d, k) => key.push(['ULE category', `${u} ${k + 1}`, d])));
   add('Landscape significance', D.sig); add('Retention value', D.retention);
   key.push([], ['Zones', 'DSH', 'Diameter at 1.4 m; multi-stem DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A)'],
     ['Zones', 'NRZ', 'Radius = DSH × 12, not less than 2 m nor more than 15 m; palms, cycads and tree ferns not less than 2 m (clause 3.2)'],
@@ -730,6 +733,27 @@ async function saveSch(){
   await saveNow(); const name = `${base()}-SCH.xlsx`;
   if (await saveFile(new File([schBook()], name, {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))) toast('Saved ' + name);
 }
+
+/* ---------- help cards (shared help.js); field labels pick up 'l:<label>' automatically ---------- */
+const dlOf = map => Object.entries(map).map(([k, d]) => [k, d]);
+FieldHelp.add({
+  'dsh':{t:'DSH (diameter at standard height)', p:['Trunk diameter at 1.4 m above ground. On slopes measure from the upslope side; for leaning trees measure along the lean; at a fork, deformity or buttress, measure just below or above it (AS 4970:2025 Appendix A, Figure A.1).','For multi-stemmed trees enter each stem; the combined DSH is √(DSH₁² + DSH₂² + …).'], src:'AS 4970:2025, 1.3.6 and Appendix A'},
+  'dab':{t:'Diameter above the root buttress', p:['Trunk diameter measured immediately above the root buttress flare. Used only for the SRZ, which the standard requires when major encroachment (over 20% of the NRZ, or inside the SRZ) is proposed.','Leave it blank otherwise.'], src:'AS 4970:2025, 3.4'},
+  'zones':{t:'NRZ and SRZ', dl:[['NRZ (notional root zone)','Radius = DSH × 12, measured from the centre of the stem. Not less than 2 m nor more than 15 m. Palms, cycads and tree ferns are not calculated but not less than 2 m. A primary trigger for arboricultural input.'],
+    ['SRZ (structural root zone)','Radius = (D × 50)^0.42 × 0.64, D = diameter above the root buttress in metres. 1.5 m where D is under 0.15 m. The area needed for stability only, not for long-term health.'],
+    ['Encroachment','Minor: up to 10% of the NRZ and outside the SRZ. Moderate: over 10% to 20%, outside the SRZ. Major: over 20% or inside the SRZ.']], src:'AS 4970:2025, 3.2, 3.3.4–3.3.6, 3.4'},
+  'tpz':{t:'TPZ (tree protection zone)', p:['The zone set aside to protect the roots and crown during works. It isn\'t calculated: the project arborist determines it, starting from the NRZ and the factors in clause 3.3.2 (root distribution, species tolerance, soil, existing structures, construction methods…).','Fill it in only when it differs from the NRZ; blank means TPZ = NRZ.'], src:'AS 4970:2025, 1.3.19, 3.1, 3.3'},
+  'adj':{t:'On adjoining land', p:['Trees on neighbouring land should be included where the proposed works could fall within their NRZ.'], src:'AS 4970:2025, 2.2.1(b)'},
+  'works':{t:'Works / details', p:['Describe the works for this tree. Left blank on a BTRA tree, the schedule uses BTRA mitigation option 1.']},
+  'btra':{t:'ISA BTRA', p:['Turns on the ISA Basic Tree Risk Assessment (V3 form) for this tree: targets, site, crown, branches, trunk, roots and the risk categorisation.','Its overall risk rating and residual risk go in the schedule, and the filled ISA form goes in the ZIP as a PDF.']},
+  'l:Target zone':{t:'Target zone', p:['Where the target sits relative to the tree.'], dl:[['Drip line','Within the drip line of the crown.'],['1× Ht','Within one tree height of the trunk.'],['1.5× Ht','Within one and a half tree heights.'],['>1.5× Ht','Further out.']], src:'ISA BTRA form V3'},
+  'l:Occupancy rate during time frame':{t:'Occupancy rate', dl:[['Rare','The target zone is not commonly used by people or other mobile targets.'],['Occasional','Used infrequently or irregularly.'],['Frequent','Used for a large part of the day or week.'],['Constant','A target is present nearly all the time.']], src:'ISA BTRA (occupancy 1–4)'},
+  'l:Likelihood of failure':{t:'Likelihood of failure, impact and consequences', p:['Rate each failure for the time frame under normal weather, then each target line under it.'], dl:[
+    ['Failure · Improbable','Not likely to fail in normal weather; may not fail in many severe weather events.'],['Failure · Possible','Could fail in extreme weather; unlikely in normal weather.'],['Failure · Probable','May be expected to fail in normal weather within the time frame.'],['Failure · Imminent','Failure has started or is likely in the near future, even without significant wind or load.'],
+    ['Impact · Very low','Remote chance, e.g. a rarely used site or a well-protected target.'],['Impact · Low','Not likely to impact.'],['Impact · Medium','May or may not impact, with expected odds.'],['Impact · High','Likely to impact; the target is in the path and exposed.'],
+    ['Consequences · Negligible','Low-value property damage or disruption; no injury.'],['Consequences · Minor','Low to moderate damage, small disruption, or minor injury.'],['Consequences · Significant','Substantial damage or disruption, or significant injury.'],['Consequences · Severe','Serious injury or death, high-value damage, or major disruption.']], src:'ISA BTRA / TRAQ'},
+  's:analysis':{t:'Risk categorisation', p:['Each failure–target line is rated in two steps. Matrix 1: likelihood of failure × likelihood of impact gives the likelihood of failure and impact (Unlikely, Somewhat likely, Likely, Very likely).','Matrix 2: that × consequences gives the risk (Low, Moderate, High, Extreme). The tree\'s overall rating is its highest line; an override needs a reason.'], src:'ISA BTRA form V3'},
+});
 
 function secTargets(){
   const rows = R.targets.map((t, i) => `<div class="tgt">
@@ -950,7 +974,7 @@ function render(){
     partSection('branches','s-branches','Branches') +
     partSection('trunk','s-trunk','Trunk') +
     partSection('roots','s-roots','Root collar, roots &amp; soil') +
-    secAnalysis() + secWrap() : '') + secPhotos();
+    secAnalysis().replace('<h2>Risk categorisation</h2>', '<h2>Risk categorisation' + FieldHelp.btn('s:analysis', 'Risk categorisation') + '</h2>') + secWrap() : '') + secPhotos();
   sh.scrollTop = y;
   liveUpdate();
   skPreview();
