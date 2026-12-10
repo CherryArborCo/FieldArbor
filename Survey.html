@@ -87,6 +87,16 @@ nav.tabs button.on svg{color:var(--cherry)}
 .tp i{position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%}
 .tp.add{border-style:dashed;font-size:20px}
 .secs{padding-top:4px;padding-bottom:4px}
+/* the section bar scrolls sideways: fade the edge that has more, with a small arrow */
+.secwrap{position:relative}
+.secwrap.more-r .secs{-webkit-mask-image:linear-gradient(to right,#000 78%,transparent);mask-image:linear-gradient(to right,#000 78%,transparent)}
+.secwrap.more-l .secs{-webkit-mask-image:linear-gradient(to left,#000 78%,transparent);mask-image:linear-gradient(to left,#000 78%,transparent)}
+.secwrap.more-l.more-r .secs{-webkit-mask-image:linear-gradient(to right,transparent,#000 14%,#000 78%,transparent);mask-image:linear-gradient(to right,transparent,#000 14%,#000 78%,transparent)}
+.secwrap .sarr{position:absolute;top:50%;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;border:1px solid var(--edge);background:#fff;color:var(--navy);display:none;place-items:center;padding:0;z-index:1}
+.secwrap .sarr svg{width:16px;height:16px}
+.secwrap .sarr.r{right:max(8px,env(safe-area-inset-right,0px))}
+.secwrap .sarr.l{left:max(8px,env(safe-area-inset-left,0px))}
+.secwrap.more-r .sarr.r,.secwrap.more-l .sarr.l{display:grid}
 .secs button{flex:none;border:0;background:none;color:var(--navy);font-size:14px;font-weight:500;padding:8px 8px;min-height:36px}
 .sheet .in{padding:12px var(--gut) calc(96px + env(safe-area-inset-bottom,0px));max-width:720px;margin:0 auto}
 section.card{scroll-margin-top:var(--sh,150px)}
@@ -211,7 +221,7 @@ table.m td.hl{outline:3px solid var(--cherry);outline-offset:-3px;font-weight:70
 <nav class="tabs" id="tabs"></nav>
 
 <div class="sheet" id="sheet" hidden>
-<div class="shead" id="shead"><header><button class="back" data-act="closeTree" aria-label="Back to trees"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="tt"><h2 id="tb-title">Tree</h2><div class="base"><span id="tb-sp"></span> · <span class="savest"></span></div></div><span id="tb-risk"></span></header>
+<div class="shead" id="shead"><header><button class="back" data-act="closeTree" aria-label="Back to trees"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="tt"><h2 id="tb-title">Tree</h2><div class="base"><span id="tb-sp"></span> · <span class="savest"></span></div></div><span id="tb-risk"></span><button class="back bin" data-act="delTree" aria-label="Delete this tree"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></header>
 <div class="subnav" id="subnav"></div></div>
 <div class="in"><div id="app"></div></div>
 <button class="fab" data-act="cam" aria-label="Take photos of this tree"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
@@ -547,7 +557,7 @@ function seg(path, opts, label, o = {}){
 }
 function chips(path, opts, label, o = {}){
   const arr = getP(R, path) || [];
-  return `<div class="f">${label ? `<span class="lbl">${esc(label)}</span>` : ''}<div class="seg">${
+  return `<div class="f">${label ? `<span class="lbl">${esc(label)}${hb(o, label)}</span>` : ''}<div class="seg">${
     opts.map(x => `<button type="button" class="chip" data-chip="${path}" data-val="${esc(x)}"${o.exclusive===x?' data-excl="1"':''} aria-pressed="${arr.includes(x)}">${esc(x)}</button>`).join('')
   }</div></div>`;
 }
@@ -556,7 +566,7 @@ function toggle(path, label){
 }
 function textOrNone(path, nonePath, label, o = {}){
   const none = !!getP(R, nonePath);
-  return `<div class="f"><span class="lbl">${esc(label)}</span><div class="seg" style="margin-bottom:6px">${toggle(nonePath, 'None')}</div>${
+  return `<div class="f"><span class="lbl">${esc(label)}${hb(o, label)}</span><div class="seg" style="margin-bottom:6px">${toggle(nonePath, 'None')}</div>${
     none ? '' : `<input type="text" data-path="${path}" value="${esc(getP(R, path))}" placeholder="${esc(o.ph||'')}" aria-label="${esc(label)}">`
   }</div>`;
 }
@@ -753,8 +763,6 @@ FieldHelp.add({
   'adj':{t:'On adjoining land', p:['Trees on neighbouring land should be included where the proposed works could fall within their NRZ.'], src:'AS 4970:2025, 2.2.1(b)'},
   'works':{t:'Works / details', p:['Describe the works for this tree. Left blank on a BTRA tree, the schedule uses BTRA mitigation option 1.']},
   'btra':{t:'ISA BTRA', p:['Turns on the ISA Basic Tree Risk Assessment (V3 form) for this tree: targets, site, crown, branches, trunk, roots and the risk categorisation.','Its overall risk rating and residual risk go in the schedule, and the filled ISA form goes in the ZIP as a PDF.']},
-  'l:Target zone':{t:'Target zone', p:['Where the target sits relative to the tree.'], dl:[['Drip line','Within the drip line of the crown.'],['1× Ht','Within one tree height of the trunk.'],['1.5× Ht','Within one and a half tree heights.'],['>1.5× Ht','Further out.']], src:'ISA BTRA form V3'},
-  'l:Occupancy rate during time frame':{t:'Occupancy rate', dl:[['Rare','The target zone is not commonly used by people or other mobile targets.'],['Occasional','Used infrequently or irregularly.'],['Frequent','Used for a large part of the day or week.'],['Constant','A target is present nearly all the time.']], src:'ISA BTRA (occupancy 1–4)'},
   'l:Likelihood of failure':{t:'Likelihood of failure, impact and consequences', p:['Rate each failure for the time frame under normal weather, then each target line under it.'], dl:[
     ['Failure · Improbable','Not likely to fail in normal weather; may not fail in many severe weather events.'],['Failure · Possible','Could fail in extreme weather; unlikely in normal weather.'],['Failure · Probable','May be expected to fail in normal weather within the time frame.'],['Failure · Imminent','Failure has started or is likely in the near future, even without significant wind or load.'],
     ['Impact · Very low','Remote chance, e.g. a rarely used site or a well-protected target.'],['Impact · Low','Not likely to impact.'],['Impact · Medium','May or may not impact, with expected odds.'],['Impact · High','Likely to impact; the target is in the path and exposed.'],
@@ -821,6 +829,51 @@ function seedBtra(r){
 document.addEventListener('input', e => {
   const k = e.target.dataset && e.target.dataset.sc; if (!k) return;
   J.sc[k] = e.target.value; touch(); const t = document.getElementById('scText'); if (t) t.textContent = siteSentence();
+});
+
+/* ---------- Live crown ratio: (height − height to lowest live branch) ÷ height ---------- */
+function lcrLive(){
+  if (!R || !R.btra) return;
+  const h = Number(R.header.heightM), b = R.crown.baseM;
+  if (b == null || b === '' || !(h > 0)) return;
+  const v = Math.max(0, Math.min(100, Math.round((h - Number(b)) / h * 100)));
+  if (R.crown.lcrPct !== v){ R.crown.lcrPct = v; }
+  const el = document.getElementById('i-crown.lcrPct'); if (el && document.activeElement !== el && el.value !== String(v)) el.value = v;
+}
+FieldHelp.add({
+  'l:Live crown ratio (LCR)':{t:'Live crown ratio (LCR)', p:['The share of the tree\'s height that carries live crown: LCR = (total height − height to the lowest live branch) ÷ total height × 100.','Example: an 18 m tree with its lowest live branch at 6 m has 12 m of live crown, so LCR = 12 ÷ 18 = 67%.','Enter the height to the lowest live branch and the app works it out from the tree height (Size). You can still type the LCR directly if you leave that blank.','A low LCR (from heavy lifting, suppression or decline) can mean reduced vigour and more wind load concentrated high in the tree.'], src:'ISA BTRA form V3 (crown section)'},
+});
+
+/* ---------- ISA BTRA help (from ISA's Basic Tree Risk Assessment Form Instructions, kept short) ---------- */
+const ISA = 'ISA Basic Tree Risk Assessment Form Instructions';
+FieldHelp.add({
+  'l:Time frame':{t:'Time frame', p:['The period the assessment covers, typically 1 to 5 years. Ratings of likelihood of failure are for this period.'], src:ISA},
+  'l:Target description':{t:'Target description', p:['People, property or activities that could be injured, damaged or disrupted if the tree or a part fails. List the most important first.','Be specific: "street" or "footpath" is not enough; e.g. "pedestrians on footpath to school".','Protection: anything that would shield the target (lower branches, other trees, a roof, a car).'], src:ISA},
+  'l:Target zone':{t:'Target zone', dl:[['Drip line','The target is under the crown.'],['1× Ht','Within striking distance if the trunk or roots fail.'],['1.5× Ht','Within reach of trunk or root failure, including dead or brittle branches that could shatter, out to 1.5 × height.'],['>1.5× Ht','Further than 1.5 × height but could still be struck, e.g. a tree falling down a slope.']], src:ISA},
+  'l:Occupancy rate during time frame':{t:'Occupancy rate', dl:[['Rare','The zone is seldom used by people or movable targets.'],['Occasional','Occupied infrequently or irregularly.'],['Frequent','Occupied for a large part of the day or week.'],['Constant','A target is present nearly always, 24/7.']], src:ISA},
+  'l:Site concerns':{t:'Site concerns', p:['Site factors that affect wind load (elevation, slope, aspect, hilltop) and any visible history of failures on the site. Branch failure history goes under Branches.'], src:ISA},
+  'l:Site changes':{t:'Site changes', dl:[['Grade change','Soil added or removed.'],['Site clearing','Nearby trees that blocked wind removed or reduced.'],['Changed hydrology','Drainage or water table changed.']], src:ISA},
+  'l:Foliage':{t:'Foliage', dl:[['None (dead)','A dead tree that has dropped its leaves.'],['None (seasonal)','A deciduous tree dormant for the season.'],['Otherwise','Leave both off and record % normal colour, chlorotic (yellow-green to yellow) and necrotic (dead).']], src:ISA},
+  'l:Tree health':{t:'Tree health', dl:[['Good','No serious problems.'],['Fair','At least one problem, correctable or not.'],['Poor','Major problems; may not survive more than a few years.'],['Dead','']], p:['Judge from foliage colour, density, leaf size, pests, growth rate and dieback.'], src:ISA},
+  'l:Health concerns':{t:'Health concerns', p:['Describe the symptoms or cause when health is Fair or Poor (pests and diseases included), or mark None.'], src:ISA},
+  'l:Density':{t:'Crown density', dl:[['Sparse','Much light and wind pass through.'],['Average','Normal for the species and location.'],['Dense','Little light or wind passes through.']], src:ISA},
+  'l:Relative size, crown/trunk':{t:'Relative size, crown/trunk', p:['Is the crown small, medium or large for the trunk diameter? A large crown on a small trunk means more load on the trunk and roots.'], src:ISA},
+  'l:Crown form':{t:'Crown form', dl:[['Unbalanced','Foliage and branches mostly on one side.'],['Crown dieback','Dead branches or many dead twigs.'],['Excessive end weight','Foliage concentrated on the outer third of branches (lion-tailing or species habit).']], src:ISA},
+  'windexp':{t:'Wind exposure', dl:[['Protected','Sheltered by surrounding trees or structures.'],['Partial','Partly sheltered.'],['Full','Exposed to wind.'],['Wind funnelling','Buildings, valleys or tree stands channel wind towards the tree.']], src:ISA},
+  'l:Load concerns / recent changes':{t:'Load concerns / recent changes', p:['Changes in the last few years, or planned for the next few, that significantly alter the load: e.g. nearby trees or buildings removed, or neighbouring trees growing to shelter it.'], src:ISA},
+  'l:Pruning':{t:'Pruning history', dl:[['Topped','Internodal cuts to reduce size.'],['Thinned','Interior live branches removed.'],['Lion tailed','Excessive inner or lower laterals removed.'],['Raised','Lower branches removed for clearance.'],['Other','Reduction, structural, pollarding, espalier, vista.']], src:ISA},
+  's:branches':{t:'Branches', p:['Mark No concerns if nothing significant; nothing more is needed. Otherwise tick what you see; the form also records:'], dl:[['Dead branches','% of the crown and the largest diameter.'],['Broken/hanging','How many and the largest diameter.'],['Weak attachments','Codominant, included bark or splits.'],['Previous failures','Note if similar branches are still present.'],['Structural support','Cables or braces.'],['Cavity opening','Its width.']], src:ISA},
+  's:trunk':{t:'Trunk', p:['Mark No concerns if nothing significant. Otherwise tick what you see; the form also records:'], dl:[['Codominant stems','How many.'],['Cavity opening','% of the circumference missing.'],['Decay depth','How deep the decay goes, if measured.'],['Lean','Degrees from vertical. Corrected: the tree has grown to correct the lean.']], src:ISA},
+  's:roots':{t:'Root collar, roots and soil', p:['Mark No concerns if nothing significant. Otherwise tick what you see; the form also records:'], dl:[['Collar buried','Depth to the buttress roots, if practical.'],['Fill soil','Depth, if known.'],['Cut roots','Distance from the trunk.'],['Root plate lifted','Height of the lifted edge.'],['Soil','Often saturated (shallow rooting, root decay, weak soil); limited volume (infrastructure, high water table, rock); pavement or compaction within the drip line.']], src:ISA},
+  'l:Failure type':{t:'Failure type', p:['A short description of the most likely failure, e.g. "dead limb over driveway" or "codominant union splitting".','If no failure is expected in the time frame, leave it: the form gets "None" when the part is marked No concerns.'], src:ISA},
+  'l:Part size':{t:'Part size', p:['Diameter of the part expected to fail, at its base or the failure point.'], src:ISA},
+  'l:Fall distance':{t:'Fall distance', p:['How far the part falls before hitting the target, usually from its highest point.'], src:ISA},
+  'l:Load':{t:'Load on the part', dl:[['Low','Little load, e.g. a dead branch with no leaves.'],['Med','Some load from leaves, twigs or other branches.'],['High','Significant load, e.g. a large, fully leafed branch exposed to wind, rain or snow.']], src:ISA},
+  'l:Mitigation option for highest risk(s)':{t:'Mitigation options', p:['Line 1 is the plan for the highest risk; one line can cover several risks. Add alternatives on the next line.','Residual risk: the risk left after that mitigation, rated the same way as the initial risk. "None" only when complete removal is recommended.'], src:ISA},
+  'l:Residual risk of the tree':{t:'Residual risk', p:['The risk remaining after the mitigation on this line, worked out the same way as the initial risk. Use None only when complete removal is recommended.'], src:ISA},
+  'l:Inspection limitations':{t:'Inspection limitations', dl:[['Visibility','Fog, snow, vegetation or infrastructure in the way.'],['Access','Property boundaries, slopes, fences.'],['Vines','Covering parts of the tree.'],['Root collar buried','']], p:['Describe each one ticked. None if there were no unusual obstructions.'], src:ISA},
+  'l:Data':{t:'Data', dl:[['Final','Enough information was gathered for a reasoned assessment and recommendation.'],['Preliminary','More information is needed; name the advanced assessment (or why) below.']], src:ISA},
+  'l:Reassessment recommended in':{t:'Reassessment interval', p:['Time until the tree should be reassessed, in years or months.'], src:ISA},
 });
 
 function secTargets(){
@@ -1027,21 +1080,24 @@ const treeChip = r => { const ov = r.btra ? riskOf(r) : null, rv = r.inv.retenti
   return `<span class="chips2">${rv ? `<span class="rc rv-${rv.toLowerCase()}">Retention: ${esc(rv)}</span>` : ''}${ov ? `<span class="rc rc-${ov.toLowerCase()}">Risk: ${esc(ov)}</span>` : ''}</span>`; };
 const treeName = (r, i) => 'Tree ' + (r.header.treeNo || (i + 1));
 function renderSub(){
+  const old = document.querySelector('#subnav .secs'), sx = old ? old.scrollLeft : 0, tx = (document.querySelector('#subnav .tps') || {}).scrollLeft || 0;
   $('#subnav').innerHTML = `<div class="tps">${J.trees.map((r, i) => {
       const rv = r.inv.retention;
       return `<button class="tp${i === cur ? ' on' : ''}" data-act="openTree" data-v="${i}" aria-label="${esc(treeName(r, i))}">${esc(r.header.treeNo || i + 1)}<i class="${rv ? 'rv-' + rv.toLowerCase() : 'rc-none'}"></i></button>`;
     }).join('')}<button class="tp add" data-act="addTree" aria-label="Add tree">+</button></div>
-    <div class="secs">${[...SECS_INV, ...(R && R.btra ? SECS_BTRA : []), ['s-outcome','Outcome'], ['s-photos','Photos']].map(([id, l]) => `<button data-act="go" data-v="${id}">${l}</button>`).join('')}<button data-act="go" data-v="s-end" aria-label="Bottom: delete tree">Bottom ↓</button></div>`;
+    <div class="secwrap"><button type="button" class="sarr l" data-act="secScroll" data-v="-1" aria-label="Scroll sections left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="secs">${[...SECS_INV, ...(R && R.btra ? SECS_BTRA : []), ['s-outcome','Outcome'], ['s-photos','Photos']].map(([id, l]) => `<button data-act="go" data-v="${id}">${l}</button>`).join('')}<button data-act="go" data-v="s-end" aria-label="Bottom: delete tree">Bottom ↓</button></div><button type="button" class="sarr r" data-act="secScroll" data-v="1" aria-label="Scroll sections right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
+  const sc = document.querySelector('#subnav .secs'); sc.scrollLeft = sx; document.querySelector('#subnav .tps').scrollLeft = tx; secEdge(); sc.addEventListener('scroll', secEdge, {passive:true});
 }
+function secEdge(){ const sc = document.querySelector('#subnav .secs'); if (!sc) return; const w = sc.parentElement, m = sc.scrollWidth - sc.clientWidth;
+  w.classList.toggle('more-r', sc.scrollLeft < m - 4); w.classList.toggle('more-l', sc.scrollLeft > 4); }
+window.addEventListener('resize', secEdge);
 function render(){
   const sh = $('#sheet'), y = sh.scrollTop;
   invSync(R); seedBtra(R);
   const sv = secInv();
   $('#app').innerHTML = sv.top + (R.btra ?
-    secTargets() + secSite() + secCrown() +
-    partSection('branches','s-branches','Branches') +
-    partSection('trunk','s-trunk','Trunk') +
-    partSection('roots','s-roots','Root collar, roots &amp; soil') +
+    secTargets() + secSite() + secCrown().replace('<span class="lbl">Wind exposure</span>', '<span class="lbl">Wind exposure' + FieldHelp.btn('windexp', 'Wind exposure') + '</span>').replace('<div class="f"><label for="i-crown.lcrPct">', fNum('crown.baseM','Height to lowest live branch','m',{min:0, hint:'With the tree height, this works out the LCR.'}) + '<div class="f"><label for="i-crown.lcrPct">') +
+    [['branches','s-branches','Branches'],['trunk','s-trunk','Trunk'],['roots','s-roots','Root collar, roots &amp; soil']].map(([k, id, t]) => partSection(k, id, t).replace(/(<h2>)([^<]*)/, (m, a, b) => a + b + FieldHelp.btn('s:' + k, t))).join('') +
     secAnalysis().replace('<h2>Risk categorisation</h2>', '<h2>Risk categorisation' + FieldHelp.btn('s:analysis', 'Risk categorisation') + '</h2>') + secWrap() : '') + sv.outcome + secPhotos();
   sh.scrollTop = y;
   liveUpdate();
@@ -1053,7 +1109,7 @@ function liveUpdate(){
   if (!R) return;
   const h = R.header;
   $('#tb-title').textContent = treeName(R, cur);
-  invLive();
+  invLive(); lcrLive();
   $('#tb-sp').textContent = h.species || 'Species not set';
   const fw = document.getElementById('foliage-warn');
   if (fw){
@@ -1195,6 +1251,7 @@ function clearTarget(rec, i){
 document.addEventListener('toggle', e => { if (e.target.id === 'mx') ui.mxOpen = e.target.open; }, true);
 const ACTIONS = {
   tab(b, v){ tab = v; renderMain(); window.scrollTo(0, 0); },
+  secScroll(b, v){ const sc = document.querySelector('#subnav .secs'); if (sc) sc.scrollBy({left: +v * sc.clientWidth * 0.7, behavior:'smooth'}); },
   dupTree(){ const v = R.inv; if (!(v.genus || v.sp || v.common)){ toast('Add a species first'); return; } const i = addTreeRec(), n = J.trees[i].inv; Object.assign(n, {genus:v.genus, sp:v.sp, common:v.common, origin:v.origin}); touch(); renderMain(); openTree(i); toast(`Tree ${J.trees[i].header.treeNo}: ${spName(n)}`); },
   addTree(){ const i = addTreeRec(); touch(); renderMain(); openTree(i); },
   openTree(b, v){ openTree(+v); },
