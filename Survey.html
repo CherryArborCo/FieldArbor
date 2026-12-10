@@ -661,6 +661,7 @@ function secInvAll(){
     <div class="row">${fText('inv.genus','Genus')}${fText('inv.sp','Species')}</div>
     ${fText('inv.common','Common name')}
     ${dseg('inv.origin', D.origin, 'Origin')}
+    <button type="button" class="btn alt wide" data-act="dupTree">+ New tree, same species</button>
   </section>
   <section class="card" id="s-size"><h2>Size</h2>
     <div class="row">${fNum('header.heightM','Height','m',{min:0})}${fNum('inv.crown','Crown radius','m',{min:0, help:'crown'})}</div>
@@ -1194,6 +1195,7 @@ function clearTarget(rec, i){
 document.addEventListener('toggle', e => { if (e.target.id === 'mx') ui.mxOpen = e.target.open; }, true);
 const ACTIONS = {
   tab(b, v){ tab = v; renderMain(); window.scrollTo(0, 0); },
+  dupTree(){ const v = R.inv; if (!(v.genus || v.sp || v.common)){ toast('Add a species first'); return; } const i = addTreeRec(), n = J.trees[i].inv; Object.assign(n, {genus:v.genus, sp:v.sp, common:v.common, origin:v.origin}); touch(); renderMain(); openTree(i); toast(`Tree ${J.trees[i].header.treeNo}: ${spName(n)}`); },
   addTree(){ const i = addTreeRec(); touch(); renderMain(); openTree(i); },
   openTree(b, v){ openTree(+v); },
   closeTree(){ closeTree(); },
