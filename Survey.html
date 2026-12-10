@@ -1005,7 +1005,7 @@ function renderMain(){
   $('#tabs').innerHTML = [['job','Job'],['trees','Trees · ' + J.trees.length],['save','Save']].map(([k, l]) =>
     `<button class="${tab === k ? 'on' : ''}" data-act="tab" data-v="${k}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>${esc(l)}</button>`).join('');
   $('#view').innerHTML = tab === 'job' ? vJob() : tab === 'trees' ? vTrees() : vSave();
-  if (tab === 'save') showUsage();
+  if (tab === 'job') showUsage();
   try { localStorage.setItem('btra-tab', tab); } catch(e){}
 }
 const jf = (k, l, type = 'text', ph = '') => `<label class="field"><span>${l}</span><input type="${type}" data-job="${k}" value="${esc(J[k])}" placeholder="${esc(ph)}" autocomplete="off"></label>`;
@@ -1014,8 +1014,13 @@ function vJob(){
     ${jf('client','Client or site name')}${jf('street','Street address','text','e.g. 14 Oak St')}${jf('suburb','Suburb, state and postcode','text','e.g. Merewether NSW 2291')}
     <div class="grid2">${jf('date','Date','date')}${jf('assessor','Assessor')}</div>
     ${jf('tools','Tools','text','DBH tape, clinometer, mallet')}
-    <p class="muted" style="margin:0">These go on every tree's form.</p></div>
-    <button class="btn wide" data-act="tab" data-v="trees">Trees</button>`;
+    <p class="muted" style="margin:0">These go on every tree's form and the schedule.</p></div>
+    <button class="btn wide" data-act="newJob">New job</button>
+    <h3>Jobs on this phone</h3>
+    ${kept.length ? kept.map((k, i) => `<div class="kjob"><button class="kjo" data-act="openKept" data-v="${i}"><b>${esc(k.client || 'Untitled job')}</b><span class="muted">${esc([k.street, k.suburb].filter(Boolean).join(', ') || 'No address')} · ${k.trees.length} tree${k.trees.length === 1 ? '' : 's'} · ${esc(fmtDate(k.date))}</span></button><button class="kjd" data-act="delKept" data-v="${i}">Delete</button></div>`).join('')
+      : '<p class="muted" style="margin-top:0">New job and Open ZIP keep the current job here, so nothing is lost.</p>'}
+    <button class="btn alt wide" style="margin-top:12px" data-act="openBackup">Open ZIP</button>
+    <p class="muted" id="usage"></p>`;
 }
 function vTrees(){
   return `<h2>Trees</h2>${J.trees.map((r, i) => {
@@ -1030,14 +1035,8 @@ function vSave(){
     <div class="card"><h3>Job folder</h3><p class="muted" style="margin-top:0">One ZIP that unzips to <b>${esc(yymmdd())}-FLD</b>, ready for the site folder: the tree schedule <b>${esc(base())}-SCH.xlsx</b>${nb ? `, the ISA BTRA forms (${nb} tree${nb === 1 ? '' : 's'})` : ''}, <b>Photos/</b> named T1-1, T1-2… (${np}), and the job data so it can be opened here again.</p>
       <button class="btn cherry wide" data-act="saveZip"${n ? '' : ' disabled'}>Save ZIP</button>
       <div class="grid2" style="margin-top:10px"><button class="btn alt" data-act="saveSch"${n ? '' : ' disabled'}>Schedule only</button><button class="btn alt" data-act="pdfAll"${nb ? '' : ' disabled'}>BTRA PDF only</button></div>
-      <button class="btn alt wide" style="margin-top:10px" data-act="openBackup">Open ZIP</button>
       ${nb ? '<button class="lnk" data-act="changeForm">Change ISA form PDF</button>' : ''}</div>
-    <div class="card"><h3>Jobs on this phone</h3>
-      <button class="btn alt wide" data-act="newJob">New job</button>
-      ${kept.length ? kept.map((k, i) => `<div class="kjob"><button class="kjo" data-act="openKept" data-v="${i}"><b>${esc(k.client || 'Untitled job')}</b><span class="muted">${esc([k.street, k.suburb].filter(Boolean).join(', ') || 'No address')} · ${k.trees.length} tree${k.trees.length === 1 ? '' : 's'} · ${esc(fmtDate(k.date))}</span></button><button class="kjd" data-act="delKept" data-v="${i}">Delete</button></div>`).join('')
-        : '<p class="muted">New job and Open ZIP put the current job aside here, so nothing is lost.</p>'}
-      <p class="muted" id="usage" style="margin-bottom:0"></p>
-    </div>`;
+`;
 }
 function showUsage(){ const el = $('#usage'); if (!el || !navigator.storage || !navigator.storage.estimate) return;
   navigator.storage.estimate().then(e => { if (el.isConnected) el.textContent = `About ${(e.usage / 1048576).toFixed(e.usage < 10485760 ? 1 : 0)} MB used on this phone, mostly photos.`; }).catch(() => {}); }
@@ -1158,7 +1157,11 @@ const ACTIONS = {
   savePh(b, v){ const k = +v, p = R.photos[k]; Store.getBlob(p.id).then(bl => bl ? saveFile(new File([bl], `${base()}-${yymmdd()}-T${treeNo(cur)}-${k + 1}.jpg`, {type:'image/jpeg'})) : toast('Photo not found')).then(ok => { if (ok) toast('Photo saved'); }).catch(() => toast('Could not save the photo')); },
   delPh(b, v){ const k = +v; if (!confirm(`Delete photo T${treeNo(cur)}-${k + 1}? This can't be undone.`)) return; const [p] = R.photos.splice(k, 1); Store.delBlob(p.id).catch(() => {}); touch(); $('#viewer').hidden = true; render(); toast('Photo deleted'); },
   openBackup(){ openBackup().catch(e => { console.error(e); toast('Could not open that file'); }); },
-  newJob(){ putAside(); J = newJob(); touch(); tab = 'job'; renderMain(); toast('New job started'); },
+  newJob(b){
+    if (!b.dataset.armed){ const old = b.textContent; b.dataset.armed = '1'; b.textContent = 'Tap again: start a new job'; setTimeout(() => { if (b.isConnected && b.dataset.armed){ delete b.dataset.armed; b.textContent = old; } }, 3000); return; }
+    const had = hasContent(J); putAside(); J = newJob(); touch(); tab = 'job'; renderMain(); window.scrollTo(0, 0);
+    toast(had ? 'New job. Last one kept on this phone' : 'New job started');
+  },
   openKept(b, v){ const j = kept.splice(+v, 1)[0]; putAside(); J = normJob(j); saveKept(); touch(); tab = 'trees'; renderMain(); toast('Opened ' + (J.client || 'job')); },
   delKept(b, v){ const k = kept[+v]; if (!confirm(`Delete ${k.client || 'this job'} (${k.trees.length} tree${k.trees.length === 1 ? '' : 's'}) from this phone? This can't be undone.`)) return; kept.splice(+v, 1); dropPhotos(k.trees); saveKept(); renderMain(); },
   sketch(){ skOpen(); },
