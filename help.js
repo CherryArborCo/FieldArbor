@@ -11,7 +11,7 @@ const H = {};
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const st = document.createElement('style');
 st.textContent = `
-.qh{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;margin-left:6px;padding:0;border-radius:50%;border:1.5px solid currentColor;background:none;color:var(--muted,#626B7C);font:700 12px/1 var(--font-body,system-ui,sans-serif);vertical-align:middle;cursor:pointer;flex:none;text-transform:none;letter-spacing:0}
+.qh{position:relative;display:inline-grid;place-items:center;width:20px;height:20px;margin:0 2px 0 10px;padding:0;border-radius:50%;border:1.5px solid currentColor;background:none;color:var(--muted,#626B7C);font:700 12px/1 var(--font-body,system-ui,sans-serif);vertical-align:middle;cursor:pointer;flex:none;text-transform:none;letter-spacing:0}
 .qh::after{content:"";position:absolute;inset:-12px}
 .qh:active{transform:scale(.9)}
 .hscrim{position:fixed;inset:0;z-index:80;background:rgba(20,24,31,.28)}

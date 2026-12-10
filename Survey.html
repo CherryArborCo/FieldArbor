@@ -137,7 +137,8 @@ section.card>h2{font-size:22px;margin:0 0 12px;display:flex;align-items:center;g
 .spres button small{display:block;color:var(--muted);font-size:13px}
 .spres:not(:empty){border:1px solid var(--edge);border-radius:10px;overflow:hidden;margin-top:6px}
 .chips2{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
-.shead .chips2{flex-direction:row;flex-wrap:wrap;justify-content:flex-end;max-width:52%}
+#tb-risk{flex:none;display:flex}
+.shead .chips2{flex-direction:column;align-items:flex-end}
 .chips2 .rc{font-size:12px;padding:2px 8px}
 .rc-none{background:#fff;color:var(--muted);border-color:var(--edge)}
 .tp i.rc-none{display:none}
@@ -662,12 +663,12 @@ function secInvAll(){
     ${dseg('inv.origin', D.origin, 'Origin')}
   </section>
   <section class="card" id="s-size"><h2>Size</h2>
-    <div class="row">${fNum('header.heightM','Height','m',{min:0})}${fNum('inv.crown','Crown radius','m',{min:0, hint:'To the drip line'})}</div>
+    <div class="row">${fNum('header.heightM','Height','m',{min:0})}${fNum('inv.crown','Crown radius','m',{min:0, help:'crown'})}</div>
     <div class="f"><span class="lbl">DSH at 1.4 m${v.stems.length > 1 ? ' (each stem)' : ''}${FieldHelp.btn('dsh','DSH')}</span>
       ${v.stems.map((s, k) => `<div class="num" style="margin-bottom:6px"><input type="number" inputmode="decimal" step="any" min="0" data-path="inv.stems.${k}" data-num value="${s ?? ''}" aria-label="Stem ${k + 1} diameter"><span class="u">cm</span>${v.stems.length > 1 ? `<button type="button" class="btn alt small" data-act="delStem" data-v="${k}" aria-label="Remove stem">✕</button>` : ''}</div>`).join('')}
       <div class="toolbar" style="margin:4px 0 0"><button type="button" class="btn alt small" data-act="addStem">+ Add stem</button>${toggle('inv.palm','Palm, cycad or tree fern')}</div></div>
     ${fNum('inv.dab','Diameter above root buttress','cm',{min:0, help:'dab', hint:'Only needed for the SRZ (major encroachment, over 20%)'})}
-    <div class="row" style="align-items:center;flex-wrap:nowrap"><div class="calc" id="zones" style="flex:1"></div>${FieldHelp.btn('zones','NRZ and SRZ')}</div>
+    <div class="row" style="align-items:center;flex-wrap:nowrap;margin-bottom:14px"><div class="calc" id="zones" style="flex:1"></div>${FieldHelp.btn('zones','NRZ and SRZ')}</div>
     ${fNum('inv.tpz','TPZ (if different from the NRZ)','m',{min:0, help:'tpz'})}
   </section>
   <section class="card" id="s-cond"><h2>Condition</h2>
@@ -771,6 +772,7 @@ function btraDefects(r){
     .map(x => `${x.failureType || x.part} (${x.rating})`);
 }
 FieldHelp.add({
+  'crown':{t:'Crown radius', p:['Distance from the centre of the trunk to the drip line (the outer edge of the crown), in metres.','One figure per tree: if the crown is lopsided, use the average of the four directions, or note the longest side in Notes.']},
   'heritage':{t:'Heritage or cultural value', p:['Anything that gives the tree historic, commemorative or cultural standing.'], dl:[['Examples','On a heritage register or the council\'s significant tree list · memorial or commemorative planting (e.g. avenue of honour) · historic planting tied to a homestead or church · Aboriginal cultural significance (e.g. scar tree)']]},
   'ecology':{t:'Ecological or habitat value', p:['What the tree offers wildlife and the local ecosystem.'], dl:[['Examples','Hollows (how many, what size) · nests or dreys · foraging habitat for a threatened species (e.g. blue gum and black gum for swift parrots in Tasmania) · part of remnant bush or a wildlife corridor · locally rare species']]},
   'sitefeat':{t:'Site features', p:['What the tree does for the site: its function relative to existing features (AS 4970:2025, 2.2.2(j)). Defects and conflicts go elsewhere.'], dl:[['Examples','Screens a neighbour or road · landmark · shade · windbreak · frames a view · stabilises a bank']]},
