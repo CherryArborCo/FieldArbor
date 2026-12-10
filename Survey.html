@@ -1014,7 +1014,7 @@ function secPhotos(){
       : '<p class="muted" style="margin-top:0">Evidence photos for this tree, separate from the ISA form. They go in the ZIP named T' + esc(n) + '-1, T' + esc(n) + '-2…</p>'}
     <div class="grid2" style="margin-top:10px"><button type="button" class="btn alt" data-act="cam">Camera</button><button type="button" class="btn alt" data-act="gal">Gallery</button></div>
   </section>
-  <div class="grid2">${R.btra ? '<button type="button" class="btn cherry" data-act="pdfOne">BTRA PDF</button>' : ''}<button type="button" class="btn danger" data-act="delTree"${R.btra ? '' : ' style="grid-column:1/-1"'}>Delete tree</button></div>`;
+  <div class="grid2" id="s-end" style="scroll-margin-top:var(--sh,150px)">${R.btra ? '<button type="button" class="btn cherry" data-act="pdfOne">BTRA PDF</button>' : ''}<button type="button" class="btn danger" data-act="delTree"${R.btra ? '' : ' style="grid-column:1/-1"'}>Delete tree</button></div>`;
 }
 const urls = new Map();
 async function photoURL(id){ if (urls.has(id)) return urls.get(id); const b = await Store.getBlob(id); if (!b) return ''; const u = URL.createObjectURL(b); urls.set(id, u); return u; }
@@ -1031,7 +1031,7 @@ function renderSub(){
       const rv = r.inv.retention;
       return `<button class="tp${i === cur ? ' on' : ''}" data-act="openTree" data-v="${i}" aria-label="${esc(treeName(r, i))}">${esc(r.header.treeNo || i + 1)}<i class="${rv ? 'rv-' + rv.toLowerCase() : 'rc-none'}"></i></button>`;
     }).join('')}<button class="tp add" data-act="addTree" aria-label="Add tree">+</button></div>
-    <div class="secs">${[...SECS_INV, ...(R && R.btra ? SECS_BTRA : []), ['s-outcome','Outcome'], ['s-photos','Photos']].map(([id, l]) => `<button data-act="go" data-v="${id}">${l}</button>`).join('')}</div>`;
+    <div class="secs">${[...SECS_INV, ...(R && R.btra ? SECS_BTRA : []), ['s-outcome','Outcome'], ['s-photos','Photos']].map(([id, l]) => `<button data-act="go" data-v="${id}">${l}</button>`).join('')}<button data-act="go" data-v="s-end" aria-label="Bottom: delete tree">Bottom ↓</button></div>`;
 }
 function render(){
   const sh = $('#sheet'), y = sh.scrollTop;
