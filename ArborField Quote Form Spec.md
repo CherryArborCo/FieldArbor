@@ -160,6 +160,24 @@ BTRA became **Survey** (`Survey.html`; `BTRA.html` redirects; same storage, jobs
 - Heritage, ecological and site features: "?" cards with examples and example placeholders; site features = function only (AS 4970 2.2.2(j))
 - Parked: site constraints field (2.2.2(k)); planning overlays → report checklist (reminder set for Sat 12 Dec)
 
+### Tree Risk (12 Dec 2026): replaces Survey on the launcher
+
+`TreeRisk.html`, launcher tile **Tree Risk · Tree risk and health assessment · ISA BTRA**. Survey stays as a fallback ("Previous version: Survey" under the tiles and at the foot of the Client tab) and is not changed.
+
+- **Own storage** (IndexedDB `treerisk-v1`). On first open it copies Survey's current job, its Jobs on this phone, prefs and the ISA form PDF; Survey's data is only read. A note says what was copied (OK dismisses it)
+- **Tabs:** Client · Trees · Save. Client = Quote's fields (client name, mobile/phone, email, Find address with location button, street, suburb, state and postcode, site map with house pin and Use view), separate data from Quote. Then **Job** (date, assessor, tools, **Development site** switch), Site conditions, **Site photos**, New job, Jobs on this phone, Open ZIP
+- **Development site** off: no buttress diameter, NRZ, SRZ or TPZ on the tree page or in the schedule (data kept, DSH always recorded). On: those return, plus **TPZ N/A** per tree ("N/A" in the schedule). Jobs copied from Survey start on if any tree had a buttress diameter or TPZ
+- **Tree numbers are automatic**, 1 to n in list order. **Reorder** on the Trees tab: large ↑ ↓ buttons, rows show "was Tree 8"; Done renumbers. Tabs, ISA forms, schedule and photo names follow
+- **Tree page:** Tree, Size, Condition, Value, **Notes** (one field, placeholder "House 8 m east of trunk; fence on drip line"), ISA BTRA switch, BTRA sections, Outcome, Photos. BTRA cards have a teal edge and a band "ISA BTRA · Targets" etc. (`--btra-accent` #45818E in theme.css)
+- **H/D** (height ÷ DSH, single-stem trees) in the Size line; above 50 shows "Mattheck threshold exceeded" (indicator only, not a rating). Reference to confirm
+- Foliage: hint under the percentages (normal colour; chlorotic = yellowish-green to yellow; necrotic = dead; about 100%)
+- Section bar arrows 40 px; they fade 3.5 s after a tree opens and come back when the bar is touched
+- **Photos kept clean:** the camera no longer burns the bar in (camera.js `clean:true`). The viewer draws the stamp live. **At export** (Save ZIP, viewer Save) the bar is burned in with the tree's number at that moment, and EXIF is written: date taken with offset, GPS position and accuracy, heading (M/T), description (e.g. "T3-1 · Base · species · Cam tilt 2.1° · lean"). Renumbering needs no restamping
+- **Bars from Survey** are found and cut off when copying from Survey or opening a Survey ZIP; a photo whose bar can't be found reliably keeps it and is reported
+- **Save ZIP** `Base-YYMMDD-FLD.zip` → `YYMMDD-FLD/`: `Base-SCH.xlsx`, `Base-BTRA.pdf`, `Photos/Site-1.jpg…`, `Photos/T1-1.jpg…` (stamped + EXIF), `Photos/Originals/` (clean + EXIF), `job.json` (reopens the clean copies)
+- Tested against an 8-tree, 14-photo job made in Survey: copy, bar removal (sizes match the unstamped photos), reorder 8 → 3, stamps and EXIF, Survey untouched, both ZIPs reopen; 66/66 built-in checks
+- Still to do: Quote site photos (camera on the Client tab, Site-1… in the ZIP and in the Quote PDF)
+
 ### Help cards (10 Dec 2026)
 
 - Shared `help.js`: small "?" beside a label opens a short card from the bottom (Close or tap outside). Quote: address, site map, difficulty, works, hours, hazards, risk loading (uses current settings), Custom %, tree location, labour (uses day length and minimum), crew and equipment, Settings items. Lean: reading the angle. Survey: DSH, buttress diameter, NRZ/SRZ (AS 4970:2025 clauses), TPZ, adjoining land, works, BTRA switch, ISA target zone, occupancy, one card per failure (likelihood of failure, impact, consequences), risk categorisation
@@ -186,7 +204,7 @@ Separate from Quote: own file (`BTRA.html`), own storage, launcher tile **BTRA**
 
 ### Shared camera (10 Dec 2026)
 
-- `camera.js` at the repo root holds the camera, lean lines, stamp and gallery import, used by Quote, Lean and BTRA. Each tool decides where photos are kept; the camera itself is identical everywhere, so fixes are made once
+- `camera.js` at the repo root holds the camera, lean lines, stamp and gallery import, used by Quote, Lean, Survey and Tree Risk (12 Dec: `clean:true`, `burn`, `unburn`, `exif` added for Tree Risk; Quote unchanged). Each tool decides where photos are kept; the camera itself is identical everywhere, so fixes are made once
 - Quote's camera behaviour is unchanged (retested: camera, gallery import, lean mode)
 
 ### Tree locations and maps (Dec 2026, trial: refine or remove)

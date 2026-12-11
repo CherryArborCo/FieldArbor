@@ -140,6 +140,7 @@
   --tally-button-shadow: #B9483F;   /* its pressed edge */
 
   /* ---------- 11. BTRA ---------- */
+  --btra-accent: #45818E;           /* Tree Risk: edge and band on the ISA BTRA cards */
   --btra-low: #4C7A50;              /* risk rating chips: Low */
   --btra-moderate: #E0A526;         /* Moderate */
   --btra-high: #E8736A;             /* High */
