@@ -141,6 +141,12 @@
 
   /* ---------- 11. BTRA ---------- */
   --btra-accent: #45818E;           /* Tree Risk: edge and band on the ISA BTRA cards */
+  --az-z: #0000FF;                  /* TreeAZ Category Z text (Barrell's Figures 1 and 2) */
+  --az-z-bg: #DDFBFF;               /* TreeAZ Category Z background (flow chart uses #CCFFFF) */
+  --az-z-edge: #9FD8F0;
+  --az-a: #008000;                  /* TreeAZ Category A text */
+  --az-a-bg: #E5FFE5;               /* TreeAZ Category A background (flow chart uses #CCFFCC) */
+  --az-a-edge: #A8DCA8;
   --btra-low: #4C7A50;              /* risk rating chips: Low */
   --btra-moderate: #E0A526;         /* Moderate */
   --btra-high: #E8736A;             /* High */

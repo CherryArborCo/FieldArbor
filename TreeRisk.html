@@ -17,7 +17,7 @@
 /* Tree Risk: tree risk and health assessment. Tree schedule (AS 4970:2025) with optional ISA Basic Tree Risk Assessment (V3) per tree.
    Built from Survey (kept as a fallback); own storage. Same look as Quote; colours and fonts from theme.css */
 :root{--navy:#2C3E5A;--navy2:#1E2A3B;--cherry:#E8736A;--cherry2:#B9483F;--cream:#FAF6EF;--line:#E6DFD2;--edge:#D3C9B8;--ink:#1E2A3B;--muted:#626B7C;--tint:#F3EDE3;--gut:max(16px,env(safe-area-inset-left,0px));--font-head:"DM Sans",system-ui,sans-serif;--font-body:"DM Sans",system-ui,sans-serif;--font-mono:"DM Sans",system-ui,sans-serif;
---btra-accent:#45818E;--btra-low:#4C7A50;--btra-moderate:#E0A526;--btra-high:#E8736A;--btra-extreme:#9E1B1B;color-scheme:light}
+--btra-accent:#45818E;--az-z:#0000FF;--az-z-bg:#DDFBFF;--az-z-edge:#9FD8F0;--az-a:#008000;--az-a-bg:#E5FFE5;--az-a-edge:#A8DCA8;--btra-low:#4C7A50;--btra-moderate:#E0A526;--btra-high:#E8736A;--btra-extreme:#9E1B1B;color-scheme:light}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0}
 [hidden]{display:none!important}
@@ -187,6 +187,28 @@ table.m td.hl{outline:3px solid var(--cherry);outline-offset:-3px;font-weight:70
 .card.btra>.band{margin:0 -14px 12px;padding:5px 14px;background:var(--btra-accent);color:#fff;font-size:13px;font-weight:700;letter-spacing:.02em}
 #s-btra.card.btra{padding-top:14px}
 .hdflag{display:inline-block;background:#FCE3E0;color:var(--cherry2);border-radius:6px;padding:1px 7px;font-size:13px;font-weight:700}
+/* TreeAZ: colours from Barrell's Figures 1 and 2 (theme.css --az-*) */
+.azhead{font-size:13px;color:var(--muted);margin:12px 0 6px}
+.azbox{border-radius:12px;padding:10px 12px;margin:8px 0}
+.azbox.z{background:var(--az-z-bg);border:1px solid var(--az-z-edge)}
+.azbox.a{background:var(--az-a-bg);border:1px solid var(--az-a-edge)}
+.azq{font-weight:700;color:var(--az-z);font-size:16px}
+.azeg{margin:4px 0 8px;padding-left:18px;font-size:13px;color:var(--ink)}
+.azyn{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.azyn button{min-height:46px;border-radius:10px;border:1px solid var(--az-z);background:#fff;color:var(--az-z);font-weight:700;font-size:16px}
+.azyn button[aria-pressed="true"]{background:var(--az-z);color:#fff}
+.azcat{font-weight:700;margin:10px 0 6px;font-size:15px}
+.azbox.z .azcat{color:var(--az-z)}.azbox.a .azcat{color:var(--az-a)}
+.azg{margin:12px 0 6px}.azg b{display:block;font-size:14px;color:var(--az-z)}.azg span{display:block;font-size:13px;color:var(--muted)}
+.azb{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;align-items:start;text-align:left;width:100%;border:1px solid var(--edge);background:#fff;color:var(--ink);border-radius:12px;padding:10px;margin:0 0 6px;min-height:48px;font-size:14px;line-height:1.35}
+.azb b{font:700 15px var(--font-mono)}.azb.z b{color:var(--az-z)}.azb.a b{color:var(--az-a)}
+.azb.z[aria-pressed="true"]{background:var(--az-z);border-color:var(--az-z);color:#fff}
+.azb.a[aria-pressed="true"]{background:var(--az-a);border-color:var(--az-a);color:#fff}
+.azb[aria-pressed="true"] b{color:#fff}
+.azb.past{opacity:.45}
+.azx{display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px;font-size:13px}.azx .chip{flex:none}
+.azchip{display:inline-block;border-radius:8px;padding:2px 8px;font:700 14px var(--font-mono);vertical-align:middle}
+.azchip.z{background:var(--az-z-bg);color:var(--az-z);border:1px solid var(--az-z)}.azchip.a{background:var(--az-a-bg);color:var(--az-a);border:1px solid var(--az-a)}
 /* Reorder trees */
 .rord{display:grid;grid-template-columns:52px minmax(0,1fr) 52px 52px;gap:8px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px;margin-bottom:8px}
 .rord .thumb{width:52px;height:52px;border-radius:10px;background:var(--tint);display:grid;place-items:center;font:700 20px var(--font-mono);color:var(--navy)}
@@ -669,7 +691,7 @@ function retSuggest(v){
   return RET[v.ule][Object.keys(D.sig).indexOf(v.sig)];
 }
 const newInv = () => ({adj:false, genus:'', sp:'', common:'', origin:null, crown:null, stems:[null], palm:false, dab:null, age:null, health:null, structure:null,
-  ule:null, uleSub:null, sig:null, retention:null, retSet:false, heritage:'', ecology:'', siteFeat:'', defects:'', rec:null, works:'', priority:null, tpz:null, notes:''});
+  ule:null, uleSub:null, sig:null, retention:null, retSet:false, heritage:'', ecology:'', siteFeat:'', defects:'', rec:null, works:'', priority:null, tpz:null, notes:'', az:false, azCat:null, azX:false, azAns:null});
 function invNorm(r){
   if (!r.inv){
     r.inv = newInv(); r.btra = r.btra ?? true;            // trees made before Survey were BTRA trees
@@ -711,6 +733,95 @@ const r1 = x => x == null ? null : Math.round(x * 10) / 10;
 function invSync(r){ const v = r.inv; v.sp = lowerSp(v.sp); r.header.species = spName(v); const d = dshOf(v); r.header.dbhCm = d == null ? null : r1(d); if (!v.retSet) v.retention = retSuggest(v); }
 
 /* ---------- tree page sections ---------- */
+/* ---------- TreeAZ (Barrell Tree Consultancy), wording from Figure 1, Version 10.10-ANZ ---------- */
+const AZ = {
+  ver:'Version 10.10-ANZ',
+  Z:'Category Z: Unimportant trees not worthy of being a material constraint',
+  A:'Category A: Important trees suitable for retention for more than 10 years and worthy of being a material constraint',
+  groups:[
+    ['Local policy exemptions', 'Trees that are unsuitable for legal protection for local policy reasons including size, proximity and species', [
+      ['Z1', 'Young or insignificant small trees, i.e. below the local size threshold for legal protection, etc'],
+      ['Z2', 'Too close to a building, i.e. exempt from legal protection because of proximity, etc'],
+      ['Z3', 'Species that cannot be protected for other reasons, i.e. scheduled noxious weeds, out of character in a setting of acknowledged importance, etc']]],
+    ['High risk of death or failure', 'Trees that are likely to be removed within 10 years because of acute health issues or severe structural failure', [
+      ['Z4', 'Dead, dying, diseased or declining'],
+      ['Z5', 'Severe damage and/or structural defects where a high risk of failure cannot be satisfactorily reduced by reasonable remedial care, i.e. cavities, decay, included bark, wounds, excessive imbalance, overgrown and vulnerable to adverse weather conditions, etc'],
+      ['Z6', 'Instability, i.e. poor anchorage, increased exposure, etc']]],
+    ['Excessive nuisance', 'Trees that are likely to be removed within 10 years because of unacceptable impact on people', [
+      ['Z7', 'Excessive, severe and intolerable inconvenience to the extent that a locally recognized court or tribunal would be likely to authorize removal, i.e. dominance, debris, interference, etc'],
+      ['Z8', 'Excessive, severe and intolerable damage to property to the extent that a locally recognized court or tribunal would be likely to authorize removal, i.e. severe structural damage to surfacing and buildings, etc']]],
+    ['Good management', 'Trees that are likely to be removed within 10 years through responsible management of the tree population', [
+      ['Z9', 'Severe damage and/or structural defects where a high risk of failure can be temporarily reduced by reasonable remedial care, i.e. cavities, decay, included bark, wounds, excessive imbalance, vulnerable to adverse weather conditions, etc'],
+      ['Z10', 'Poor condition or location with a low potential for recovery or improvement, i.e. dominated by adjacent trees or buildings, poor architectural framework, etc'],
+      ['Z11', 'Removal would benefit better adjacent trees, i.e. relieve physical interference, suppression, etc'],
+      ['Z12', 'Unacceptably expensive to retain, i.e. severe defects requiring excessive levels of maintenance, etc']]]],
+  a:[['A1', 'No significant defects and could be retained with minimal remedial care'],
+     ['A2', 'Minor defects that could be addressed by remedial care and/or work to adjacent trees'],
+     ['A3', 'Special significance for historical, cultural, commemorative or rarity reasons that would warrant extraordinary efforts to retain for more than 10 years'],
+     ['A4', 'Trees that may be worthy of legal protection for ecological reasons (Advisory requiring specialist assessment)']],
+  zz:'Z trees with a high risk of death/failure (Z4, Z5 & Z6) or causing severe inconvenience (Z7 & Z8) at the time of assessment and need an urgent risk assessment can be designated as ZZ. ZZ trees are likely to be unsuitable for retention and at the bottom of the categorization hierarchy. In contrast, although Z trees are not worthy of influencing new designs, urgent removal is not essential and they could be retained in the short term, if appropriate.',
+  aa:'Category A1 trees that are already large and exceptional, or have the potential to become so with minimal maintenance, can be designated as AA at the discretion of the assessor. Although all A and AA trees are sufficiently important to be material constraints, AA trees are at the top of the categorization hierarchy and should be given the most weight in any selection process.',
+  credit:'TreeAZ is designed by Barrell Tree Consultancy (www.barrelltreecare.co.uk). Category descriptions from TreeAZ: Detailed guidance on its use, Australia and New Zealand (Version 10.10-ANZ); to be read with the current explanations at www.TreeAZ.com.'
+};
+const AZ_Z = AZ.groups.flatMap(g => g[2].map(c => c[0]));
+const azZZok = c => ['Z4','Z5','Z6','Z7','Z8'].includes(c);
+/** Schedule text: Z5, Z4 (ZZ), A1 (AA), A; blank when TreeAZ is off or not yet decided */
+function azLabel(v){ if (!v.azCat) return ''; return v.azCat + (v.azX && (azZZok(v.azCat) || v.azCat === 'A1') ? (v.azCat === 'A1' ? ' (AA)' : ' (ZZ)') : ''); }
+/** Pointers from what's already recorded on this tree; never chosen automatically */
+function azHints(r){ const v = r.inv, h = []; const ht = Number(r.header.heightM);
+  if (v.health === 'Dead or dying') h.push(['Z4', 'health: dead or dying']);
+  if (v.structure === 'Hazardous') h.push(['Z5, Z6 or Z9', 'structure: hazardous']);
+  if (v.origin === 'Environmental weed') h.push(['Z3', 'environmental weed']);
+  if (ht > 0 && ht < 5) h.push(['Z1', 'under 5 m (guidance rule of thumb for replaceable trees)']);
+  if (v.ule === 'Short' || v.ule === 'Remove') h.push(['Z?', 'ULE ' + v.ule + ': check against the 10-year line']);
+  if ((v.heritage || '').trim()) h.push(['A3', 'heritage or cultural value noted']);
+  if ((v.ecology || '').trim()) h.push(['A4', 'ecological value noted']);
+  return h; }
+const azHintHTML = h => h.length ? `<b>Pointers from this tree (your call):</b> ${h.map(([k, t]) => `${esc(k)} · ${esc(t)}`).join('; ')}` : '';
+/* Barrell's Figure 2 flow chart: four questions, in order; a Yes opens that group's Z subcategories (Figure 1 wording) */
+const AZ_FLOW = {
+  head:'Individual tree inspection to assess if removal is justifiable for any of these reasons:',
+  q:[['Is the tree a local policy exemption?', ['Young or insignificant small tree','Too close to a building for legal protection','Species that cannot be protected for other reasons']],
+     ['Is there a high risk of tree death or failure?', ['Dead, dying, diseased or declining','Severe damage and/or structural defects where a high risk of failure cannot be satisfactorily reduced by reasonable remedial care','Instability']],
+     ['Is the tree an excessive nuisance?', ['Excessive, severe and intolerable inconvenience by adversely affecting the living conditions of adjacent people and interfering with normal use of property','Excessive, severe and intolerable nuisance through physical damage to property']],
+     ['Could the tree be removed for good management?', ['Severe damage and/or structural defects where a high risk of failure can be temporarily reduced by reasonable remedial care','Poor condition or location with a low potential for recovery or improvement','Removal would benefit better adjacent trees','Unacceptably expensive to retain']]],
+  a:'Category A (Important)'
+};
+/** which flow question a category belongs to: 0–3 = Z groups, 4 = A */
+const azGroup = c => !c ? -1 : c[0] === 'A' ? 4 : AZ.groups.findIndex(g => g[2].some(x => x[0] === c));
+/** answers to the four questions: taken from the category when there is one, else as tapped so far */
+function azAns(v){ const g = azGroup(v.azCat); if (g >= 0) return [0, 1, 2, 3].map(i => i < g ? 'no' : i === g ? 'yes' : null);
+  const a = Array.isArray(v.azAns) ? v.azAns.slice(0, 4) : []; while (a.length < 4) a.push(null); return a; }
+function secAZ(){
+  const v = R.inv, c = v.azCat, zi = AZ_Z.indexOf(c), isZ = zi >= 0, full = !!prefs.azFull;
+  const btn = (code, txt, past) => `<button type="button" class="azb ${code[0] === 'A' ? 'a' : 'z'}${past ? ' past' : ''}" data-act="azPick" data-v="${code}" aria-pressed="${c === code}"><b>${code}</b><span>${esc(txt)}</span></button>`;
+  const ticks = `${isZ && azZZok(c) ? `<div class="azx">${toggle('inv.azX', 'ZZ')}<span class="muted">${esc(AZ.zz)}</span></div>` : ''}${c === 'A1' ? `<div class="azx">${toggle('inv.azX', 'AA')}<span class="muted">${esc(AZ.aa)}</span></div>` : ''}`;
+  let body;
+  if (full){
+    body = `<div class="azbox z"><div class="azcat">${esc(AZ.Z)}</div>
+      ${AZ.groups.map(([gh, gd, cs]) => `<div class="azg"><b>${esc(gh)}</b><span>${esc(gd)}</span></div>${cs.map(([k, t]) => btn(k, t, isZ && AZ_Z.indexOf(k) > zi)).join('')}`).join('')}
+      ${isZ ? ticks : ''}</div>
+      <div class="azbox a"><div class="azcat">${esc(AZ.A)}</div>${AZ.a.map(([k, t]) => btn(k, t, isZ)).join('')}${isZ ? '' : ticks}</div>`;
+  } else {
+    const ans = azAns(v); let out = `<p class="azhead">${esc(AZ_FLOW.head)}</p>`;
+    for (let i = 0; i < 4; i++){
+      const [q, eg] = AZ_FLOW.q[i], an = ans[i];
+      out += `<div class="azbox z"><div class="azq">${esc(q)}</div><ul class="azeg">${eg.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+        <div class="azyn"><button type="button" data-act="azQ" data-v="${i}:no" aria-pressed="${an === 'no'}">No</button><button type="button" data-act="azQ" data-v="${i}:yes" aria-pressed="${an === 'yes'}">Yes</button></div>
+        ${an === 'yes' ? `<div class="azcat">Category Z (Unimportant): pick the reason</div>${AZ.groups[i][2].map(([k, t]) => btn(k, t, false)).join('')}${ticks}` : ''}</div>`;
+      if (an !== 'no') break;
+      if (i === 3) out += `<div class="azbox a"><div class="azcat">${esc(AZ_FLOW.a)}</div><p class="muted" style="margin:0 0 8px">${esc(AZ.A)}</p>${AZ.a.map(([k, t]) => btn(k, t, false)).join('')}${ticks}</div>`;
+    }
+    body = out;
+  }
+  return `<section class="card" id="s-az"><h2>TreeAZ${FieldHelp.btn('az','TreeAZ')} ${azLabel(v) ? `<span class="azchip ${c[0] === 'A' ? 'a' : 'z'}">${esc(azLabel(v))}</span>` : ''}</h2>
+    <div class="row" style="align-items:center"><div style="flex:1" class="muted">Supporting evidence beside your own assessment, not a substitute for it. Result code goes in the schedule.</div>
+      <span class="muted" style="font-size:13px">Full list</span><button type="button" class="chip" data-act="azFull" aria-pressed="${full}" style="flex:none">${full ? 'On' : 'Off'}</button></div>
+    <div class="hint" id="azhint" style="margin-top:10px">${azHintHTML(azHints(R))}</div>
+    ${body}
+    <p class="muted" style="font-size:12px;margin:12px 0 0">${esc(AZ.credit)}</p>
+  </section>`;
+}
 const dseg = (path, map, label, o = {}) => { const v = getP(R, path); return seg(path, Object.keys(map), label, {help:'-', ...o, hint: v && map[v] ? map[v] : (o.hint || '')}); };
 function secInv(){ const h = secInvAll(), i = h.indexOf('<section class="card" id="s-outcome">'), j = h.indexOf('<section class="card' + (R.btra ? ' btra' : '') + '" id="s-btra">'); return {top:h.slice(0, i) + h.slice(j), outcome:h.slice(i, j)}; }
 function secInvAll(){
@@ -742,6 +853,7 @@ function secInvAll(){
       <div class="hint">${v.retention ? esc(D.retention[v.retention]) + ' ' : ''}${v.retSet ? `<b>Set by you.</b> <button type="button" class="lnk" data-act="autoRet" style="min-height:0;padding:0">Use suggestion${retSuggest(v) ? ' (' + retSuggest(v) + ')' : ''}</button>` : (v.retention ? '<b>Suggested from ULE and significance.</b>' : 'Pick ULE and significance for a suggestion.')}</div></div>
     ${fText('inv.heritage','Heritage or cultural value', {help:'heritage', ph:'e.g. on the significant tree register; memorial planting'})}${fText('inv.ecology','Ecological or habitat value', {help:'ecology', ph:'e.g. 3 small hollows; swift parrot foraging'})}${fText('inv.siteFeat','Site features', {help:'sitefeat', ph:'e.g. screens neighbour; landmark; shade'})}
   </section>
+  ${secAZ()}
   <section class="card" id="s-notes"><h2>Notes</h2>
     ${fText('notes','', {area:true, ph:'e.g. House 8 m east of trunk; fence on drip line', hint:'One notes field per tree: printed on the ISA form and in the schedule.'})}
   </section>
@@ -760,6 +872,7 @@ function secInvAll(){
   </section>`;
 }
 function invLive(){
+  const ah = document.getElementById('azhint'); if (ah && R) ah.innerHTML = azHintHTML(azHints(R));
   const el = document.getElementById('zones'); if (!el || !R) return;
   invSync(R); const v = R.inv, d = dshOf(v), nz = nrzOf(v), sz = srzOf(v), f = x => x == null ? '—' : x.toFixed(1) + ' m';
   const hd = hdOf(R), multi = v.stems.filter(x => x > 0).length > 1;
@@ -771,38 +884,64 @@ function invLive(){
 const HD_LIMIT = 50;
 function hdOf(r){ const v = r.inv, st = v.stems.filter(x => x > 0), h = Number(r.header.heightM); if (st.length !== 1 || !(h > 0)) return null; return Math.round(h / (st[0] / 100)); }
 /* ---------- schedule spreadsheet (Base-SCH.xlsx) ---------- */
-const SCH_COLS = ['Tree no.','Adjoining land','Genus','Species','Common name','Origin','Age','Height (m)','Crown radius (m)','DSH (cm)','Stems','Diameter above buttress (cm)',
-  'Health','Structure','ULE','Landscape significance','Retention value','Heritage or cultural','Ecological or habitat','Site features',
-  'Defects observed','Recommendation','Works / details','Priority','NRZ (m)','SRZ (m)','TPZ (m)','ISA risk rating','Residual risk','Latitude','Longitude','Location','Photos','Notes'];
+/* Schedule sheet: the report table (after Matt's tree health and impact table, with TreeAZ as the retention value).
+   Details sheet: everything else recorded on the cards. NRZ, SRZ (and the zone details) only on development sites. */
+const SCH_COLS = ['No.','Identification','Age','ULE','Health','Structure','Significance','TreeAZ','ISA risk','Height (m)','DSH (cm)','NRZ (m)','SRZ (m)','Comment'];
+const DET_COLS = ['No.','Genus','Species','Common name','Origin','Adjoining land','Crown radius (m)','Stems (cm)','DSH working','Diameter above buttress (cm)','NRZ working','TPZ (m)',
+  'Retention value (AHCARB511)','Heritage or cultural','Ecological or habitat','Site features','Defects observed','Recommendation','Works / details','Priority','Residual risk',
+  'Latitude','Longitude','Tree location','Photos','Notes'];
+const ZONE_COLS = ['NRZ (m)','SRZ (m)','Diameter above buttress (cm)','NRZ working','TPZ (m)'];
+/** Working shown on Details: combined DSH (AS 4970:2025 App. A) and NRZ = 12 × DSH (cl 3.2) */
+function dshWork(v){ const st = v.stems.filter(x => x > 0); if (st.length < 2) return ''; return `√(${st.map(x => x + '²').join(' + ')}) = ${r1(dshOf(v))} cm`; }
+function nrzWork(v){ if (v.palm) return 'Palm, cycad or tree fern: 2 m minimum'; const d = dshOf(v); if (d == null) return '';
+  const raw = d / 100 * 12; return `12 × ${r1(d)} cm (${(d / 100).toFixed(3)} m) = ${raw.toFixed(1)} m${raw < 2 ? ' → 2 m minimum' : raw > 15 ? ' → 15 m maximum' : ''}`; }
+const ident = v => [[v.genus, v.sp].filter(Boolean).join(' '), v.common && `(${v.common})`].filter(Boolean).join(' ');
 function schRows(){
   return J.trees.map((r, i) => {
-    invSync(r); const v = r.inv, n = treeNo(i), h = r.header, stems = v.stems.filter(x => x > 0);
-    const ov = r.btra ? riskOf(r) : null, works = v.works || (r.btra ? r.mitigation[0].text : '') || '';
-    return ['T' + n, v.adj ? 'Yes' : '', v.genus, v.sp, v.common, v.origin || '', v.age || '', h.heightM ?? '', v.crown ?? '', r1(dshOf(v)) ?? '', stems.length > 1 ? stems.join(', ') : '', v.dab ?? '',
-      v.health || '', v.structure || '', v.ule || '', v.sig || '', v.retention || '', v.heritage, v.ecology, v.siteFeat,
-      [...(r.btra ? btraDefects(r) : []), v.defects].filter(Boolean).join(' · '), v.rec || '', works, v.priority || '', r1(nrzOf(v)) ?? '', r1(srzOf(v)) ?? '', v.tpzNA ? 'N/A' : (v.tpz ?? ''), ov || '', r.btra ? (r.mitigation[0].residual || '') : '',
-      h.gps ? h.gps.lat : '', h.gps ? h.gps.lng : '', (h.location || '').replace(/\s*\n\s*/g, ' · '), r.photos.map((_, k) => `T${n}-${k + 1}`).join(', '), r.notes || ''];
+    invSync(r); const v = r.inv, h = r.header, st = v.stems.filter(x => x > 0), d = dshOf(v);
+    const comment = [st.length > 1 && `Multi-stemmed: ${st.join(', ')} cm, DSH ${dshWork(v)}.`, ...(r.btra ? btraDefects(r) : []), v.defects, r.notes].filter(x => x && String(x).trim()).join(' ');
+    return ['T' + treeNo(i), ident(v), v.age || '', v.ule || '', v.health || '', v.structure || '', v.sig || '', azLabel(v), r.btra ? riskOf(r) : '', h.heightM ?? '',
+      d == null ? '' : (st.length > 1 ? r1(d) + '*' : r1(d)), r1(nrzOf(v)) ?? '', r1(srzOf(v)) ?? '', comment];
+  });
+}
+function detRows(){
+  return J.trees.map((r, i) => {
+    const v = r.inv, h = r.header, n = treeNo(i), st = v.stems.filter(x => x > 0);
+    return ['T' + n, v.genus, v.sp, v.common, v.origin || '', v.adj ? 'Yes' : '', v.crown ?? '', st.join(', '), dshWork(v), v.dab ?? '', nrzWork(v), v.tpzNA ? 'N/A' : (v.tpz ?? ''),
+      v.retention || '', v.heritage, v.ecology, v.siteFeat, [...(r.btra ? btraDefects(r) : []), v.defects].filter(Boolean).join(' · '), v.rec || '', v.works || (r.btra ? r.mitigation[0].text : '') || '', v.priority || '',
+      r.btra ? (r.mitigation[0].residual || '') : '', h.gps ? h.gps.lat : '', h.gps ? h.gps.lng : '', (h.location || '').replace(/\s*\n\s*/g, ' · '), r.photos.map((_, k) => `T${n}-${k + 1}`).join(', '), r.notes || ''];
   });
 }
 function schBook(){
   if (typeof XLSX === 'undefined') throw new Error('the spreadsheet tool needs signal the first time');
   const addr = [J.street, [J.suburb, J.statePc].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-  const ZC = ['Diameter above buttress (cm)','NRZ (m)','SRZ (m)','TPZ (m)'], keep = SCH_COLS.map((c, k) => J.dev || !ZC.includes(c) ? k : -1).filter(k => k >= 0);
-  const cols = keep.map(k => SCH_COLS[k]), rows = schRows().map(r => keep.map(k => r[k]));
-  const aoa = [['Tree schedule', J.client || '', addr, 'Date: ' + fmtDate(J.date), 'Assessor: ' + (J.assessor || ''), ...(J.dev ? ['Zones: AS 4970:2025'] : [])], ['Site conditions', siteSentence()], [], cols, ...rows];
+  const pick = C => C.map((c, k) => J.dev || !ZONE_COLS.includes(c) ? k : -1).filter(k => k >= 0);
+  const ks = pick(SCH_COLS), cols = ks.map(k => SCH_COLS[k]), rows = schRows().map(r => ks.map(k => r[k]));
+  const multi = J.trees.some(t => t.inv.stems.filter(x => x > 0).length > 1);
+  const aoa = [['Tree schedule', J.client || '', addr, 'Date: ' + fmtDate(J.date), 'Assessor: ' + (J.assessor || ''), ...(J.dev ? ['Zones: AS 4970:2025'] : [])], ['Site conditions', siteSentence()], [], cols, ...rows,
+    [], ...(multi ? [['* = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A); stems in Comment']] : []), ['TreeAZ: Barrell Tree Consultancy, Version 10.10-ANZ (see Key)']];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = cols.map(c => ({wch: Math.max(9, Math.min(36, c.length + 2))}));
+  ws['!cols'] = cols.map(c => ({wch: c === 'Comment' ? 60 : c === 'Identification' ? 34 : Math.max(8, c.length + 3)}));
   ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:3, c:0}, e:{r:3 + J.trees.length, c:cols.length - 1}})};
+  const kd = pick(DET_COLS), dcols = kd.map(k => DET_COLS[k]);
+  const wd = XLSX.utils.aoa_to_sheet([dcols, ...detRows().map(r => kd.map(k => r[k]))]); wd['!cols'] = dcols.map(c => ({wch: Math.max(10, Math.min(40, c.length + 3))}));
   const key = [['Descriptor', 'Rating', 'Definition']];
   const add = (name, map) => Object.entries(map).forEach(([k, d]) => key.push([name, k, d]));
   add('Origin', D.origin); add('Age', D.age); add('Health', D.health); add('Structure', D.structure); add('ULE', D.ule);
   add('Landscape significance', D.sig); add('Retention value', D.retention);
-  if (J.dev) key.push([], ['Zones', 'DSH', 'Diameter at 1.4 m; multi-stem DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A)'],
+  key.push([], ['DSH', '', 'Diameter at 1.4 m, in cm. * = multi-stemmed: the figure is the combined DSH, stems listed in Comment and on Details (Stems, DSH working); combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A)']);
+  if (J.dev) key.push([],
     ['Zones', 'NRZ', 'Radius = DSH × 12, not less than 2 m nor more than 15 m; palms, cycads and tree ferns not less than 2 m (clause 3.2)'],
     ['Zones', 'SRZ', 'Radius = (D × 50)^0.42 × 0.64, D = diameter above the root buttress in m; 1.5 m where D < 0.15 m (clause 3.4)'],
     ['Zones', 'TPZ', 'Set by the project arborist from the NRZ (clause 3.3); blank where it equals the NRZ']);
+  {
+    key.push([], ['TreeAZ', 'Z', AZ.Z]);
+    AZ.groups.forEach(([gh, gd, cs]) => { key.push(['TreeAZ', gh, gd]); cs.forEach(([k, t]) => key.push(['TreeAZ', k, t])); });
+    key.push(['TreeAZ', 'ZZ', AZ.zz], ['TreeAZ', 'A', AZ.A]); AZ.a.forEach(([k, t]) => key.push(['TreeAZ', k, t]));
+    key.push(['TreeAZ', 'AA', AZ.aa], ['TreeAZ', '', AZ.credit]);
+  }
   const wk = XLSX.utils.aoa_to_sheet(key); wk['!cols'] = [{wch:22}, {wch:14}, {wch:100}];
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Schedule'); XLSX.utils.book_append_sheet(wb, wk, 'Key');
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Schedule'); XLSX.utils.book_append_sheet(wb, wd, 'Details'); XLSX.utils.book_append_sheet(wb, wk, 'Key');
   return new Blob([XLSX.write(wb, {bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 async function saveSch(){
@@ -842,6 +981,7 @@ function btraDefects(r){
 FieldHelp.add({
   'crown':{t:'Crown radius', p:['Distance from the centre of the trunk to the drip line (the outer edge of the crown), in metres.','One figure per tree: if the crown is lopsided, use the average of the four directions, or note the longest side in Notes.']},
   'hd':{t:'H/D (slenderness)', p:['Tree height divided by stem diameter at 1.4 m, in the same units: an 18 m tree with a 40 cm DSH has H/D = 18 ÷ 0.40 = 45.','Mattheck\'s rule of thumb is that stems with H/D above about 50 are more prone to breaking in wind, especially once exposed (e.g. after neighbouring trees are removed). It flags a tree to look at more closely; it is not a risk rating and doesn\'t feed the ISA rating.','Shown for single-stemmed trees only.'], src:'Mattheck and Breloer, The Body Language of Trees (1994). Reference to be confirmed'},
+  'az':{t:'TreeAZ', p:['Barrell\'s method for sorting trees into important (A) and unimportant (Z): is the tree worth being a constraint for more than 10 years?','The questions are Barrell\'s flow chart (Figure 2), in his order. A Yes opens that group\'s Z subcategories; pick the one that fits. Four No answers make the tree Category A: pick A1 to A4. ZZ marks the worst Z trees (Z4 to Z8, urgent risk assessment); AA marks exceptional A1 trees.','A4 covers trees likely to fall within statutory ecological or habitat protection; it is advisory and flags specialist assessment.','Full list (On) shows Figure 1 to pick from directly. Z4 to Z6 are about the tree dying or failing, not harm to people; the ISA BTRA covers risk.','Used here as supporting, defendable evidence beside your own assessment; only the code (e.g. A2) goes in the schedule.'], src:'TreeAZ: Detailed guidance on its use, ANZ Version 10.10, Figures 1 and 2 (Barrell Tree Consultancy, www.TreeAZ.com)'},
   'heritage':{t:'Heritage or cultural value', p:['Anything that gives the tree historic, commemorative or cultural standing.'], dl:[['Examples','On a heritage register or the council\'s significant tree list · memorial or commemorative planting (e.g. avenue of honour) · historic planting tied to a homestead or church · Aboriginal cultural significance (e.g. scar tree)']]},
   'ecology':{t:'Ecological or habitat value', p:['What the tree offers wildlife and the local ecosystem.'], dl:[['Examples','Hollows (how many, what size) · nests or dreys · foraging habitat for a threatened species (e.g. blue gum and black gum for swift parrots in Tasmania) · part of remnant bush or a wildlife corridor · locally rare species']]},
   'sitefeat':{t:'Site features', p:['What the tree does for the site: its function relative to existing features (AS 4970:2025, 2.2.2(j)). Defects and conflicts go elsewhere.'], dl:[['Examples','Screens a neighbour or road · landmark · shade · windbreak · frames a view · stabilises a bank']]},
@@ -1134,7 +1274,7 @@ async function photoURL(id){ if (urls.has(id)) return urls.get(id); const b = aw
 function hydrate(root){ root.querySelectorAll('img[data-pid]').forEach(im => photoURL(im.dataset.pid).then(u => { if (u) im.src = u; }).catch(() => {})); }
 
 /* ---------- Tree page ---------- */
-const SECS_INV = [['s-header','Tree'],['s-size','Size'],['s-cond','Condition'],['s-value','Value'],['s-notes','Notes'],['s-btra','BTRA']];
+const SECS_INV = [['s-header','Tree'],['s-size','Size'],['s-cond','Condition'],['s-value','Value'],['s-az','TreeAZ'],['s-notes','Notes'],['s-btra','BTRA']];
 const SECS_BTRA = [['s-targets','Targets'],['s-site','Site'],['s-crown','Crown'],['s-branches','Branches'],['s-trunk','Trunk'],['s-roots','Roots'],['s-analysis','Analysis'],['s-wrap','Wrap-up']];
 const treeChip = r => { const ov = r.btra ? riskOf(r) : null, rv = r.inv.retention;
   return `<span class="chips2">${rv ? `<span class="rc rv-${rv.toLowerCase()}">Retention: ${esc(rv)}</span>` : ''}${ov ? `<span class="rc rc-${ov.toLowerCase()}">Risk: ${esc(ov)}</span>` : ''}</span>`; };
@@ -1408,7 +1548,7 @@ function vTrees(){
         <button class="mv" data-act="roMove" data-v="${i}" data-d="-1" aria-label="Move up"${i ? '' : ' disabled'}>${UPI}</button><button class="mv" data-act="roMove" data-v="${i}" data-d="1" aria-label="Move down"${i < J.trees.length - 1 ? '' : ' disabled'}>${DNI}</button></div>`; }).join('')}`;
   return `<div class="row" style="align-items:center;justify-content:space-between;margin:6px 0 14px"><h2 style="margin:0">Trees</h2>${J.trees.length > 1 ? '<button class="btn alt small" data-act="roStart">Reorder</button>' : ''}</div>${J.trees.map((r, i) => {
       invSync(r); const h = r.header, v = r.inv;
-      const facts = [h.dbhCm != null && `DSH ${h.dbhCm} cm`, h.heightM != null && `${h.heightM} m`, v.health, r.btra && 'BTRA'].filter(Boolean).join(' · ');
+      const facts = [h.dbhCm != null && `DSH ${h.dbhCm} cm`, h.heightM != null && `${h.heightM} m`, v.health, r.btra && 'BTRA', azLabel(v) && 'TreeAZ ' + azLabel(v)].filter(Boolean).join(' · ');
       return `<button class="tree" data-act="openTree" data-v="${i}"><span class="thumb">${i + 1}</span><span><span class="sp">${esc(h.species || 'Species not set')}</span><span class="wk">${esc(facts || 'Not started')}</span></span>${treeChip(r)}</button>`;
     }).join('')}<button class="tree add" data-act="addTree">+ Add tree</button>`;
 }
@@ -1580,6 +1720,13 @@ const ACTIONS = {
   delStem(b, v){ R.inv.stems.splice(+v, 1); if (!R.inv.stems.length) R.inv.stems = [null]; touch(); render(); },
   setRet(b, v){ const x = R.inv; if (x.retention === v && x.retSet){ x.retSet = false; } else { x.retention = v; x.retSet = true; } touch(); render(); },
   autoRet(){ R.inv.retSet = false; touch(); render(); },
+  azPick(b, v){ const x = R.inv, was = azAns(x); x.azCat = x.azCat === v ? null : v; x.azX = false;   // ZZ / AA are ticked again for the new category
+    x.azAns = x.azCat ? azAns(x) : was; touch(); render(); },
+  azQ(b, v){ const x = R.inv, [i, a] = v.split(':'), k = +i, ans = azAns(x);
+    if (ans[k] === a) return;
+    ans[k] = a; for (let j = k + 1; j < 4; j++) ans[j] = null;            // a changed answer reopens the questions after it
+    x.azAns = ans; x.azCat = null; x.azX = false; touch(); render(); },
+  azFull(){ prefs.azFull = !prefs.azFull; Store.set('prefs', prefs).catch(() => {}); render(); },
   pickSp(b, v){ const a = SPR[+v]; if (!a) return; Object.assign(R.inv, {genus:a.genus, sp:a.sp, common:a.common}); touch(); render(); toast(spName(R.inv)); },
   saveSch(){ saveSch().catch(e => { console.error(e); toast('Schedule failed: ' + e.message); }); },
   mkTool(b, v){ edCommit(); MK.tool = v; mkBar(); },
