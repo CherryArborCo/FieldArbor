@@ -675,6 +675,7 @@ const D = {
     'Medium':['Trees that may only live between 15 and 40 years.','Trees that may live for more than 40 years but would be removed to allow the safe development of more suitable individuals.','Trees that may live for more than 40 years but would be removed during the course of normal management for safety and nuisance reasons.','Storm damaged or defective trees that can be made suitable for retention in the medium term by remedial work.'],
     'Short':['Trees that may live for 5 to 15 years.','Trees that may live for more than 15 years but would be removed to allow the safe development of more suitable individuals.','Trees that may live for more than 15 years but would be removed during the course of normal management for safety and nuisance reasons.','Storm damaged or defective trees that require substantial remedial work to make safe and are only suitable for retention in the short term.'],
     'Remove':['Dead trees.','Dying or suppressed and declining trees through disease or inhospitable conditions.','Dangerous trees through instability or recent loss of adjacent trees.','Dangerous trees through structural defects including cavities, decay, included bark, wounds or poor form.','Damaged trees that are considered unsafe to retain.','Trees that will become dangerous after removal of other trees for the above reasons.']},
+  hazard:{'Low':'Tree appears to be structurally sound, healthy with no signs of pests or disease, good vigour and is clear of any hazards.', 'Medium':'Tree displays signs of structural problems, evidence of pests or disease, signs of low vigour, deadwood, decay, may be growing into an area that could create a hazard.', 'High':'Tree is an immediate hazard with the potential to fail; this should be rectified as soon as possible.'},
   sig:{'Very high':'Listed, or worthy of listing, as a heritage or significant tree.', 'High':'Creates a sense of place or is a landmark tree.', 'Moderate':'Makes a positive contribution to the visual character or amenity of the area.', 'Low':'Makes little or no contribution to the amenity of the locality.'},
   retention:{'High':'Potential to positively contribute to the site due to botanical, horticultural, historical or local significance in combination with good structure, health and future development. Should be considered for inclusion within development plans.',
     'Moderate':'Some beneficial attributes that may benefit the site (botanical, horticultural, historical or local significance) but may be limited by future growth potential at the site or maintenance requirements. Should be considered for retention if possible within the development design; may be modified to allow for construction (e.g. pruning).',
@@ -691,7 +692,7 @@ function retSuggest(v){
   return RET[v.ule][Object.keys(D.sig).indexOf(v.sig)];
 }
 const newInv = () => ({adj:false, genus:'', sp:'', common:'', origin:null, crown:null, stems:[null], palm:false, dab:null, age:null, health:null, structure:null,
-  ule:null, uleSub:null, sig:null, retention:null, retSet:false, heritage:'', ecology:'', siteFeat:'', defects:'', rec:null, works:'', priority:null, tpz:null, notes:'', az:false, azCat:null, azX:false, azAns:null});
+  ule:null, uleSub:null, sig:null, retention:null, retSet:false, heritage:'', ecology:'', siteFeat:'', defects:'', rec:null, works:'', priority:null, tpz:null, notes:'', hazard:null, az:false, azCat:null, azX:false, azAns:null});
 function invNorm(r){
   if (!r.inv){
     r.inv = newInv(); r.btra = r.btra ?? true;            // trees made before Survey were BTRA trees
@@ -822,6 +823,9 @@ function secAZ(){
     <p class="muted" style="font-size:12px;margin:12px 0 0">${esc(AZ.credit)}</p>
   </section>`;
 }
+/** Hazard (tree's own condition, no targets): a starting suggestion from health and structure; always the assessor's call */
+function hazSuggest(v){ if (v.structure === 'Hazardous') return 'High'; if (v.structure === 'Poor' || v.health === 'Poor' || v.health === 'Dead or dying') return 'Medium'; if (v.structure || v.health) return 'Low'; return null; }
+function hazHint(v){ const g = hazSuggest(v); return g ? `Suggested from health and structure: ${g}. Medium also covers pests, low vigour, deadwood and decay. Targets are not considered here; the ISA rating covers them.` : 'The tree\'s own condition, regardless of targets. The ISA rating covers targets.'; }
 const dseg = (path, map, label, o = {}) => { const v = getP(R, path); return seg(path, Object.keys(map), label, {help:'-', ...o, hint: v && map[v] ? map[v] : (o.hint || '')}); };
 function secInv(){ const h = secInvAll(), i = h.indexOf('<section class="card" id="s-outcome">'), j = h.indexOf('<section class="card' + (R.btra ? ' btra' : '') + '" id="s-btra">'); return {top:h.slice(0, i) + h.slice(j), outcome:h.slice(i, j)}; }
 function secInvAll(){
@@ -844,7 +848,7 @@ function secInvAll(){
     ${J.dev ? `<div class="f"><label for="i-inv.tpz">TPZ (if different from the NRZ)${FieldHelp.btn('tpz','TPZ')}</label><div class="num">${v.tpzNA ? '<input type="text" value="N/A" disabled aria-label="TPZ">' : `<input type="number" inputmode="decimal" step="any" min="0" data-path="inv.tpz" data-num id="i-inv.tpz" value="${v.tpz ?? ''}">`}<span class="u">m</span>${toggle('inv.tpzNA','N/A')}</div></div>` : ''}
   </section>
   <section class="card" id="s-cond"><h2>Condition</h2>
-    ${dseg('inv.age', D.age, 'Age')}${dseg('inv.health', D.health, 'Health')}${dseg('inv.structure', D.structure, 'Structure')}
+    ${dseg('inv.age', D.age, 'Age')}${dseg('inv.health', D.health, 'Health')}${dseg('inv.structure', D.structure, 'Structure')}${dseg('inv.hazard', D.hazard, 'Hazard', {hint: hazHint(R.inv)})}
   </section>
   <section class="card" id="s-value"><h2>Value</h2>
     ${dseg('inv.ule', D.ule, 'ULE (useful life expectancy)')}
@@ -886,28 +890,62 @@ function hdOf(r){ const v = r.inv, st = v.stems.filter(x => x > 0), h = Number(r
 /* ---------- schedule spreadsheet (Base-SCH.xlsx) ---------- */
 /* Schedule sheet: the report table (after Matt's tree health and impact table, with TreeAZ as the retention value).
    Details sheet: everything else recorded on the cards. NRZ, SRZ (and the zone details) only on development sites. */
-const SCH_COLS = ['No.','Identification','Age','ULE','Health','Structure','Significance','TreeAZ','ISA risk','Height (m)','DSH (cm)','NRZ (m)','SRZ (m)','Comment'];
-const DET_COLS = ['No.','Genus','Species','Common name','Origin','Adjoining land','Crown radius (m)','Stems (cm)','DSH working','Diameter above buttress (cm)','NRZ working','TPZ (m)',
+const SCH_COLS = ['No.','Identification','Age','Ht (m)','DSH (cm)','NRZ / SRZ (m)','Health','Structure','Hazard','ISA Risk','ULE','TreeAZ','Comment'];
+/* Single letters as in Matt Branagh's tables: the column heading gives the meaning (L under ULE = Long, L under ISA Risk = Low) */
+const LETTER = {
+  age:{'Young':'Y','Semi mature':'SM','Mature':'M','Senescent':'OM'},
+  health:{'Good':'G','Fair':'F','Poor':'P','Dead or dying':'D'},
+  structure:{'Good':'G','Fair':'F','Poor':'P','Hazardous':'H'},
+  hazard:{'Low':'L','Medium':'M','High':'H'},
+  risk:{'Low':'L','Moderate':'M','High':'H','Extreme':'E'},
+  ule:{'Long':'L','Medium':'M','Short':'S','Remove':'R'}
+};
+const letter = (k, x) => x ? (LETTER[k][x] || x) : '';
+const SCH_KEY = [
+  ['Age', 'Y Young · SM Semi mature · M Mature · OM Over mature (senescent)'],
+  ['Health', 'G Good · F Fair · P Poor · D Dead or dying'],
+  ['Structure', 'G Good · F Fair · P Poor · H Hazardous'],
+  ['Hazard', 'L Low · M Medium · H High (the tree\'s own condition; targets not considered)'],
+  ['ISA Risk', 'L Low · M Moderate · H High · E Extreme · – not assessed (ISA Basic Tree Risk Assessment, V3 form)'],
+  ['ULE', 'L Long (> 40 years) · M Medium (15–40) · S Short (5–15) · R Remove (< 5)'],
+  ['TreeAZ', 'A1–A4 Category A (important) · Z1–Z12 Category Z (unimportant) · AA / ZZ as designated (Barrell Tree Consultancy, Version 10.10-ANZ)']];
+const SCH_DEF = [
+  ['No.', 'Tree number, matching the site plan and photos (T1, T2…)'],
+  ['Identification', 'Botanical name (genus, species) – common name; "sp." where the species was not confirmed'],
+  ['Age', 'Age class from the tree descriptors (see key)'],
+  ['Ht (m)', 'Estimated total height'],
+  ['DSH (cm)', 'Diameter at 1.4 m above ground (AS 4970:2025). * = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (Appendix A); stems listed in Comment'],
+  ['NRZ / SRZ (m)', 'Development sites only. NRZ radius = 12 × DSH, min 2 m, max 15 m (cl 3.2); SRZ radius = (D × 50)^0.42 × 0.64, D = diameter above the root buttress (cl 3.4)'],
+  ['Health', 'Overall health from the tree descriptors (see key)'],
+  ['Structure', 'Overall structure from the tree descriptors (see key)'],
+  ['Hazard', 'Hazard from the tree descriptors: the tree\'s own condition, regardless of targets (see key). Read with ISA Risk, which weighs targets and consequences'],
+  ['ISA Risk', 'Overall tree risk rating from the ISA Basic Tree Risk Assessment (V3 form): highest rating of any failure–target line; – where not assessed'],
+  ['ULE', 'Useful life expectancy (see key)'],
+  ['TreeAZ', 'TreeAZ category: supporting judgement of whether the tree is important enough to be a constraint for more than 10 years'],
+  ['Comment', 'Multi-stem detail, defects observed (including ISA BTRA failures rated Moderate or above) and notes']];
+const DET_COLS = ['No.','Genus','Species','Common name','Origin','Adjoining land','Age','Health','Structure','Hazard','ULE','Landscape significance','Height (m)','Crown radius (m)','Stems (cm)','DSH working','Diameter above buttress (cm)','NRZ working','TPZ (m)',
   'Retention value (AHCARB511)','Heritage or cultural','Ecological or habitat','Site features','Defects observed','Recommendation','Works / details','Priority','Residual risk',
   'Latitude','Longitude','Tree location','Photos','Notes'];
-const ZONE_COLS = ['NRZ (m)','SRZ (m)','Diameter above buttress (cm)','NRZ working','TPZ (m)'];
+const ZONE_COLS = ['NRZ / SRZ (m)','Diameter above buttress (cm)','NRZ working','TPZ (m)'];
 /** Working shown on Details: combined DSH (AS 4970:2025 App. A) and NRZ = 12 × DSH (cl 3.2) */
 function dshWork(v){ const st = v.stems.filter(x => x > 0); if (st.length < 2) return ''; return `√(${st.map(x => x + '²').join(' + ')}) = ${r1(dshOf(v))} cm`; }
 function nrzWork(v){ if (v.palm) return 'Palm, cycad or tree fern: 2 m minimum'; const d = dshOf(v); if (d == null) return '';
   const raw = d / 100 * 12; return `12 × ${r1(d)} cm (${(d / 100).toFixed(3)} m) = ${raw.toFixed(1)} m${raw < 2 ? ' → 2 m minimum' : raw > 15 ? ' → 15 m maximum' : ''}`; }
-const ident = v => [[v.genus, v.sp].filter(Boolean).join(' '), v.common && `(${v.common})`].filter(Boolean).join(' ');
+const ident = v => [[v.genus, v.sp].filter(Boolean).join(' '), v.common].filter(x => x && String(x).trim()).join(' – ');
 function schRows(){
   return J.trees.map((r, i) => {
     invSync(r); const v = r.inv, h = r.header, st = v.stems.filter(x => x > 0), d = dshOf(v);
     const comment = [st.length > 1 && `Multi-stemmed: ${st.join(', ')} cm, DSH ${dshWork(v)}.`, ...(r.btra ? btraDefects(r) : []), v.defects, r.notes].filter(x => x && String(x).trim()).join(' ');
-    return ['T' + treeNo(i), ident(v), v.age || '', v.ule || '', v.health || '', v.structure || '', v.sig || '', azLabel(v), r.btra ? riskOf(r) : '', h.heightM ?? '',
-      d == null ? '' : (st.length > 1 ? r1(d) + '*' : r1(d)), r1(nrzOf(v)) ?? '', r1(srzOf(v)) ?? '', comment];
+    const nz = r1(nrzOf(v)), sz = r1(srzOf(v));
+    return ['T' + treeNo(i), ident(v), letter('age', v.age), h.heightM ?? '', d == null ? '' : (st.length > 1 ? r1(d) + '*' : r1(d)),
+      nz == null && sz == null ? '' : `${nz ?? '–'} · SRZ ${sz ?? '–'}`,
+      letter('health', v.health), letter('structure', v.structure), letter('hazard', v.hazard), r.btra ? letter('risk', riskOf(r)) : '–', letter('ule', v.ule), azLabel(v), comment];
   });
 }
 function detRows(){
   return J.trees.map((r, i) => {
     const v = r.inv, h = r.header, n = treeNo(i), st = v.stems.filter(x => x > 0);
-    return ['T' + n, v.genus, v.sp, v.common, v.origin || '', v.adj ? 'Yes' : '', v.crown ?? '', st.join(', '), dshWork(v), v.dab ?? '', nrzWork(v), v.tpzNA ? 'N/A' : (v.tpz ?? ''),
+    return ['T' + n, v.genus, v.sp, v.common, v.origin || '', v.adj ? 'Yes' : '', v.age || '', v.health || '', v.structure || '', v.hazard || '', v.ule || '', v.sig || '', h.heightM ?? '', v.crown ?? '', st.join(', '), dshWork(v), v.dab ?? '', nrzWork(v), v.tpzNA ? 'N/A' : (v.tpz ?? ''),
       v.retention || '', v.heritage, v.ecology, v.siteFeat, [...(r.btra ? btraDefects(r) : []), v.defects].filter(Boolean).join(' · '), v.rec || '', v.works || (r.btra ? r.mitigation[0].text : '') || '', v.priority || '',
       r.btra ? (r.mitigation[0].residual || '') : '', h.gps ? h.gps.lat : '', h.gps ? h.gps.lng : '', (h.location || '').replace(/\s*\n\s*/g, ' · '), r.photos.map((_, k) => `T${n}-${k + 1}`).join(', '), r.notes || ''];
   });
@@ -919,28 +957,54 @@ function schBook(){
   const ks = pick(SCH_COLS), cols = ks.map(k => SCH_COLS[k]), rows = schRows().map(r => ks.map(k => r[k]));
   const multi = J.trees.some(t => t.inv.stems.filter(x => x > 0).length > 1);
   const aoa = [['Tree schedule', J.client || '', addr, 'Date: ' + fmtDate(J.date), 'Assessor: ' + (J.assessor || ''), ...(J.dev ? ['Zones: AS 4970:2025'] : [])], ['Site conditions', siteSentence()], [], cols, ...rows,
-    [], ...(multi ? [['* = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A); stems in Comment']] : []), ['TreeAZ: Barrell Tree Consultancy, Version 10.10-ANZ (see Key)']];
+    [], ['Key'], ...SCH_KEY, ...(multi ? [['DSH', '* = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A); stems in Comment']] : []), ['', 'Full definitions: Key sheet']];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = cols.map(c => ({wch: c === 'Comment' ? 60 : c === 'Identification' ? 34 : Math.max(8, c.length + 3)}));
+  ws['!cols'] = cols.map((c, k) => ({wch: c === 'Comment' ? 60 : c === 'Identification' ? 34 : k === 1 ? 34 : Math.max(7, c.length + 2)}));
   ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:3, c:0}, e:{r:3 + J.trees.length, c:cols.length - 1}})};
   const kd = pick(DET_COLS), dcols = kd.map(k => DET_COLS[k]);
   const wd = XLSX.utils.aoa_to_sheet([dcols, ...detRows().map(r => kd.map(k => r[k]))]); wd['!cols'] = dcols.map(c => ({wch: Math.max(10, Math.min(40, c.length + 3))}));
-  const key = [['Descriptor', 'Rating', 'Definition']];
+  const key = [['Schedule column', '', 'What it shows'], ...SCH_DEF.filter(([c]) => J.dev || !ZONE_COLS.includes(c)).map(([c, d]) => [c, '', d]),
+    [], ['Key (letters)', '', ''], ...SCH_KEY.map(([c, d]) => [c, '', d]), [], ['Descriptor', 'Rating', 'Definition']];
   const add = (name, map) => Object.entries(map).forEach(([k, d]) => key.push([name, k, d]));
-  add('Origin', D.origin); add('Age', D.age); add('Health', D.health); add('Structure', D.structure); add('ULE', D.ule);
-  add('Landscape significance', D.sig); add('Retention value', D.retention);
-  key.push([], ['DSH', '', 'Diameter at 1.4 m, in cm. * = multi-stemmed: the figure is the combined DSH, stems listed in Comment and on Details (Stems, DSH working); combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A)']);
-  if (J.dev) key.push([],
-    ['Zones', 'NRZ', 'Radius = DSH × 12, not less than 2 m nor more than 15 m; palms, cycads and tree ferns not less than 2 m (clause 3.2)'],
+  // 1. Tree descriptors (AHCARB511 tree descriptors, as used in Matt Branagh's reports)
+  key.push([], ['1. TREE DESCRIPTORS', '', 'Tree descriptors (AHCARB511), as used in the tree schedule']);
+  key.push(['DSH', '', 'Diameter of the trunk at 1.4 m above ground (AS 4970:2025), in cm. * = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (Appendix A); stems listed in Comment']);
+  add('Age', D.age); add('Health', D.health); add('Structure', D.structure); add('Hazard', D.hazard); add('ULE', D.ule);
+  add('Landscape significance', D.sig); add('Retention value', D.retention); add('Origin', D.origin);
+  if (J.dev) key.push(
+    ['Zones', 'NRZ', 'Radius = DSH × 12, not less than 2 m nor more than 15 m; palms, cycads and tree ferns not less than 2 m (AS 4970:2025 clause 3.2)'],
     ['Zones', 'SRZ', 'Radius = (D × 50)^0.42 × 0.64, D = diameter above the root buttress in m; 1.5 m where D < 0.15 m (clause 3.4)'],
     ['Zones', 'TPZ', 'Set by the project arborist from the NRZ (clause 3.3); blank where it equals the NRZ']);
-  {
-    key.push([], ['TreeAZ', 'Z', AZ.Z]);
-    AZ.groups.forEach(([gh, gd, cs]) => { key.push(['TreeAZ', gh, gd]); cs.forEach(([k, t]) => key.push(['TreeAZ', k, t])); });
-    key.push(['TreeAZ', 'ZZ', AZ.zz], ['TreeAZ', 'A', AZ.A]); AZ.a.forEach(([k, t]) => key.push(['TreeAZ', k, t]));
-    key.push(['TreeAZ', 'AA', AZ.aa], ['TreeAZ', '', AZ.credit]);
-  }
-  const wk = XLSX.utils.aoa_to_sheet(key); wk['!cols'] = [{wch:22}, {wch:14}, {wch:100}];
+  // 2. TreeAZ
+  key.push([], ['2. TREEAZ', '', 'TreeAZ categories (Figure 1)'], ['TreeAZ', 'Z', AZ.Z]);
+  AZ.groups.forEach(([gh, gd, cs]) => { key.push(['TreeAZ', gh, gd]); cs.forEach(([k, t]) => key.push(['TreeAZ', k, t])); });
+  key.push(['TreeAZ', 'ZZ', AZ.zz], ['TreeAZ', 'A', AZ.A]); AZ.a.forEach(([k, t]) => key.push(['TreeAZ', k, t]));
+  key.push(['TreeAZ', 'AA', AZ.aa], ['TreeAZ', '', AZ.credit]);
+  // 3. ISA Basic Tree Risk Assessment
+  key.push([], ['3. ISA BTRA', '', 'ISA Basic Tree Risk Assessment (V3 form): how the ISA Risk rating is reached'],
+    ['ISA BTRA', 'Method', 'Each likely failure (branch, trunk, roots) is rated against each target for the stated time frame. Matrix 1: likelihood of failure × likelihood of impact. Matrix 2: that result × consequences = risk rating. The tree\'s rating is its highest failure–target line.'],
+    ['Likelihood of failure', 'Improbable', 'Not likely to fail in normal weather; may not fail in many severe weather events.'],
+    ['Likelihood of failure', 'Possible', 'Could fail in extreme weather; unlikely in normal weather.'],
+    ['Likelihood of failure', 'Probable', 'May be expected to fail in normal weather within the time frame.'],
+    ['Likelihood of failure', 'Imminent', 'Failure has started or is likely in the near future, even without significant wind or load.'],
+    ['Likelihood of impact', 'Very low', 'Remote chance, e.g. a rarely used site or a well-protected target.'],
+    ['Likelihood of impact', 'Low', 'Not likely to impact.'],
+    ['Likelihood of impact', 'Medium', 'May or may not impact, with expected odds.'],
+    ['Likelihood of impact', 'High', 'Likely to impact; the target is in the path and exposed.'],
+    ['Consequences', 'Negligible', 'Low-value property damage or disruption; no injury.'],
+    ['Consequences', 'Minor', 'Low to moderate damage, small disruption, or minor injury.'],
+    ['Consequences', 'Significant', 'Substantial damage or disruption, or significant injury.'],
+    ['Consequences', 'Severe', 'Serious injury or death, high-value damage, or major disruption.'],
+    [], ['Matrix 1', 'Likelihood of failure', 'Likelihood of impact: Very low', 'Low', 'Medium', 'High'],
+    ...['Imminent','Probable','Possible','Improbable'].map(f => ['Matrix 1', f, ...['Very low','Low','Medium','High'].map(i => RISK.M1[f][i])]),
+    [], ['Matrix 2', 'Failure and impact', 'Consequences: Negligible', 'Minor', 'Significant', 'Severe'],
+    ...['Very likely','Likely','Somewhat likely','Unlikely'].map(f => ['Matrix 2', f, ...['Negligible','Minor','Significant','Severe'].map(c => RISK.M2[f][c])]),
+    [], ['ISA risk rating', 'Low', 'Lowest category; the tree may be retained and monitored, and mitigation is usually not needed.'],
+    ['ISA risk rating', 'Moderate', 'Mitigation and/or retain-and-monitor may be recommended; the owner decides on the level of risk to accept.'],
+    ['ISA risk rating', 'High', 'Mitigation is recommended; the owner decides on timing.'],
+    ['ISA risk rating', 'Extreme', 'Highest category: failure imminent, impact likely and consequences severe; mitigation should be done as soon as practical.'],
+    ['ISA BTRA', '', 'Source: ISA Basic Tree Risk Assessment Form V3 and its instructions; Tree Risk Assessment Best Management Practices (ISA). Paraphrased; check against the current ISA publications before issue.']);
+  const wk = XLSX.utils.aoa_to_sheet(key); wk['!cols'] = [{wch:22}, {wch:22}, {wch:100}, {wch:16}, {wch:16}, {wch:16}];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Schedule'); XLSX.utils.book_append_sheet(wb, wd, 'Details'); XLSX.utils.book_append_sheet(wb, wk, 'Key');
   return new Blob([XLSX.write(wb, {bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
@@ -1556,6 +1620,7 @@ function vSave(){
   const n = J.trees.length, nb = J.trees.filter(t => t.btra).length, np = J.trees.reduce((a, t) => a + t.photos.length, 0);
   return `<h2>Save</h2>
     <div class="card"><h3>Job folder</h3><p class="muted" style="margin-top:0">One ZIP that unzips to <b>${esc(yymmdd())}-FLD</b>, ready for the site folder: the tree schedule <b>${esc(base())}-SCH.xlsx</b>${nb ? `, the ISA BTRA forms (${nb} tree${nb === 1 ? '' : 's'})` : ''}, <b>Photos/</b> stamped and named Site-1…, T1-1, T1-2… (${np + J.photos.length}) with clean copies in <b>Photos/Originals/</b>, and the job data so it can be opened here again.</p>
+      <div class="swrow"><div class="t"><b>Development site</b><span class="muted">Adds NRZ / SRZ to the schedule (same switch as the Client tab)</span></div><button type="button" class="chip" data-act="devToggle" aria-pressed="${!!J.dev}" style="flex:none">${J.dev ? 'On' : 'Off'}</button></div>
       <button class="btn cherry wide" data-act="saveZip"${n ? '' : ' disabled'}>Save ZIP</button>
       <div class="grid2" style="margin-top:10px"><button class="btn alt" data-act="saveSch"${n ? '' : ' disabled'}>Schedule only</button><button class="btn alt" data-act="pdfAll"${nb ? '' : ' disabled'}>BTRA PDF only</button></div>
       ${nb ? '<button class="lnk" data-act="changeForm">Change ISA form PDF</button>' : ''}</div>
