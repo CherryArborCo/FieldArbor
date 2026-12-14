@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2C3E5A">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<title>Tree Risk · FieldArbor</title>
+<title>Tree Survey & Risk · FieldArbor</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
@@ -280,7 +280,7 @@ table.m td.hl{outline:3px solid var(--cherry);outline-offset:-3px;font-weight:70
 <link rel="stylesheet" href="theme.css">
 </head>
 <body>
-<div class="top"><a class="home" href="index.html" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></a><div class="tt"><h1>Tree Risk</h1><div class="base" id="sub"></div></div><div class="base savest"></div></div>
+<div class="top"><a class="home" href="index.html" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg></a><div class="tt"><h1>Tree Survey &amp; Risk</h1><div class="base" id="sub"></div></div><div class="base savest"></div></div>
 <main><div id="storage-msg"></div><div id="view"></div></main>
 <nav class="tabs" id="tabs"></nav>
 <button class="fab main" id="sitefab" data-act="siteCam" aria-label="Take site photos" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13.5" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg></button>
@@ -547,7 +547,7 @@ let prefs = {assessor:'', tools:''};
 let saveTimer = null, lastSaved = null, saveError = null, dirty = false;
 
 function newJob(){
-  return {app:'BTRA', v:2, id:uid(), client:'', contact:'', email:'', street:'', suburb:'', statePc:'', site:null, dev:false, date:todayISO(),
+  return {app:'BTRA', v:2, id:uid(), client:'', contact:'', email:'', street:'', suburb:'', statePc:'', site:null, dev:false, btra:false, date:todayISO(),
           assessor:prefs.assessor || '', tools:prefs.tools || '', sc:newSC(), photos:[], trees:[], updatedAt:new Date().toISOString()};
 }
 function normJob(j){
@@ -555,17 +555,21 @@ function normJob(j){
   n.trees = (Array.isArray(n.trees) ? n.trees : []).filter(r => r && r.header).map(r => invNorm(migrate(r)));
   if (!Array.isArray(n.photos)) n.photos = [];
   if (!n.statePc){ const m = String(n.suburb || '').match(/^(.*?)[,\s]+((?:NSW|VIC|QLD|SA|WA|TAS|ACT|NT)\b.*)$/i); if (m){ n.suburb = m[1].trim(); n.statePc = m[2].trim().toUpperCase(); } }   // Survey had one field
-  if (j && j.dev == null) n.dev = n.trees.some(t => t.inv.dab != null || t.inv.tpz != null);                    // older jobs: show the zones if any were used
+  if (j && j.dev == null) n.dev = n.trees.some(t => t.inv.dab != null || t.inv.tpz != null);
+  if (j && j.btra == null) n.btra = n.trees.some(t => t.btra);                                   // was per tree: on if any tree had it
+  syncBtra(n);                    // older jobs: show the zones if any were used
   renumber(n);
   return n;
 }
 const hasContent = j => !!(j && (j.client || j.street || j.suburb || j.trees.length));
 function addTreeRec(){
-  const r = newRecord(prefs); r.inv = newInv(); r.btra = false;
+  const r = newRecord(prefs); r.inv = newInv(); r.btra = !!J.btra;
   J.trees.push(r); renumber();
   return J.trees.length - 1;
 }
 /** Tree numbers are automatic: 1, 2, 3… in list order (Reorder on the Trees tab moves them). */
+/** The ISA BTRA is set for the whole job (Client tab): every tree follows it, so the ISA Risk column is never half-filled. */
+function syncBtra(j = J){ j.trees.forEach(t => { t.btra = !!j.btra; }); }
 function renumber(j = J){ j.trees.forEach((t, i) => { t.header.treeNo = String(i + 1); }); }
 
 function touch(){
@@ -731,7 +735,8 @@ function nrzOf(v){ if (v.palm) return 2; const d = dshOf(v); if (d == null) retu
 function srzOf(v){ if (v.palm || v.dab == null || !(v.dab > 0)) return null; const D_ = v.dab / 100; return D_ < 0.15 ? 1.5 : Math.pow(D_ * 50, 0.42) * 0.64; }  // 3.4
 const r1 = x => x == null ? null : Math.round(x * 10) / 10;
 /** Keep the BTRA form's header in step with the schedule (species, DBH). */
-function invSync(r){ const v = r.inv; v.sp = lowerSp(v.sp); r.header.species = spName(v); const d = dshOf(v); r.header.dbhCm = d == null ? null : r1(d); if (!v.retSet) v.retention = retSuggest(v); }
+function invSync(r){ const v = r.inv;
+  if (r.btra && r.crown && r.crown.health == null){ const m = {'Good':'Good', 'Fair':'Fair', 'Poor':'Poor'}[v.health]; if (m) r.crown.health = m; } v.sp = lowerSp(v.sp); r.header.species = spName(v); const d = dshOf(v); r.header.dbhCm = d == null ? null : r1(d); if (!v.retSet) v.retention = retSuggest(v); }
 
 /* ---------- tree page sections ---------- */
 /* ---------- TreeAZ (Barrell Tree Consultancy), wording from Figure 1, Version 10.10-ANZ ---------- */
@@ -827,11 +832,11 @@ function secAZ(){
 function hazSuggest(v){ if (v.structure === 'Hazardous') return 'High'; if (v.structure === 'Poor' || v.health === 'Poor' || v.health === 'Dead or dying') return 'Medium'; if (v.structure || v.health) return 'Low'; return null; }
 function hazHint(v){ const g = hazSuggest(v); return g ? `Suggested from health and structure: ${g}. Medium also covers pests, low vigour, deadwood and decay. Targets are not considered here; the ISA rating covers them.` : 'The tree\'s own condition, regardless of targets. The ISA rating covers targets.'; }
 const dseg = (path, map, label, o = {}) => { const v = getP(R, path); return seg(path, Object.keys(map), label, {help:'-', ...o, hint: v && map[v] ? map[v] : (o.hint || '')}); };
-function secInv(){ const h = secInvAll(), i = h.indexOf('<section class="card" id="s-outcome">'), j = h.indexOf('<section class="card' + (R.btra ? ' btra' : '') + '" id="s-btra">'); return {top:h.slice(0, i) + h.slice(j), outcome:h.slice(i, j)}; }
+function secInv(){ const h = secInvAll(), i = h.indexOf('<section class="card" id="s-outcome">'), j = h.indexOf('<!--btra-->'); return {top:h.slice(0, i) + h.slice(j), outcome:h.slice(i, j)}; }
 function secInvAll(){
   const v = R.inv, n = treeNo(cur);
   return `<section class="card" id="s-header"><h2>Tree ${esc(n)}</h2>
-    <div class="f"><div class="seg" style="align-items:center">${toggle('inv.adj','On adjoining land')}${FieldHelp.btn('adj','On adjoining land')}</div></div>
+    <div class="f" style="display:flex;align-items:center;gap:4px"><div class="seg" style="flex:0 1 auto">${toggle('inv.adj','On adjoining land')}</div>${FieldHelp.btn('adj','On adjoining land')}</div>
     <div class="f"><label for="f-spfind">Find species</label><input type="search" id="f-spfind" placeholder="Type a few letters, botanical or common" autocomplete="off"><div class="spres" id="spRes"></div></div>
     <div class="row">${fText('inv.genus','Genus')}${fText('inv.sp','Species')}</div>
     ${fText('inv.common','Common name')}
@@ -848,7 +853,7 @@ function secInvAll(){
     ${J.dev ? `<div class="f"><label for="i-inv.tpz">TPZ (if different from the NRZ)${FieldHelp.btn('tpz','TPZ')}</label><div class="num">${v.tpzNA ? '<input type="text" value="N/A" disabled aria-label="TPZ">' : `<input type="number" inputmode="decimal" step="any" min="0" data-path="inv.tpz" data-num id="i-inv.tpz" value="${v.tpz ?? ''}">`}<span class="u">m</span>${toggle('inv.tpzNA','N/A')}</div></div>` : ''}
   </section>
   <section class="card" id="s-cond"><h2>Condition</h2>
-    ${dseg('inv.age', D.age, 'Age')}${dseg('inv.health', D.health, 'Health')}${dseg('inv.structure', D.structure, 'Structure')}${dseg('inv.hazard', D.hazard, 'Hazard', {hint: hazHint(R.inv)})}
+    ${dseg('inv.age', D.age, 'Age')}${dseg('inv.health', D.health, 'Health')}${dseg('inv.structure', D.structure, 'Structure')}
   </section>
   <section class="card" id="s-value"><h2>Value</h2>
     ${dseg('inv.ule', D.ule, 'ULE (useful life expectancy)')}
@@ -870,10 +875,10 @@ function secInvAll(){
     ${fText('header.location','Tree location', {area:true, ph:'e.g. front yard, beside the driveway'})}
     <div class="toolbar" style="margin-top:-6px"><button type="button" class="btn alt small" data-act="gps">Use GPS</button><span class="hint" id="gps-msg"></span></div>
   </section>
-  <section class="card${R.btra ? ' btra' : ''}" id="s-btra"><h2>ISA BTRA${FieldHelp.btn('btra','ISA BTRA')} ${R.btra ? ratingChip(riskOf(R)) : ''}</h2>
-    <div class="row" style="align-items:center"><div style="flex:1" class="muted">Basic Tree Risk Assessment on ISA's V3 form for this tree. Its risk rating goes in the schedule.</div>${toggle('btra', R.btra ? 'On' : 'Off')}</div>
-    ${R.btra ? `<div class="row" style="margin-top:12px">${fNum('header.timeFrame.value','Time frame','',{min:0})}${seg('header.timeFrame.unit', ENUM.tfUnit, ' ', {nowrap:true})}</div>` : ''}
-  </section>`;
+  <!--btra-->${R.btra ? `<section class="card btra" id="s-btra"><h2>ISA BTRA${FieldHelp.btn('btra','ISA BTRA')} ${ratingChip(riskOf(R))}</h2>
+    <div class="muted">Basic Tree Risk Assessment (ISA V3 form). On for every tree in this job; the switch is on the Client tab. Fill in only what applies: a tree with nothing to report rates Low.</div>
+    <div class="row" style="margin-top:12px">${fNum('header.timeFrame.value','Time frame','',{min:0})}${seg('header.timeFrame.unit', ENUM.tfUnit, ' ', {nowrap:true})}</div>
+  </section>` : ''}`;
 }
 function invLive(){
   const ah = document.getElementById('azhint'); if (ah && R) ah.innerHTML = azHintHTML(azHints(R));
@@ -890,7 +895,7 @@ function hdOf(r){ const v = r.inv, st = v.stems.filter(x => x > 0), h = Number(r
 /* ---------- schedule spreadsheet (Base-SCH.xlsx) ---------- */
 /* Schedule sheet: the report table (after Matt's tree health and impact table, with TreeAZ as the retention value).
    Details sheet: everything else recorded on the cards. NRZ, SRZ (and the zone details) only on development sites. */
-const SCH_COLS = ['No.','Identification','Age','Ht (m)','DSH (cm)','NRZ / SRZ (m)','Health','Structure','Hazard','ISA Risk','ULE','TreeAZ','Comment'];
+const SCH_COLS = ['No.','Identification','Age','Ht (m)','DSH (cm)','NRZ / SRZ (m)','Health','Structure','ISA Risk','ULE','TreeAZ','Comment'];
 /* Single letters as in Matt Branagh's tables: the column heading gives the meaning (L under ULE = Long, L under ISA Risk = Low) */
 const LETTER = {
   age:{'Young':'Y','Semi mature':'SM','Mature':'M','Senescent':'OM'},
@@ -905,7 +910,6 @@ const SCH_KEY = [
   ['Age', 'Y Young · SM Semi mature · M Mature · OM Over mature (senescent)'],
   ['Health', 'G Good · F Fair · P Poor · D Dead or dying'],
   ['Structure', 'G Good · F Fair · P Poor · H Hazardous'],
-  ['Hazard', 'L Low · M Medium · H High (the tree\'s own condition; targets not considered)'],
   ['ISA Risk', 'L Low · M Moderate · H High · E Extreme · – not assessed (ISA Basic Tree Risk Assessment, V3 form)'],
   ['ULE', 'L Long (> 40 years) · M Medium (15–40) · S Short (5–15) · R Remove (< 5)'],
   ['TreeAZ', 'A1–A4 Category A (important) · Z1–Z12 Category Z (unimportant) · AA / ZZ as designated (Barrell Tree Consultancy, Version 10.10-ANZ)']];
@@ -918,12 +922,11 @@ const SCH_DEF = [
   ['NRZ / SRZ (m)', 'Development sites only. NRZ radius = 12 × DSH, min 2 m, max 15 m (cl 3.2); SRZ radius = (D × 50)^0.42 × 0.64, D = diameter above the root buttress (cl 3.4)'],
   ['Health', 'Overall health from the tree descriptors (see key)'],
   ['Structure', 'Overall structure from the tree descriptors (see key)'],
-  ['Hazard', 'Hazard from the tree descriptors: the tree\'s own condition, regardless of targets (see key). Read with ISA Risk, which weighs targets and consequences'],
   ['ISA Risk', 'Overall tree risk rating from the ISA Basic Tree Risk Assessment (V3 form): highest rating of any failure–target line; – where not assessed'],
   ['ULE', 'Useful life expectancy (see key)'],
   ['TreeAZ', 'TreeAZ category: supporting judgement of whether the tree is important enough to be a constraint for more than 10 years'],
   ['Comment', 'Multi-stem detail, defects observed (including ISA BTRA failures rated Moderate or above) and notes']];
-const DET_COLS = ['No.','Genus','Species','Common name','Origin','Adjoining land','Age','Health','Structure','Hazard','ULE','Landscape significance','Height (m)','Crown radius (m)','Stems (cm)','DSH working','Diameter above buttress (cm)','NRZ working','TPZ (m)',
+const DET_COLS = ['No.','Genus','Species','Common name','Origin','Adjoining land','Age','Health','Structure','ULE','Landscape significance','Height (m)','Crown radius (m)','Stems (cm)','DSH working','Diameter above buttress (cm)','NRZ working','TPZ (m)',
   'Retention value (AHCARB511)','Heritage or cultural','Ecological or habitat','Site features','Defects observed','Recommendation','Works / details','Priority','Residual risk',
   'Latitude','Longitude','Tree location','Photos','Notes'];
 const ZONE_COLS = ['NRZ / SRZ (m)','Diameter above buttress (cm)','NRZ working','TPZ (m)'];
@@ -939,13 +942,13 @@ function schRows(){
     const nz = r1(nrzOf(v)), sz = r1(srzOf(v));
     return ['T' + treeNo(i), ident(v), letter('age', v.age), h.heightM ?? '', d == null ? '' : (st.length > 1 ? r1(d) + '*' : r1(d)),
       nz == null && sz == null ? '' : `${nz ?? '–'} · SRZ ${sz ?? '–'}`,
-      letter('health', v.health), letter('structure', v.structure), letter('hazard', v.hazard), r.btra ? letter('risk', riskOf(r)) : '–', letter('ule', v.ule), azLabel(v), comment];
+      letter('health', v.health), letter('structure', v.structure), r.btra ? letter('risk', riskOf(r)) : '–', letter('ule', v.ule), azLabel(v), comment];
   });
 }
 function detRows(){
   return J.trees.map((r, i) => {
     const v = r.inv, h = r.header, n = treeNo(i), st = v.stems.filter(x => x > 0);
-    return ['T' + n, v.genus, v.sp, v.common, v.origin || '', v.adj ? 'Yes' : '', v.age || '', v.health || '', v.structure || '', v.hazard || '', v.ule || '', v.sig || '', h.heightM ?? '', v.crown ?? '', st.join(', '), dshWork(v), v.dab ?? '', nrzWork(v), v.tpzNA ? 'N/A' : (v.tpz ?? ''),
+    return ['T' + n, v.genus, v.sp, v.common, v.origin || '', v.adj ? 'Yes' : '', v.age || '', v.health || '', v.structure || '', v.ule || '', v.sig || '', h.heightM ?? '', v.crown ?? '', st.join(', '), dshWork(v), v.dab ?? '', nrzWork(v), v.tpzNA ? 'N/A' : (v.tpz ?? ''),
       v.retention || '', v.heritage, v.ecology, v.siteFeat, [...(r.btra ? btraDefects(r) : []), v.defects].filter(Boolean).join(' · '), v.rec || '', v.works || (r.btra ? r.mitigation[0].text : '') || '', v.priority || '',
       r.btra ? (r.mitigation[0].residual || '') : '', h.gps ? h.gps.lat : '', h.gps ? h.gps.lng : '', (h.location || '').replace(/\s*\n\s*/g, ' · '), r.photos.map((_, k) => `T${n}-${k + 1}`).join(', '), r.notes || ''];
   });
@@ -953,23 +956,23 @@ function detRows(){
 function schBook(){
   if (typeof XLSX === 'undefined') throw new Error('the spreadsheet tool needs signal the first time');
   const addr = [J.street, [J.suburb, J.statePc].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-  const pick = C => C.map((c, k) => J.dev || !ZONE_COLS.includes(c) ? k : -1).filter(k => k >= 0);
+  const want = c => (J.dev || !ZONE_COLS.includes(c)) && (J.btra || c !== 'ISA Risk'), pick = C => C.map((c, k) => want(c) ? k : -1).filter(k => k >= 0);
   const ks = pick(SCH_COLS), cols = ks.map(k => SCH_COLS[k]), rows = schRows().map(r => ks.map(k => r[k]));
   const multi = J.trees.some(t => t.inv.stems.filter(x => x > 0).length > 1);
   const aoa = [['Tree schedule', J.client || '', addr, 'Date: ' + fmtDate(J.date), 'Assessor: ' + (J.assessor || ''), ...(J.dev ? ['Zones: AS 4970:2025'] : [])], ['Site conditions', siteSentence()], [], cols, ...rows,
-    [], ['Key'], ...SCH_KEY, ...(multi ? [['DSH', '* = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A); stems in Comment']] : []), ['', 'Full definitions: Key sheet']];
+    [], ['Key'], ...SCH_KEY.filter(([c]) => want(c)), ...(multi ? [['DSH', '* = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A); stems in Comment']] : []), ['', 'Full definitions: Key sheet']];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = cols.map((c, k) => ({wch: c === 'Comment' ? 60 : c === 'Identification' ? 34 : k === 1 ? 34 : Math.max(7, c.length + 2)}));
   ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:3, c:0}, e:{r:3 + J.trees.length, c:cols.length - 1}})};
   const kd = pick(DET_COLS), dcols = kd.map(k => DET_COLS[k]);
   const wd = XLSX.utils.aoa_to_sheet([dcols, ...detRows().map(r => kd.map(k => r[k]))]); wd['!cols'] = dcols.map(c => ({wch: Math.max(10, Math.min(40, c.length + 3))}));
-  const key = [['Schedule column', '', 'What it shows'], ...SCH_DEF.filter(([c]) => J.dev || !ZONE_COLS.includes(c)).map(([c, d]) => [c, '', d]),
-    [], ['Key (letters)', '', ''], ...SCH_KEY.map(([c, d]) => [c, '', d]), [], ['Descriptor', 'Rating', 'Definition']];
+  const key = [['Schedule column', '', 'What it shows'], ...SCH_DEF.filter(([c]) => want(c)).map(([c, d]) => [c, '', d]),
+    [], ['Key (letters)', '', ''], ...SCH_KEY.filter(([c]) => want(c)).map(([c, d]) => [c, '', d]), [], ['Descriptor', 'Rating', 'Definition']];
   const add = (name, map) => Object.entries(map).forEach(([k, d]) => key.push([name, k, d]));
   // 1. Tree descriptors (AHCARB511 tree descriptors, as used in Matt Branagh's reports)
   key.push([], ['1. TREE DESCRIPTORS', '', 'Tree descriptors (AHCARB511), as used in the tree schedule']);
   key.push(['DSH', '', 'Diameter of the trunk at 1.4 m above ground (AS 4970:2025), in cm. * = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (Appendix A); stems listed in Comment']);
-  add('Age', D.age); add('Health', D.health); add('Structure', D.structure); add('Hazard', D.hazard); add('ULE', D.ule);
+  add('Age', D.age); add('Health', D.health); add('Structure', D.structure); add('ULE', D.ule);
   add('Landscape significance', D.sig); add('Retention value', D.retention); add('Origin', D.origin);
   if (J.dev) key.push(
     ['Zones', 'NRZ', 'Radius = DSH × 12, not less than 2 m nor more than 15 m; palms, cycads and tree ferns not less than 2 m (AS 4970:2025 clause 3.2)'],
@@ -980,8 +983,8 @@ function schBook(){
   AZ.groups.forEach(([gh, gd, cs]) => { key.push(['TreeAZ', gh, gd]); cs.forEach(([k, t]) => key.push(['TreeAZ', k, t])); });
   key.push(['TreeAZ', 'ZZ', AZ.zz], ['TreeAZ', 'A', AZ.A]); AZ.a.forEach(([k, t]) => key.push(['TreeAZ', k, t]));
   key.push(['TreeAZ', 'AA', AZ.aa], ['TreeAZ', '', AZ.credit]);
-  // 3. ISA Basic Tree Risk Assessment
-  key.push([], ['3. ISA BTRA', '', 'ISA Basic Tree Risk Assessment (V3 form): how the ISA Risk rating is reached'],
+  // 3. ISA Basic Tree Risk Assessment (BTRA jobs)
+  if (J.btra) key.push([], ['3. ISA BTRA', '', 'ISA Basic Tree Risk Assessment (V3 form): how the ISA Risk rating is reached'],
     ['ISA BTRA', 'Method', 'Each likely failure (branch, trunk, roots) is rated against each target for the stated time frame. Matrix 1: likelihood of failure × likelihood of impact. Matrix 2: that result × consequences = risk rating. The tree\'s rating is its highest failure–target line.'],
     ['Likelihood of failure', 'Improbable', 'Not likely to fail in normal weather; may not fail in many severe weather events.'],
     ['Likelihood of failure', 'Possible', 'Could fail in extreme weather; unlikely in normal weather.'],
@@ -1024,7 +1027,7 @@ FieldHelp.add({
   'tpz':{t:'TPZ (tree protection zone)', p:['The zone set aside to protect the roots and crown during works. It isn\'t calculated: the project arborist determines it, starting from the NRZ and the factors in clause 3.3.2 (root distribution, species tolerance, soil, existing structures, construction methods…).','Fill it in only when it differs from the NRZ; blank means TPZ = NRZ.'], src:'AS 4970:2025, 1.3.19, 3.1, 3.3'},
   'adj':{t:'On adjoining land', p:['Trees on neighbouring land should be included where the proposed works could fall within their NRZ.'], src:'AS 4970:2025, 2.2.1(b)'},
   'works':{t:'Works / details', p:['Describe the works for this tree. Left blank on a BTRA tree, the schedule uses BTRA mitigation option 1.']},
-  'btra':{t:'ISA BTRA', p:['Turns on the ISA Basic Tree Risk Assessment (V3 form) for this tree: targets, site, crown, branches, trunk, roots and the risk categorisation.','Its overall risk rating and residual risk go in the schedule, and the filled ISA form goes in the ZIP as a PDF.']},
+  'btra':{t:'ISA BTRA', p:['Set once per job on the Client tab. On: every tree gets the ISA Basic Tree Risk Assessment (V3 form): targets, site, crown, branches, trunk, roots and the risk categorisation.','Fill in only what applies (ISA form instructions): a tree with no likely failures rates Low.','The schedule gains the ISA Risk column and Save makes the BTRA PDF. Off hides it all again; nothing is deleted.']},
   'l:Likelihood of failure':{t:'Likelihood of failure, impact and consequences', p:['Rate each failure for the time frame under normal weather, then each target line under it.'], dl:[
     ['Failure · Improbable','Not likely to fail in normal weather; may not fail in many severe weather events.'],['Failure · Possible','Could fail in extreme weather; unlikely in normal weather.'],['Failure · Probable','May be expected to fail in normal weather within the time frame.'],['Failure · Imminent','Failure has started or is likely in the near future, even without significant wind or load.'],
     ['Impact · Very low','Remote chance, e.g. a rarely used site or a well-protected target.'],['Impact · Low','Not likely to impact.'],['Impact · Medium','May or may not impact, with expected odds.'],['Impact · High','Likely to impact; the target is in the path and exposed.'],
@@ -1349,7 +1352,7 @@ function renderSub(){
       const rv = r.inv.retention;
       return `<button class="tp${i === cur ? ' on' : ''}" data-act="openTree" data-v="${i}" aria-label="${esc(treeName(r, i))}">${esc(r.header.treeNo || i + 1)}<i class="${rv ? 'rv-' + rv.toLowerCase() : 'rc-none'}"></i></button>`;
     }).join('')}<button class="tp add" data-act="addTree" aria-label="Add tree">+</button></div>
-    <div class="secwrap${ARR.quiet ? ' quiet' : ''}"><button type="button" class="sarr l" data-act="secScroll" data-v="-1" aria-label="Scroll sections left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="secs">${[...SECS_INV, ...(R && R.btra ? SECS_BTRA : []), ['s-outcome','Outcome'], ['s-photos','Photos']].map(([id, l]) => `<button data-act="go" data-v="${id}">${l}</button>`).join('')}<button data-act="go" data-v="s-end" aria-label="Bottom: delete tree">Bottom ↓</button></div><button type="button" class="sarr r" data-act="secScroll" data-v="1" aria-label="Scroll sections right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
+    <div class="secwrap${ARR.quiet ? ' quiet' : ''}"><button type="button" class="sarr l" data-act="secScroll" data-v="-1" aria-label="Scroll sections left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="secs">${[...SECS_INV.filter(x => x[0] !== 's-btra' || (R && R.btra)), ...(R && R.btra ? SECS_BTRA : []), ['s-outcome','Outcome'], ['s-photos','Photos']].map(([id, l]) => `<button data-act="go" data-v="${id}">${l}</button>`).join('')}<button data-act="go" data-v="s-end" aria-label="Bottom: delete tree">Bottom ↓</button></div><button type="button" class="sarr r" data-act="secScroll" data-v="1" aria-label="Scroll sections right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
   const sc = document.querySelector('#subnav .secs'); sc.scrollLeft = sx; document.querySelector('#subnav .tps').scrollLeft = tx; secEdge(); sc.addEventListener('scroll', secEdge, {passive:true});
 }
 function secEdge(){ const sc = document.querySelector('#subnav .secs'); if (!sc) return; const w = sc.parentElement, m = sc.scrollWidth - sc.clientWidth;
@@ -1578,6 +1581,7 @@ function vJob(){
   <h3>Job</h3><div class="card">
     <div class="grid2">${jf('date','Date','date')}${jf('assessor','Assessor')}</div>
     ${jf('tools','Tools','text','DBH tape, clinometer, mallet')}
+    <div class="swrow"><div class="t"><b>ISA BTRA</b><span class="muted">Tree risk job: every tree gets the ISA Basic Tree Risk Assessment, and the schedule gains ISA Risk</span></div>${tg('btraToggle', J.btra)}</div>
     <div class="swrow"><div class="t"><b>Development site</b><span class="muted">Adds NRZ, SRZ, TPZ and buttress diameter (AS 4970) to each tree and the schedule</span></div>${tg('devToggle', J.dev)}</div>
     <p class="muted" style="margin:0">Client, address, date, assessor and tools go on every tree's form and the schedule.</p></div>
   ${vSite()}
@@ -1592,7 +1596,7 @@ function vJob(){
     : '<p class="muted" style="margin-top:0">New job and Open ZIP keep the current job here, so nothing is lost.</p>'}
   <button class="btn alt wide" style="margin-top:12px" data-act="openBackup">Open ZIP</button>
   <p class="muted" id="usage"></p>
-  <p class="muted" style="margin-top:4px">Previous version: <a href="Survey.html">Survey</a> (its own jobs, unchanged)</p>`;
+  <p class="muted" style="margin-top:4px">Previous version: <a href="Survey.html">old Survey</a> (its own jobs, unchanged)</p>`;
 }
 let MIG = null;
 function migNote(){
@@ -1751,6 +1755,7 @@ const ACTIONS = {
   delPh(){ if (!VW) return; const {w, k} = VW, list = phList(w); if (!confirm(`Delete photo ${phName(w, k)}? This can't be undone.`)) return;
     const [p] = list.splice(k, 1); Store.delBlob(p.id).catch(() => {}); touch(); ACTIONS.vClose(); if (w === 'site') renderMain(); else render(); toast('Photo deleted'); },
   migOk(){ if (MIG){ MIG.seen = true; Store.set('migrated', MIG).catch(() => {}); } renderMain(); },
+  btraToggle(){ J.btra = !J.btra; syncBtra(); J.trees.forEach(seedBtra); touch(); renderMain(); toast(J.btra ? 'ISA BTRA on for every tree' : 'ISA BTRA off (entries kept)'); },
   devToggle(){ J.dev = !J.dev; touch(); renderMain(); toast(J.dev ? 'Development site: zones shown' : 'Zones hidden (data kept)'); },
   pickAddr(b, v){ const a = ADDR[+v]; if (a) fillAddr(a); },
   hereAddr(){ hereAddr(); },
