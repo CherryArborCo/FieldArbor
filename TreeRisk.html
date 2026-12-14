@@ -1361,7 +1361,7 @@ function treeMissing(r){ const v = r.inv, m = [];
   if (J.btra && !r.targets.some(t => t.description && t.description.trim())) m.push('BTRA targets');
   return m; }
 const treeChip = r => { const ov = r.btra ? riskOf(r) : null, rv = r.inv.retention;   // risk shows only once the tree is marked complete: never an assumed Low
-  return `<span class="chips2">${rv ? `<span class="rc rv-${rv.toLowerCase()}">Retention: ${esc(rv)}</span>` : ''}${ov ? (r.done ? `<span class="rc rc-${ov.toLowerCase()}">Risk: ${esc(ov)}</span>` : '<span class="rc rc-none">Risk: –</span>') : ''}</span>`; };
+  return `<span class="chips2">${rv ? `<span class="rc rv-${rv.toLowerCase()}">Retention: ${esc(rv)}</span>` : ''}${ov ? (r.done ? `<span class="rc rc-${ov.toLowerCase()}">Risk: ${esc(ov)}</span>` : '<span class="rc rc-none">Risk: –</span>') : ''}${!r.btra && r.inv.hazard ? `<span class="rc rc-${{Low:'low', Medium:'moderate', High:'high'}[r.inv.hazard]}">Hazard: ${esc(r.inv.hazard)}</span>` : ''}</span>`; };   // the same rating as the schedule: Hazard on survey jobs, Risk on BTRA jobs
 const treeName = (r, i) => 'Tree ' + (i + 1);
 function renderSub(){
   const old = document.querySelector('#subnav .secs'), sx = old ? old.scrollLeft : 0, tx = (document.querySelector('#subnav .tps') || {}).scrollLeft || 0;
