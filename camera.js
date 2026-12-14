@@ -267,5 +267,5 @@ gpsHelp:()=>gpsHelp(),
 camLines:()=>{Cam.lines=!Cam.lines;$('#bLines').classList.toggle('on',Cam.lines);$('#leanstep').hidden=!Cam.lines||STY.mode!=='fan';$('#bAuto').hidden=centreOn();$('#lsv').textContent=leanStep()+'°';toast(Cam.lines?'Lean on: it appears in the photo':'Lean off')},
 camAuto:()=>{Cam.auto=!Cam.auto;$('#bAuto').classList.toggle('on',Cam.auto);toast(Cam.auto?'Auto: fires when level and steady':'Auto off')}};
 $('#cam').addEventListener('click',e=>{const b=e.target.closest('[data-cam]');if(!b)return;e.stopPropagation();const f=ACT[b.dataset.cam];if(f)f(b.dataset.v)});
-window.FieldCam={open:openCam,close:closeCam,gallery,leanStep,style:()=>(STY=readStyle()),pos:()=>Cam.pos,setPos:p=>{Cam.pos=p},leanInfo,stamp,stampLines,burn,unburn,exif,exifRead};
+window.FieldCam={open:openCam,close:closeCam,gallery,leanStep,style:()=>(STY=readStyle()),pos:()=>Cam.pos,setPos:p=>{Cam.pos=p},leanInfo,stamp,stampLines,burn,unburn,exif,exifRead,version:'261215-0900'};   // version: update with every upload (YYMMDD-HHMM)
 })();

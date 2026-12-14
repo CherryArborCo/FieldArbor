@@ -154,6 +154,9 @@ section.card>h2{font-size:22px;margin:0 0 12px;display:flex;align-items:center;g
 .chips2 .rc{font-size:12px;padding:2px 8px}
 .rc-none{background:#fff;color:var(--muted);border-color:var(--edge)}
 .tp i.rc-none{display:none}
+.rc.tz-a,.tp i.tz-a{background:var(--az-a-bg);color:var(--az-a);border:1px solid var(--az-a)}
+.rc.tz-z,.tp i.tz-z{background:var(--az-z-bg);color:var(--az-z);border:1px solid var(--az-z)}
+.tp i.tz-a{background:var(--az-a)}.tp i.tz-z{background:var(--az-z)}
 .calc{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:15px;padding:8px;border-radius:8px;background:var(--tint)}
 .calc .k{color:var(--muted)}
 .badge{display:inline-block;font-size:12px;padding:2px 8px;border-radius:6px;background:var(--navy);color:#fff;font-weight:700;vertical-align:middle}
@@ -209,6 +212,8 @@ table.m td.hl{outline:3px solid var(--cherry);outline-offset:-3px;font-weight:70
 .azx{display:flex;gap:10px;align-items:flex-start;margin:6px 0 4px;font-size:13px}.azx .chip{flex:none}
 .azchip{display:inline-block;border-radius:8px;padding:2px 8px;font:700 14px var(--font-mono);vertical-align:middle}
 .azchip.z{background:var(--az-z-bg);color:var(--az-z);border:1px solid var(--az-z)}.azchip.a{background:var(--az-a-bg);color:var(--az-a);border:1px solid var(--az-a)}
+/* Version line (Save tab) */
+.ver{margin:22px 0 0;font-size:12px;color:var(--muted);text-align:center}
 /* Tree complete */
 .donebar{margin:18px 0 12px}
 .btn.done{width:100%;min-height:52px;background:#fff;color:var(--navy);border:2px solid var(--navy);font-weight:700}
@@ -316,6 +321,7 @@ em.tk{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius
 <script src="camera.js"></script>
 <script>
 'use strict';
+const APP_VERSION = '261215-0900';   // update with every upload: YYMMDD-HHMM
 /* if help.js or camera.js didn't load (not uploaded yet, or offline before first visit), carry on without them */
 window.FieldHelp = window.FieldHelp || {add(){}, has:() => false, btn:() => '', show(){}, close(){}};
 /* ============================================================
@@ -866,8 +872,6 @@ function secInvAll(){
   <section class="card" id="s-value"><h2>Value</h2>
     ${dseg('inv.ule', D.ule, 'ULE (useful life expectancy)')}
     ${dseg('inv.sig', D.sig, 'Landscape significance')}
-    <div class="f"><span class="lbl">Retention value</span><div class="seg">${Object.keys(D.retention).map(x => `<button type="button" data-act="setRet" data-v="${x}" aria-pressed="${v.retention === x}">${x}</button>`).join('')}</div>
-      <div class="hint">${v.retention ? esc(D.retention[v.retention]) + ' ' : ''}${v.retSet ? `<b>Set by you.</b> <button type="button" class="lnk" data-act="autoRet" style="min-height:0;padding:0">Use suggestion${retSuggest(v) ? ' (' + retSuggest(v) + ')' : ''}</button>` : (v.retention ? '<b>Suggested from ULE and significance.</b>' : 'Pick ULE and significance for a suggestion.')}</div></div>
     ${fText('inv.heritage','Heritage or cultural value', {help:'heritage', ph:'e.g. on the significant tree register; memorial planting'})}${fText('inv.ecology','Ecological or habitat value', {help:'ecology', ph:'e.g. 3 small hollows; swift parrot foraging'})}${fText('inv.siteFeat','Site features', {help:'sitefeat', ph:'e.g. screens neighbour; landmark; shade'})}
   </section>
   ${secAZ()}
@@ -937,7 +941,7 @@ const SCH_DEF = [
   ['TreeAZ', 'TreeAZ category: supporting judgement of whether the tree is important enough to be a constraint for more than 10 years'],
   ['Comment', 'Multi-stem detail, defects observed (including ISA BTRA failures rated Moderate or above) and notes']];
 const DET_COLS = ['No.','Genus','Species','Common name','Origin','Adjoining land','Age','Health','Structure','Hazard','ULE','Landscape significance','Height (m)','Crown radius (m)','Stems (cm)','DSH working','Diameter above buttress (cm)','NRZ working','TPZ (m)',
-  'Retention value (AHCARB511)','Heritage or cultural','Ecological or habitat','Site features','Defects observed','Recommendation','Works / details','Priority','Residual risk',
+  'Heritage or cultural','Ecological or habitat','Site features','Defects observed','Recommendation','Works / details','Priority','Residual risk',
   'Latitude','Longitude','Tree location','Photos','Notes'];
 const ZONE_COLS = ['NRZ / SRZ (m)','Diameter above buttress (cm)','NRZ working','TPZ (m)'];
 /** Working shown on Details: combined DSH (AS 4970:2025 App. A) and NRZ = 12 × DSH (cl 3.2) */
@@ -959,7 +963,7 @@ function detRows(){
   return J.trees.map((r, i) => {
     const v = r.inv, h = r.header, n = treeNo(i), st = v.stems.filter(x => x > 0);
     return ['T' + n, v.genus, v.sp, v.common, v.origin || '', v.adj ? 'Yes' : '', v.age || '', v.health || '', v.structure || '', v.hazard || '', v.ule || '', v.sig || '', h.heightM ?? '', v.crown ?? '', st.join(', '), dshWork(v), v.dab ?? '', nrzWork(v), v.tpzNA ? 'N/A' : (v.tpz ?? ''),
-      v.retention || '', v.heritage, v.ecology, v.siteFeat, [...(r.btra ? btraDefects(r) : []), v.defects].filter(Boolean).join(' · '), v.rec || '', v.works || (r.btra ? r.mitigation[0].text : '') || '', v.priority || '',
+      v.heritage, v.ecology, v.siteFeat, [...(r.btra ? btraDefects(r) : []), v.defects].filter(Boolean).join(' · '), v.rec || '', v.works || (r.btra ? r.mitigation[0].text : '') || '', v.priority || '',
       r.btra ? (r.mitigation[0].residual || '') : '', h.gps ? h.gps.lat : '', h.gps ? h.gps.lng : '', (h.location || '').replace(/\s*\n\s*/g, ' · '), r.photos.map((_, k) => `T${n}-${k + 1}`).join(', '), r.notes || ''];
   });
 }
@@ -983,7 +987,7 @@ function schBook(){
   key.push([], ['1. TREE DESCRIPTORS', '', 'Tree descriptors (AHCARB511), as used in the tree schedule']);
   key.push(['DSH', '', 'Diameter of the trunk at 1.4 m above ground (AS 4970:2025), in cm. * = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (Appendix A); stems listed in Comment']);
   add('Age', D.age); add('Health', D.health); add('Structure', D.structure); if (!J.btra) add('Hazard', D.hazard); add('ULE', D.ule);
-  add('Landscape significance', D.sig); add('Retention value', D.retention); add('Origin', D.origin);
+  add('Landscape significance', D.sig); add('Origin', D.origin);
   if (J.dev) key.push(
     ['Zones', 'NRZ', 'Radius = DSH × 12, not less than 2 m nor more than 15 m; palms, cycads and tree ferns not less than 2 m (AS 4970:2025 clause 3.2)'],
     ['Zones', 'SRZ', 'Radius = (D × 50)^0.42 × 0.64, D = diameter above the root buttress in m; 1.5 m where D < 0.15 m (clause 3.4)'],
@@ -1360,14 +1364,14 @@ function treeMissing(r){ const v = r.inv, m = [];
   if (!v.health) m.push('health'); if (!v.structure) m.push('structure'); if (!J.btra && !v.hazard) m.push('hazard'); if (!v.ule) m.push('ULE'); if (!v.azCat) m.push('TreeAZ');
   if (J.btra && !r.targets.some(t => t.description && t.description.trim())) m.push('BTRA targets');
   return m; }
-const treeChip = r => { const ov = r.btra ? riskOf(r) : null, rv = r.inv.retention;   // risk shows only once the tree is marked complete: never an assumed Low
-  return `<span class="chips2">${rv ? `<span class="rc rv-${rv.toLowerCase()}">Retention: ${esc(rv)}</span>` : ''}${ov ? (r.done ? `<span class="rc rc-${ov.toLowerCase()}">Risk: ${esc(ov)}</span>` : '<span class="rc rc-none">Risk: –</span>') : ''}${!r.btra && r.inv.hazard ? `<span class="rc rc-${{Low:'low', Medium:'moderate', High:'high'}[r.inv.hazard]}">Hazard: ${esc(r.inv.hazard)}</span>` : ''}</span>`; };   // the same rating as the schedule: Hazard on survey jobs, Risk on BTRA jobs
+const treeChip = r => { const ov = r.btra ? riskOf(r) : null, az = azLabel(r.inv);   // risk shows only once the tree is marked complete: never an assumed Low
+  return `<span class="chips2">${az ? `<span class="rc tz-${az[0].toLowerCase()}">TreeAZ: ${esc(az)}</span>` : ''}${ov ? (r.done ? `<span class="rc rc-${ov.toLowerCase()}">Risk: ${esc(ov)}</span>` : '<span class="rc rc-none">Risk: –</span>') : ''}${!r.btra && r.inv.hazard ? `<span class="rc rc-${{Low:'low', Medium:'moderate', High:'high'}[r.inv.hazard]}">Hazard: ${esc(r.inv.hazard)}</span>` : ''}</span>`; };   // the same rating as the schedule: Hazard on survey jobs, Risk on BTRA jobs
 const treeName = (r, i) => 'Tree ' + (i + 1);
 function renderSub(){
   const old = document.querySelector('#subnav .secs'), sx = old ? old.scrollLeft : 0, tx = (document.querySelector('#subnav .tps') || {}).scrollLeft || 0;
   $('#subnav').innerHTML = `<div class="tps">${J.trees.map((r, i) => {
-      const rv = r.inv.retention;
-      return `<button class="tp${i === cur ? ' on' : ''}" data-act="openTree" data-v="${i}" aria-label="${esc(treeName(r, i))}${r.done ? ', complete' : ''}">${esc(r.header.treeNo || i + 1)}${r.done ? '<em class="tk">✓</em>' : ''}<i class="${rv ? 'rv-' + rv.toLowerCase() : 'rc-none'}"></i></button>`;
+      const az = r.inv.azCat;
+      return `<button class="tp${i === cur ? ' on' : ''}" data-act="openTree" data-v="${i}" aria-label="${esc(treeName(r, i))}${r.done ? ', complete' : ''}">${esc(r.header.treeNo || i + 1)}${r.done ? '<em class="tk">✓</em>' : ''}<i class="${az ? 'tz-' + az[0].toLowerCase() : 'rc-none'}"></i></button>`;
     }).join('')}<button class="tp add" data-act="addTree" aria-label="Add tree">+</button></div>
     <div class="secwrap${ARR.quiet ? ' quiet' : ''}"><button type="button" class="sarr l" data-act="secScroll" data-v="-1" aria-label="Scroll sections left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="secs">${[...SECS_INV.filter(x => x[0] !== 's-btra' || (R && R.btra)), ...(R && R.btra ? SECS_BTRA : []), ['s-outcome','Outcome'], ['s-photos','Photos']].map(([id, l]) => `<button data-act="go" data-v="${id}">${l}</button>`).join('')}<button data-act="go" data-v="s-end" aria-label="Bottom: delete tree">Bottom ↓</button></div><button type="button" class="sarr r" data-act="secScroll" data-v="1" aria-label="Scroll sections right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
   const sc = document.querySelector('#subnav .secs'); sc.scrollLeft = sx; document.querySelector('#subnav .tps').scrollLeft = tx; secEdge(); sc.addEventListener('scroll', secEdge, {passive:true});
@@ -1647,8 +1651,12 @@ function vSave(){
       <button class="btn cherry wide" data-act="saveZip"${n ? '' : ' disabled'}>Save ZIP</button>
       <div class="grid2" style="margin-top:10px"><button class="btn alt" data-act="saveSch"${n ? '' : ' disabled'}>Schedule only</button><button class="btn alt" data-act="pdfAll"${nb ? '' : ' disabled'}>BTRA PDF only</button></div>
       ${nb ? '<button class="lnk" data-act="changeForm">Change ISA form PDF</button>' : ''}</div>
+    <p class="ver">Tree Survey &amp; Risk version ${esc(verFmt(APP_VERSION))}${window.FieldCam && FieldCam.version ? ` · camera ${esc(verFmt(FieldCam.version))}` : ''}</p>
 `;
 }
+/** '261215-0900' → '15 Dec 2026, 9:00 am' */
+function verFmt(v){ const m = String(v).match(/^(\d\d)(\d\d)(\d\d)-(\d\d)(\d\d)$/); if (!m) return String(v);
+  const d = new Date(2000 + +m[1], +m[2] - 1, +m[3], +m[4], +m[5]); return d.toLocaleDateString('en-AU', {day:'numeric', month:'short', year:'numeric'}) + ', ' + d.toLocaleTimeString('en-AU', {hour:'numeric', minute:'2-digit'}); }
 function showUsage(){ const el = $('#usage'); if (!el || !navigator.storage || !navigator.storage.estimate) return;
   navigator.storage.estimate().then(e => { if (el.isConnected) el.textContent = `About ${(e.usage / 1048576).toFixed(e.usage < 10485760 ? 1 : 0)} MB used on this phone, mostly photos.`; }).catch(() => {}); }
 document.addEventListener('input', e => {
@@ -2402,7 +2410,7 @@ async function buildIsaPdf(rec, formBytes){
 
   /* ---- Overall, notes, mitigation, wrap-up ---- */
   const ov = overallOf(rec); if (!ov.effective) ov.effective = 'Low';   // ISA gives no rating for a tree with no failures; Low is the floor
-  pick(p2, M.overall, ov.effective);
+  if (rec.done) pick(p2, M.overall, ov.effective);                       // never an assumed rating: blank until the tree is marked complete
   if (ov.overridden) overflow.push({label:'Overall tree risk rating', text:`${ov.effective}: overridden by the assessor (calculated: ${ov.computed || 'none'}). Reason: ${rec.overall.overrideReason.trim()}`});
 
   if (rec.notes){

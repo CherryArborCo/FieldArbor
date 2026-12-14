@@ -249,10 +249,10 @@ const CONS=['Insig.','Minor','Mod.','Major','Catas.'];
 const HAZ=['Deadwood / decay','Lean','Over structure','Near power','Near road / footpath','Poor access','Needs rigging','Unstable ground'];
 const DCH=['Steep block','Tight access','No truck access','Long carry to chipper','Traffic management','Overhead lines','Soft ground'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-const APP_VERSION='261210-1800';
+const APP_VERSION='261215-0900';   // update with every upload: YYMMDD-HHMM
 /* version label, e.g. 261209-0730 -> 9 Dec 2026, 7:30 am */
 const fmtWhen=d=>d.toLocaleString('en-AU',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'});
-function verText(){const m=APP_VERSION.match(/^(\d\d)(\d\d)(\d\d)-(\d\d)(\d\d)$/);return m?fmtWhen(new Date(2000+ +m[1],+m[2]-1,+m[3],+m[4],+m[5])):APP_VERSION}
+function verText(v=APP_VERSION){const m=String(v).match(/^(\d\d)(\d\d)(\d\d)-(\d\d)(\d\d)$/);return m?fmtWhen(new Date(2000+ +m[1],+m[2]-1,+m[3],+m[4],+m[5])):String(v)}
 async function uploadTimes(){const set=(id,t)=>{const el=document.getElementById(id);if(el&&t)el.textContent=t};
 const lm=Date.parse(document.lastModified);set('upApp',isFinite(lm)&&Math.abs(Date.now()-lm)>60000?fmtWhen(new Date(lm)):'unknown (offline or local copy)');
 try{const r=await fetch('theme.css',{method:'HEAD',cache:'no-store'});const h=r.headers.get('last-modified');set('upTheme',r.ok&&h?fmtWhen(new Date(h)):(r.ok?'unknown':'not found'))}catch(e){set('upTheme','unknown (offline)')}}
@@ -422,7 +422,8 @@ ${m.length?`<div class="miss"><b>${m.length} thing${m.length===1?'':'s'} missing
 <div class="grid2" style="margin-top:14px"><button class="btn alt" data-a="exportJob">Save backup</button><button class="btn cherry" data-a="exportPdf">Save PDF</button></div>
 <p class="muted" style="margin:6px 0 0"><b>Save PDF</b> saves one PDF with this summary, the scope and ${nPhotos()} photo${nPhotos()===1?'':'s'} to your device (<button class="lnk" data-a="exportPdf" data-share="1" style="min-height:0;padding:0">or share it</button>). <b>Save backup</b> saves a file you can reopen in this app (${J.exportedAt?'last saved '+esc(new Date(J.exportedAt).toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})):'not saved yet'}). ${nPhotos()?'<button class="lnk" data-a="photos">Save full-size photos</button>':''}</p>
 <h3 class="hc">Trees <button class="lnk" data-a="copyS">Copy scope</button></h3>
-${J.trees.map(treeCard).join('')||'<p class="muted">No trees yet.</p>'}`}
+${J.trees.map(treeCard).join('')||'<p class="muted">No trees yet.</p>'}
+<p class="muted" style="margin:22px 0 0;font-size:12px;text-align:center">Quote version ${esc(verText())}${window.FieldCam&&FieldCam.version?` · camera ${esc(verText(FieldCam.version))}`:''}</p>`}
 
 function vSet(){return `<h2>Settings</h2><p class="muted">Saved on this phone. Lists are examples: swap in your own.</p>
 <div class="card"><div class="grid2"><label class="field"><span>Hours in a day${FieldHelp.btn('q:daylen','Hours in a day')}</span><input id="s-day" type="number" inputmode="decimal" step="0.5" data-b="s.dayLen" value="${esc(S.dayLen)}"></label><label class="field"><span>Minimum charge (hrs)${FieldHelp.btn('q:minhrs','Minimum charge')}</span><input id="s-min" type="number" inputmode="numeric" data-b="s.minHrs" value="${esc(S.minHrs)}"></label><label class="field"><span>Default crew</span><input id="s-crew" type="number" inputmode="numeric" data-b="s.crew" value="${esc(S.crew)}"></label></div></div>
