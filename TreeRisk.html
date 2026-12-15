@@ -321,7 +321,7 @@ em.tk{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius
 <script src="camera.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '261215-0900';   // update with every upload: YYMMDD-HHMM
+const APP_VERSION = '261215-1725';   // update with every upload: YYMMDD-HHMM
 /* if help.js or camera.js didn't load (not uploaded yet, or offline before first visit), carry on without them */
 window.FieldHelp = window.FieldHelp || {add(){}, has:() => false, btn:() => '', show(){}, close(){}};
 /* ============================================================
@@ -2377,7 +2377,7 @@ async function buildIsaPdf(rec, formBytes){
   if (!rec.trunk.noConcerns) fillBlock(rec.trunk.failure, M.blocks.trunk, 'Main trunk failure'); else text(p1, 'None', M.blocks.trunk.failureType, 'Main trunk failure');
   if (!rec.roots.noConcerns) fillBlock(rec.roots.failure, M.blocks.roots, 'Main root/soil failure'); else text(p1, 'None', M.blocks.roots.failureType, 'Main root/soil failure');
 
-  /* ---- Page 2: risk categorisation table (one row per failure block, in form order) ---- */
+  /* ---- Page 2: risk categorisation table: used failure blocks fill the rows from the top, in app order (branches, trunk, roots, other) ---- */
   const TB = M.table;
   const rows = [
     !rec.branches.noConcerns && {b:rec.branches.failures[0], part:'Branches'},
@@ -2386,10 +2386,11 @@ async function buildIsaPdf(rec, formBytes){
     !rec.roots.noConcerns && {b:rec.roots.failure, part:'Root collar, roots or soil'},
     {b:rec.extra, part:rec.extra.part || ''},
   ];
-  rows.forEach((r, i) => {
-    if (!r) return;
-    const {b} = r, used = b.lines.some(l => l.loi || l.consequences || l.targetId);
-    if (!b.failureType && !b.lof && !used) return;
+  const usedRows = rows.filter(r => r && (r.b.failureType || r.b.lof || r.b.lines.some(l => l.loi || l.consequences || l.targetId)));
+  const nRows = Math.floor((TB.subRows.length - 1) / 2);
+  usedRows.slice(nRows).forEach(r => overflow.push({label:'Risk categorisation (no room in the table)', text:`${r.part}: ${r.b.failureType || ''}`}));
+  usedRows.slice(0, nRows).forEach((r, i) => {
+    const {b} = r;
     const top = TB.subRows[2*i], bot = TB.subRows[2*i + 2];
     block(p2, r.part, TB.part, top, bot, null, 7);
     block(p2, b.failureType, TB.failure, top, bot, `Table row ${i+1}: failure type`, 7);
