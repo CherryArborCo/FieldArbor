@@ -90,9 +90,10 @@ nav.tabs button.on svg{color:var(--cherry)}
 .secs{padding-top:4px;padding-bottom:4px}
 /* the section bar scrolls sideways: fade the edge that has more, with a small arrow */
 .secwrap{position:relative}
-.secwrap.more-r .secs{-webkit-mask-image:linear-gradient(to right,#000 78%,transparent);mask-image:linear-gradient(to right,#000 78%,transparent)}
-.secwrap.more-l .secs{-webkit-mask-image:linear-gradient(to left,#000 78%,transparent);mask-image:linear-gradient(to left,#000 78%,transparent)}
-.secwrap.more-l.more-r .secs{-webkit-mask-image:linear-gradient(to right,transparent,#000 14%,#000 78%,transparent);mask-image:linear-gradient(to right,transparent,#000 14%,#000 78%,transparent)}
+.secwrap.more-r .secs{-webkit-mask-image:linear-gradient(to right,#000 72%,transparent);mask-image:linear-gradient(to right,#000 72%,transparent)}
+.secwrap.more-l .secs{-webkit-mask-image:linear-gradient(to left,#000 72%,transparent);mask-image:linear-gradient(to left,#000 72%,transparent)}
+.secwrap.more-l.more-r .secs{-webkit-mask-image:linear-gradient(to right,transparent,#000 14%,#000 72%,transparent);mask-image:linear-gradient(to right,transparent,#000 14%,#000 72%,transparent)}
+.secwrap.more-r::after{content:'more  →';white-space:pre;position:absolute;right:0;top:0;bottom:0;display:flex;align-items:center;padding:0 max(12px,env(safe-area-inset-right,0px)) 0 34px;background:linear-gradient(to right,rgba(255,255,255,0),#fff 40%);font-size:13px;font-weight:700;color:var(--navy);pointer-events:none}
 .secwrap .sarr{position:absolute;top:50%;transform:translateY(-50%);width:40px;height:40px;border-radius:50%;border:1px solid var(--edge);background:#fff;color:var(--navy);display:none;place-items:center;padding:0;z-index:1;box-shadow:0 1px 4px rgba(30,42,59,.18);transition:opacity .6s}
 .secwrap .sarr svg{width:22px;height:22px}
 .secwrap.quiet .sarr{opacity:0;pointer-events:none}
@@ -321,7 +322,7 @@ em.tk{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius
 <script src="camera.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '261215-1725';   // update with every upload: YYMMDD-HHMM
+const APP_VERSION = '261217-0930';   // update with every upload: YYMMDD-HHMM
 /* if help.js or camera.js didn't load (not uploaded yet, or offline before first visit), carry on without them */
 window.FieldHelp = window.FieldHelp || {add(){}, has:() => false, btn:() => '', show(){}, close(){}};
 /* ============================================================
@@ -846,6 +847,9 @@ function secAZ(){
 function hazSuggest(v){ if (v.structure === 'Hazardous') return 'High'; if (v.structure === 'Poor' || v.health === 'Poor' || v.health === 'Dead or dying') return 'Medium'; if (v.structure || v.health) return 'Low'; return null; }
 function hazHint(v){ const g = hazSuggest(v); return g ? `Suggested from health and structure: ${g}. Medium also covers pests, low vigour, deadwood and decay. The tree's own condition, regardless of targets.` : 'The tree\'s own condition, regardless of targets.'; }
 const dseg = (path, map, label, o = {}) => { const v = getP(R, path); return seg(path, Object.keys(map), label, {help:'-', ...o, hint: v && map[v] ? map[v] : (o.hint || '')}); };
+function secNotes(){ return `<section class="card" id="s-notes"><h2>Notes, explanations, descriptions</h2>
+    ${fText('notes','', {area:true, ph:'e.g. House 8 m east of trunk; fence on drip line', hint: R.btra ? 'One notes field per tree: prints in this box on the ISA form and in the schedule\'s Comment.' : 'One notes field per tree: goes in the schedule\'s Comment.'})}
+  </section>`; }
 function secInv(){ const h = secInvAll(), i = h.indexOf('<section class="card" id="s-outcome">'), j = h.indexOf('<!--btra-->'); return {top:h.slice(0, i) + h.slice(j), outcome:h.slice(i, j)}; }
 function secInvAll(){
   const v = R.inv, n = treeNo(cur);
@@ -855,6 +859,8 @@ function secInvAll(){
     <div class="row">${fText('inv.genus','Genus')}${fText('inv.sp','Species')}</div>
     ${fText('inv.common','Common name')}
     ${dseg('inv.origin', D.origin, 'Origin')}
+    ${fText('header.location','Tree location', {area:true, ph:'e.g. front yard, beside the driveway'})}
+    <div class="toolbar" style="margin-top:-6px"><button type="button" class="btn alt small" data-act="gps">Use GPS</button><span class="hint" id="gps-msg"></span></div>
     <button type="button" class="btn alt wide" data-act="dupTree">+ New tree, same species</button>
   </section>
   <section class="card" id="s-size"><h2>Size</h2>
@@ -875,17 +881,12 @@ function secInvAll(){
     ${fText('inv.heritage','Heritage or cultural value', {help:'heritage', ph:'e.g. on the significant tree register; memorial planting'})}${fText('inv.ecology','Ecological or habitat value', {help:'ecology', ph:'e.g. 3 small hollows; swift parrot foraging'})}${fText('inv.siteFeat','Site features', {help:'sitefeat', ph:'e.g. screens neighbour; landmark; shade'})}
   </section>
   ${secAZ()}
-  <section class="card" id="s-notes"><h2>Notes</h2>
-    ${fText('notes','', {area:true, ph:'e.g. House 8 m east of trunk; fence on drip line', hint:'One notes field per tree: printed on the ISA form and in the schedule.'})}
-  </section>
   <section class="card" id="s-outcome"><h2>Outcome</h2>
     ${R.btra && btraDefects(R).length ? `<div class="f"><span class="lbl">From the BTRA (Moderate and above)</span><div class="calc">${btraDefects(R).map(esc).join('<br>')}</div></div>` : ''}
     ${fText('inv.defects', R.btra ? 'Other defects observed' : 'Defects observed', {area:true})}
     ${seg('inv.rec', D.rec, 'Recommendation')}
     ${fText('inv.works','Works / details', {area:true, help:'works', hint: R.btra && R.mitigation[0].text ? 'Left blank, the schedule uses BTRA mitigation option 1: “' + R.mitigation[0].text.slice(0, 90) + (R.mitigation[0].text.length > 90 ? '…' : '') + '”' : ''})}
     ${seg('inv.priority', D.priority, 'Priority')}
-    ${fText('header.location','Tree location', {area:true, ph:'e.g. front yard, beside the driveway'})}
-    <div class="toolbar" style="margin-top:-6px"><button type="button" class="btn alt small" data-act="gps">Use GPS</button><span class="hint" id="gps-msg"></span></div>
   </section>
   <!--btra-->${R.btra ? `<section class="card btra" id="s-btra"><h2>ISA BTRA${FieldHelp.btn('btra','ISA BTRA')} ${ratingChip(riskOf(R))}</h2>
     <div class="muted">Basic Tree Risk Assessment (ISA V3 form). On for every tree in this job; the switch is on the Client tab. Fill in only what applies: a tree with nothing to report rates Low.</div>
@@ -897,13 +898,13 @@ function invLive(){
   const el = document.getElementById('zones'); if (!el || !R) return;
   invSync(R); const v = R.inv, d = dshOf(v), nz = nrzOf(v), sz = srzOf(v), f = x => x == null ? '—' : x.toFixed(1) + ' m';
   const hd = hdOf(R), multi = v.stems.filter(x => x > 0).length > 1;
-  el.innerHTML = `<span class="k">DSH</span> <b>${d == null ? '—' : r1(d) + ' cm'}</b>${multi ? ' <span class="k">(combined)</span>' : ''}${J.dev ? ` <span class="k">· NRZ</span> <b>${f(nz)}</b> <span class="k">· SRZ</span> <b>${f(sz)}</b>` : ''} <span class="k">· H/D</span> <b>${hd == null ? (multi ? 'n/a' : '—') : hd}</b>${hd != null && hd > HD_LIMIT ? ' <span class="hdflag">Mattheck threshold exceeded</span>' : ''}`;
+  el.innerHTML = `<span class="k">DSH</span> <b>${d == null ? '—' : r1(d) + ' cm'}</b>${multi ? ' <span class="k">(combined)</span>' : ''}${J.dev ? ` <span class="k">· NRZ</span> <b>${f(nz)}</b> <span class="k">· SRZ</span> <b>${f(sz)}</b>` : ''} <span class="k">· H/D</span> <b>${hd == null ? '—' : hd.join(' / ')}</b>${hd && hd.length > 1 ? ' <span class="k">(per stem)</span>' : ''}${hd != null && Math.max(...hd) > HD_LIMIT ? ' <span class="hdflag">Mattheck threshold exceeded</span>' : ''}`;
 }
 
 /** Slenderness H/D (height ÷ DSH, same units), single-stem trees only. Mattheck's rule of thumb: above about 50 a tree is
     more prone to stem breakage in wind. An indicator to look closer, not a risk rating. */
 const HD_LIMIT = 50;
-function hdOf(r){ const v = r.inv, st = v.stems.filter(x => x > 0), h = Number(r.header.heightM); if (st.length !== 1 || !(h > 0)) return null; return Math.round(h / (st[0] / 100)); }
+function hdOf(r){ const v = r.inv, st = v.stems.filter(x => x > 0), h = Number(r.header.heightM); if (!st.length || !(h > 0)) return null; return st.map(x => Math.round(h / (x / 100))); }   // one value per stem
 /* ---------- schedule spreadsheet (Base-SCH.xlsx) ---------- */
 /* Schedule sheet: the report table (after Matt's tree health and impact table, with TreeAZ as the retention value).
    Details sheet: everything else recorded on the cards. NRZ, SRZ (and the zone details) only on development sites. */
@@ -1061,7 +1062,7 @@ function btraDefects(r){
 }
 FieldHelp.add({
   'crown':{t:'Crown radius', p:['Distance from the centre of the trunk to the drip line (the outer edge of the crown), in metres.','One figure per tree: if the crown is lopsided, use the average of the four directions, or note the longest side in Notes.']},
-  'hd':{t:'H/D (slenderness)', p:['Tree height divided by stem diameter at 1.4 m, in the same units: an 18 m tree with a 40 cm DSH has H/D = 18 ÷ 0.40 = 45.','Mattheck\'s rule of thumb is that stems with H/D above about 50 are more prone to breaking in wind, especially once exposed (e.g. after neighbouring trees are removed). It flags a tree to look at more closely; it is not a risk rating and doesn\'t feed the ISA rating.','Shown for single-stemmed trees only.'], src:'Mattheck and Breloer, The Body Language of Trees (1994). Reference to be confirmed'},
+  'hd':{t:'H/D (slenderness)', p:['Tree height divided by stem diameter at 1.4 m, in the same units: an 18 m tree with a 40 cm DSH has H/D = 18 ÷ 0.40 = 45.','Mattheck\'s rule of thumb is that stems with H/D above about 50 are more prone to breaking in wind, especially once exposed (e.g. after neighbouring trees are removed). It flags a tree to look at more closely; it is not a risk rating and doesn\'t feed the ISA rating.','Multi-stemmed trees show one value per stem, each against the tree\'s height. A stem shorter than the tree is less slender than shown, so treat these as upper estimates.'], src:'Mattheck and Breloer, The Body Language of Trees (1994). Reference to be confirmed'},
   'az':{t:'TreeAZ', p:['Barrell\'s method for sorting trees into important (A) and unimportant (Z): is the tree worth being a constraint for more than 10 years?','The questions are Barrell\'s flow chart (Figure 2), in his order. A Yes opens that group\'s Z subcategories; pick the one that fits. Four No answers make the tree Category A: pick A1 to A4. ZZ marks the worst Z trees (Z4 to Z8, urgent risk assessment); AA marks exceptional A1 trees.','A4 covers trees likely to fall within statutory ecological or habitat protection; it is advisory and flags specialist assessment.','Full list (On) shows Figure 1 to pick from directly. Z4 to Z6 are about the tree dying or failing, not harm to people; the ISA BTRA covers risk.','Used here as supporting, defendable evidence beside your own assessment; only the code (e.g. A2) goes in the schedule.'], src:'TreeAZ: Detailed guidance on its use, ANZ Version 10.10, Figures 1 and 2 (Barrell Tree Consultancy, www.TreeAZ.com)'},
   'heritage':{t:'Heritage or cultural value', p:['Anything that gives the tree historic, commemorative or cultural standing.'], dl:[['Examples','On a heritage register or the council\'s significant tree list · memorial or commemorative planting (e.g. avenue of honour) · historic planting tied to a homestead or church · Aboriginal cultural significance (e.g. scar tree)']]},
   'ecology':{t:'Ecological or habitat value', p:['What the tree offers wildlife and the local ecosystem.'], dl:[['Examples','Hollows (how many, what size) · nests or dreys · foraging habitat for a threatened species (e.g. blue gum and black gum for swift parrots in Tasmania) · part of remnant bush or a wildlife corridor · locally rare species']]},
@@ -1356,7 +1357,7 @@ async function photoURL(id){ if (urls.has(id)) return urls.get(id); const b = aw
 function hydrate(root){ root.querySelectorAll('img[data-pid]').forEach(im => photoURL(im.dataset.pid).then(u => { if (u) im.src = u; }).catch(() => {})); }
 
 /* ---------- Tree page ---------- */
-const SECS_INV = [['s-header','Tree'],['s-size','Size'],['s-cond','Condition'],['s-value','Value'],['s-az','TreeAZ'],['s-notes','Notes'],['s-btra','BTRA']];
+const SECS_INV = [['s-header','Tree'],['s-size','Size'],['s-cond','Condition'],['s-value','Value'],['s-az','TreeAZ'],['s-btra','BTRA']];
 const SECS_BTRA = [['s-targets','Targets'],['s-site','Site'],['s-crown','Crown'],['s-branches','Branches'],['s-trunk','Trunk'],['s-roots','Roots'],['s-analysis','Analysis'],['s-wrap','Wrap-up']];
 /** What the schedule needs from a tree; listed before it's marked complete (marking is still allowed) */
 function treeMissing(r){ const v = r.inv, m = [];
@@ -1373,12 +1374,15 @@ function renderSub(){
       const az = r.inv.azCat;
       return `<button class="tp${i === cur ? ' on' : ''}" data-act="openTree" data-v="${i}" aria-label="${esc(treeName(r, i))}${r.done ? ', complete' : ''}">${esc(r.header.treeNo || i + 1)}${r.done ? '<em class="tk">✓</em>' : ''}<i class="${az ? 'tz-' + az[0].toLowerCase() : 'rc-none'}"></i></button>`;
     }).join('')}<button class="tp add" data-act="addTree" aria-label="Add tree">+</button></div>
-    <div class="secwrap${ARR.quiet ? ' quiet' : ''}"><button type="button" class="sarr l" data-act="secScroll" data-v="-1" aria-label="Scroll sections left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div class="secs">${[...SECS_INV.filter(x => x[0] !== 's-btra' || (R && R.btra)), ...(R && R.btra ? SECS_BTRA : []), ['s-outcome','Outcome'], ['s-photos','Photos']].map(([id, l]) => `<button data-act="go" data-v="${id}">${l}</button>`).join('')}<button data-act="go" data-v="s-end" aria-label="Bottom: delete tree">Bottom ↓</button></div><button type="button" class="sarr r" data-act="secScroll" data-v="1" aria-label="Scroll sections right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>`;
+    <div class="secwrap${ARR.quiet ? ' quiet' : ''}"><div class="secs">${[...SECS_INV.filter(x => x[0] !== 's-btra' || (R && R.btra)), ...(R && R.btra ? SECS_BTRA : [['s-outcome','Outcome']]), ['s-notes','Notes'], ['s-photos','Photos']].map(([id, l]) => `<button data-act="go" data-v="${id}">${l}</button>`).join('')}<button data-act="go" data-v="s-end" aria-label="Bottom: delete tree">Bottom ↓</button></div></div>`;
   const sc = document.querySelector('#subnav .secs'); sc.scrollLeft = sx; document.querySelector('#subnav .tps').scrollLeft = tx; secEdge(); sc.addEventListener('scroll', secEdge, {passive:true});
 }
 function secEdge(){ const sc = document.querySelector('#subnav .secs'); if (!sc) return; const w = sc.parentElement, m = sc.scrollWidth - sc.clientWidth;
   w.classList.toggle('more-r', sc.scrollLeft < m - 4); w.classList.toggle('more-l', sc.scrollLeft > 4); }
 window.addEventListener('resize', secEdge);
+/** On opening a tree, slide the section bar a little to the right and back, so it's clear it scrolls */
+function secNudge(){ const sc = document.querySelector('#subnav .secs'); if (!sc || sc.scrollLeft > 4 || sc.scrollWidth <= sc.clientWidth + 4) return;
+  setTimeout(() => { sc.scrollTo({left:70, behavior:'smooth'}); setTimeout(() => sc.scrollTo({left:0, behavior:'smooth'}), 650); }, 350); }
 const ARR = {quiet:false, t:0};
 function arrowsWake(){ ARR.quiet = false; clearTimeout(ARR.t); const w = document.querySelector('#subnav .secwrap'); if (w) w.classList.remove('quiet');
   ARR.t = setTimeout(() => { ARR.quiet = true; const w2 = document.querySelector('#subnav .secwrap'); if (w2) w2.classList.add('quiet'); }, 3500); }
@@ -1391,7 +1395,7 @@ function render(){
   $('#app').innerHTML = sv.top + (R.btra ? btraHTML(
     secTargets() + secSite() + secCrown().replace('<span class="lbl">Wind exposure</span>', '<span class="lbl">Wind exposure' + FieldHelp.btn('windexp', 'Wind exposure') + '</span>').replace('<div class="f"><label for="i-crown.lcrPct">', fNum('crown.baseM','Height to lowest live branch','m',{min:0, hint:'With the tree height, this works out the LCR.'}) + '<div class="f"><label for="i-crown.lcrPct">') +
     [['branches','s-branches','Branches'],['trunk','s-trunk','Trunk'],['roots','s-roots','Root collar, roots &amp; soil']].map(([k, id, t]) => partSection(k, id, t).replace(/(<h2>)([^<]*)/, (m, a, b) => a + b + FieldHelp.btn('s:' + k, t))).join('') +
-    secAnalysis().replace('<h2>Risk categorisation</h2>', '<h2>Risk categorisation' + FieldHelp.btn('s:analysis', 'Risk categorisation') + '</h2>') + secWrap()) : '') + sv.outcome + secPhotos();
+    secAnalysis().replace('<h2>Risk categorisation</h2>', '<h2>Risk categorisation' + FieldHelp.btn('s:analysis', 'Risk categorisation') + '</h2>') + secWrap()) : '') + (R.btra ? '' : sv.outcome) + secNotes() + secPhotos();
   sh.scrollTop = y;
   liveUpdate();
   skPreview();
@@ -1428,7 +1432,7 @@ function openTree(i){
   $('#sheet').hidden = false; document.body.style.overflow = 'hidden';
   $('#sheet').scrollTop = 0; render(); $('#sheet').scrollTop = 0;
   const on = document.querySelector('.tp.on'); if (on) on.scrollIntoView({inline:'center', block:'nearest'});
-  arrowsWake();
+  secNudge();
 }
 function closeTree(){
   saveNow(); R = null; cur = -1;
