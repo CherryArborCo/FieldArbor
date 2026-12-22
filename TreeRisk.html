@@ -322,7 +322,7 @@ em.tk{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius
 <script src="camera.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '261221-1640';   // update with every upload: YYMMDD-HHMM
+const APP_VERSION = '261222-1300';   // update with every upload: YYMMDD-HHMM
 /* if help.js or camera.js didn't load (not uploaded yet, or offline before first visit), carry on without them */
 window.FieldHelp = window.FieldHelp || {add(){}, has:() => false, btn:() => '', show(){}, close(){}};
 /* ============================================================
@@ -1050,6 +1050,25 @@ function sumRows(){
   });
   return out;
 }
+/** Targets tab: the ISA form's target section for each tree, plus the highest risk rated against each target (complete trees only) */
+const TGT_COLS = ['Tree','Target #','Target description','Target zone','Occupancy rate','Highest risk to this target','Tree notes (distances etc.)'];
+function tgtRows(){
+  const out = [], ord = ['Low','Moderate','High','Extreme'];
+  J.trees.forEach((r, i) => {
+    if (!r.btra) return;
+    const blocks = [r.branches.noConcerns ? null : r.branches.failures[0], r.branches.noConcerns ? null : r.branches.failures[1], r.trunk.noConcerns ? null : r.trunk.failure, r.roots.noConcerns ? null : r.roots.failure, r.extra || null].filter(Boolean);
+    let first = true;
+    r.targets.forEach((t, k) => {
+      if (!(t.description || t.zone || t.occupancy)) return;
+      let hi = null;
+      blocks.forEach(b => b.lines.forEach(ln => { if (ln.targetId !== t.id) return; const {rating} = RISK.line(b.lof, ln.loi, ln.consequences); if (rating && (hi == null || ord.indexOf(rating) > ord.indexOf(hi))) hi = rating; }));
+      out.push([i + 1, k + 1, t.description || '', t.zone || '', t.occupancy || '', r.done ? (hi || 'Not rated against') : '–', first ? (r.notes || '') : '']);
+      first = false;
+    });
+    if (first) out.push([i + 1, '', 'No targets recorded', '', '', r.done ? '' : '–', r.notes || '']);
+  });
+  return out;
+}
 function sumBook(){
   const addr = [J.street, [J.suburb, J.statePc].filter(Boolean).join(' ')].filter(Boolean).join(', '), nb = J.trees.filter(t => t.btra).length, nd = J.trees.filter(t => t.btra && t.done).length;
   const aoa = [['ISA Basic Tree Risk Assessment: summary', J.client || '', addr, 'Date: ' + fmtDate(J.date), 'Assessor: ' + (J.assessor || '')], [], SUM_COLS, ...sumRows(), [],
@@ -1058,7 +1077,11 @@ function sumBook(){
   const ws = XLSX.utils.aoa_to_sheet(aoa);
   ws['!cols'] = [{wch:6}, {wch:34}, {wch:28}, {wch:10}, {wch:13}, {wch:13}, {wch:13}, {wch:11}, {wch:11}, {wch:40}];
   ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:2, c:0}, e:{r:2 + Math.max(1, sumRows().length), c:SUM_COLS.length - 1}})};
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'BTRA summary');
+  const tr = tgtRows(), wt = XLSX.utils.aoa_to_sheet([['ISA BTRA targets', J.client || '', addr, 'Date: ' + fmtDate(J.date)], [], TGT_COLS, ...tr, [],
+    ['Target zone and occupancy as recorded on the ISA BTRA form (V3). Highest risk = highest rating of any failure line against that target; – = tree not marked complete. Distances to targets are in the tree notes.']]);
+  wt['!cols'] = [{wch:6}, {wch:9}, {wch:36}, {wch:12}, {wch:14}, {wch:16}, {wch:60}];
+  wt['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:2, c:0}, e:{r:2 + Math.max(1, tr.length), c:TGT_COLS.length - 1}})};
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'BTRA summary'); XLSX.utils.book_append_sheet(wb, wt, 'Targets');
   return new Blob([XLSX.write(wb, {bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 async function saveSum(){
@@ -1068,6 +1091,68 @@ async function saveSum(){
 async function saveSch(){
   await saveNow(); const name = `${base()}-SCH.xlsx`;
   if (await saveFile(new File([schBook()], name, {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))) toast('Saved ' + name);
+}
+/* ---------- report tables (Base-Report-Tables.docx): the same rows as the spreadsheets, ready to copy into a Word report ----------
+   CAC Table style (Cherry Arbor navy header, Roboto 9 pt). Grouped by tree: one light shade per tree (alternating tree by tree),
+   tree number on the tree's first row only, navy rule between trees, a tree's rows kept on one page. Built with JSZip (already loaded). */
+const DOCX_NAVY = '2C3E5A', DOCX_BAND = 'EEF1F5', DOCX_LW = 16838 - 2 * 1134;   // A4 landscape, 2 cm margins (twips)
+const xq = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const DOCX_W = {'No.':4,'Identification':19,'Age':4,'Ht (m)':5,'DSH (cm)':6,'NRZ / SRZ (m)':9,'Health':6,'Structure':7,'Hazard':6,'ISA Risk':6,'ULE':4,'TreeAZ':6,'Comment':30,
+  'Tree':5,'Part / failure':15,'Target':15,'Time frame':7,'Likelihood of failure':9,'Likelihood of impact':9,'Consequences':13,'Risk rating':8,'Tree overall risk':8,'Action / review':17,
+  'Target #':6,'Target description':22,'Target zone':9,'Occupancy rate':10,'Highest risk to this target':11,'Tree notes (distances etc.)':37};
+function docxPara(text, style, keep){ return `<w:p>${style || keep ? `<w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ''}${keep ? '<w:keepNext/>' : ''}</w:pPr>` : ''}<w:r><w:t xml:space="preserve">${xq(text)}</w:t></w:r></w:p>`; }
+/** rows: arrays whose first cell is the tree number. blank: column indexes shown on a tree's first row only. rule: navy line between trees */
+function docxTable(cols, rows, {blank = [0], rule = true} = {}){
+  const raw = cols.map(c => DOCX_W[c] || 8), sum = raw.reduce((a, b) => a + b, 0), w = raw.map(x => Math.floor(x / sum * DOCX_LW));
+  w[w.length - 1] += DOCX_LW - w.reduce((a, b) => a + b, 0);
+  const cell = (t, k, tc = '', keep = false) => `<w:tc><w:tcPr><w:tcW w:w="${w[k]}" w:type="dxa"/>${tc}</w:tcPr>${docxPara(t, '', keep)}</w:tc>`;
+  const head = `<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>${cols.map((c, k) => cell(c, k, '', true)).join('')}</w:tr>`;
+  let g = -1, prev = null;
+  const body = rows.map((r, i) => {
+    const first = r[0] !== prev; if (first){ g++; prev = r[0]; }
+    const last = i === rows.length - 1 || rows[i + 1][0] !== r[0];
+    const tcx = (first && g > 0 && rule ? `<w:tcBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="${DOCX_NAVY}"/></w:tcBorders>` : '') + (g % 2 ? `<w:shd w:val="clear" w:color="auto" w:fill="${DOCX_BAND}"/>` : '');   // schema order: tcBorders before shd
+    return `<w:tr><w:trPr><w:cantSplit/></w:trPr>${r.map((v, k) => cell(!first && blank.includes(k) ? '' : v, k, tcx, !last)).join('')}</w:tr>`;
+  }).join('');
+  return `<w:tbl><w:tblPr><w:tblStyle w:val="CACTable"/><w:tblW w:w="${DOCX_LW}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblLook w:val="0420" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr><w:tblGrid>${w.map(x => `<w:gridCol w:w="${x}"/>`).join('')}</w:tblGrid>${head}${body}</w:tbl>`;
+}
+const DOCX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Roboto" w:hAnsi="Roboto" w:eastAsia="Roboto" w:cs="Roboto"/><w:color w:val="1E2A3B"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-AU"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
+<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="60"/></w:pPr><w:rPr><w:b/><w:color w:val="${DOCX_NAVY}"/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:customStyle="1" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:color w:val="5A6578"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/></w:pPr><w:rPr><w:b/><w:color w:val="${DOCX_NAVY}"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:customStyle="1" w:styleId="TableNote"><w:name w:val="Table Note"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="40" w:after="20" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:i/><w:color w:val="5A6578"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr></w:style>
+<w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
+<w:style w:type="table" w:customStyle="1" w:styleId="CACTable"><w:name w:val="CAC Table"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="1"/><w:qFormat/><w:pPr><w:spacing w:before="30" w:after="30" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:rFonts w:ascii="Roboto" w:hAnsi="Roboto" w:eastAsia="Roboto" w:cs="Roboto"/><w:color w:val="1E2A3B"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:tblPr><w:tblStyleRowBandSize w:val="1"/><w:tblBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="${DOCX_NAVY}"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="${DOCX_NAVY}"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="C9D1DC"/></w:tblBorders><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="85" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblStylePr w:type="firstRow"><w:pPr><w:keepNext/></w:pPr><w:rPr><w:b/><w:bCs/><w:color w:val="FFFFFF"/></w:rPr><w:tblPr/><w:trPr><w:tblHeader/></w:trPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${DOCX_NAVY}"/><w:vAlign w:val="bottom"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type="band2Horz"><w:tblPr/><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${DOCX_BAND}"/></w:tcPr></w:tblStylePr></w:style></w:styles>`;
+async function repBook(){
+  if (typeof JSZip === 'undefined') throw new Error('the ZIP tool needs signal the first time');
+  const addr = [J.street, [J.suburb, J.statePc].filter(Boolean).join(' ')].filter(Boolean).join(', '), nb = J.trees.filter(t => t.btra).length, nd = J.trees.filter(t => t.btra && t.done).length;
+  const want = c => (J.dev || !ZONE_COLS.includes(c)) && (c !== 'ISA Risk' || J.btra) && (c !== 'Hazard' || !J.btra);
+  const ks = SCH_COLS.map((c, k) => want(c) ? k : -1).filter(k => k >= 0), multi = J.trees.some(t => t.inv.stems.filter(x => x > 0).length > 1);
+  let n = 0; const cap = t => docxPara(`Table ${++n} – ${t}`, 'Caption');
+  let body = docxPara('Report tables', 'Title') + docxPara([J.client, addr, fmtDate(J.date), J.assessor && 'Assessor: ' + J.assessor].filter(Boolean).join(' · '), 'Subtitle');
+  body += cap('Tree schedule') + docxTable(ks.map(k => SCH_COLS[k]), schRows().map(r => ks.map(k => r[k])), {rule:false});
+  body += SCH_KEY.filter(([c]) => want(c)).map(([c, d]) => docxPara(`${c}: ${d}`, 'TableNote')).join('') + (multi ? docxPara('DSH: * = multi-stemmed, combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A); stems in Comment', 'TableNote') : '');
+  if (nb){
+    const sr = sumRows(); body += cap('ISA Basic Tree Risk Assessment summary') + docxTable(SUM_COLS, sr, {blank:[0, 3, 8, 9]});
+    body += docxPara(nd === nb ? `All ${nb} completed ISA Basic Tree Risk Assessment form${nb === 1 ? ' is' : 's are'} retained on file and available on request.` : `${nd} of ${nb} ISA Basic Tree Risk Assessment forms completed; completed forms are retained on file and available on request.`, 'TableNote', true);
+    body += docxPara('One row per failure–target line. Ratings as recorded on the ISA BTRA form (V3) using its Matrix 1 and Matrix 2; – = tree not marked complete.', 'TableNote');
+    const tr = tgtRows(); body += cap('ISA BTRA targets') + docxTable(TGT_COLS, tr, {blank:[0, 6]});
+    body += docxPara('Target zone and occupancy as recorded on the ISA BTRA form (V3). Highest risk = highest rating of any failure line against that target; – = tree not marked complete. Distances to targets in the tree notes.', 'TableNote');
+  }
+  const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+  const z = new JSZip();
+  z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
+  z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
+  z.file('word/_rels/document.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>');
+  z.file('word/document.xml', doc); z.file('word/styles.xml', DOCX_STYLES);
+  return z.generateAsync({type:'blob', compression:'DEFLATE', mimeType:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+async function saveRep(){
+  await saveNow(); const name = `${base()}-Report-Tables.docx`;
+  if (await saveFile(new File([await repBook()], name, {type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}))) toast('Saved ' + name);
 }
 
 /* ---------- help cards (shared help.js); field labels pick up 'l:<label>' automatically ---------- */
@@ -1689,10 +1774,11 @@ function vSave(){
   const open = J.trees.map((t, i) => t.done ? -1 : i).filter(i => i >= 0);
   return `<h2>Save</h2>
     ${n ? (open.length ? `<div class="note"><b>${n - open.length} of ${n} trees complete.</b> Not marked complete: ${open.map(i => `<button class="lnk" data-act="openTree" data-v="${i}">Tree ${i + 1}</button>`).join(', ')}.${J.btra ? ' Their ISA Risk shows "–" in the schedule.' : ''} You can still save.</div>` : `<div class="note ok"><b>All ${n} trees complete.</b></div>`) : ''}
-    <div class="card"><h3>Job folder</h3><p class="muted" style="margin-top:0">One ZIP that unzips to <b>${esc(yymmdd())}-FLD</b>, ready for the site folder: the tree schedule <b>${esc(base())}-SCH.xlsx</b>${nb ? `, the ISA BTRA forms (${nb} tree${nb === 1 ? '' : 's'}) and <b>${esc(base())}-BTRA-Summary.xlsx</b>` : ''}, <b>Photos/</b> stamped and named Site-1…, T1-1, T1-2… (${np + J.photos.length}) with clean copies in <b>Photos/Originals/</b>, and the job data so it can be opened here again.</p>
+    <div class="card"><h3>Job folder</h3><p class="muted" style="margin-top:0">One ZIP that unzips to <b>${esc(yymmdd())}-FLD</b>, ready for the site folder: the tree schedule <b>${esc(base())}-SCH.xlsx</b>${nb ? `, the ISA BTRA forms (${nb} tree${nb === 1 ? '' : 's'}) and <b>${esc(base())}-BTRA-Summary.xlsx</b>` : ''}, the report tables for Word <b>${esc(base())}-Report-Tables.docx</b>, <b>Photos/</b> stamped and named Site-1…, T1-1, T1-2… (${np + J.photos.length}) with clean copies in <b>Photos/Originals/</b>, and the job data so it can be opened here again.</p>
       <div class="swrow"><div class="t"><b>Development site</b><span class="muted">Adds NRZ / SRZ to the schedule (same switch as the Client tab)</span></div><button type="button" class="chip" data-act="devToggle" aria-pressed="${!!J.dev}" style="flex:none">${J.dev ? 'On' : 'Off'}</button></div>
       <button class="btn cherry wide" data-act="saveZip"${n ? '' : ' disabled'}>Save ZIP</button>
       <div class="grid2" style="margin-top:10px"><button class="btn alt" data-act="saveSch"${n ? '' : ' disabled'}>Schedule only</button><button class="btn alt" data-act="pdfAll"${nb ? '' : ' disabled'}>BTRA PDF only</button></div>
+      <button class="btn alt wide" style="margin-top:10px" data-act="saveRep"${n ? '' : ' disabled'}>Report tables only (Word)</button>
       ${nb ? '<button class="btn alt wide" style="margin-top:10px" data-act="saveSum">BTRA summary only</button><button class="lnk" data-act="changeForm">Change ISA form PDF</button>' : ''}</div>
     <p class="ver">Tree Survey &amp; Risk version ${esc(verFmt(APP_VERSION))}${window.FieldCam && FieldCam.version ? ` · camera ${esc(verFmt(FieldCam.version))}` : ''}</p>
 `;
@@ -1875,6 +1961,7 @@ const ACTIONS = {
     x.azAns = ans; x.azCat = null; x.azX = false; touch(); render(); },
   azFull(){ prefs.azFull = !prefs.azFull; Store.set('prefs', prefs).catch(() => {}); render(); },
   pickSp(b, v){ const a = SPR[+v]; if (!a) return; Object.assign(R.inv, {genus:a.genus, sp:a.sp, common:a.common}); touch(); render(); toast(spName(R.inv)); },
+  saveRep(){ saveRep().catch(e => { console.error(e); toast('Report tables failed: ' + e.message); }); },
   saveSum(){ saveSum().catch(e => { console.error(e); toast('Summary failed: ' + e.message); }); },
   saveSch(){ saveSch().catch(e => { console.error(e); toast('Schedule failed: ' + e.message); }); },
   mkTool(b, v){ edCommit(); MK.tool = v; mkBar(); },
@@ -2103,6 +2190,7 @@ async function saveZip(){
   const nb = J.trees.filter(t => t.btra).length, r = nb ? await pdfBytes('all') : null;
   if (r) f.file(`${base()}-BTRA.pdf`, r.bytes);
   if (nb) f.file(`${base()}-BTRA-Summary.xlsx`, sumBook());
+  f.file(`${base()}-Report-Tables.docx`, await repBook());
   const data = clone(J); let n = 0, miss = 0;
   const pack = async (w, list) => { for (const [k, p] of list.entries()){
       const o = await photoOut(w, k), nm = phName(w, k); if (!o){ miss++; continue; }
