@@ -322,7 +322,7 @@ em.tk{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius
 <script src="camera.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '261223-1300';   // update with every upload: YYMMDD-HHMM
+const APP_VERSION = '261223-2200';   // update with every upload: YYMMDD-HHMM
 /* if help.js or camera.js didn't load (not uploaded yet, or offline before first visit), carry on without them */
 window.FieldHelp = window.FieldHelp || {add(){}, has:() => false, btn:() => '', show(){}, close(){}};
 /* ============================================================
@@ -1034,15 +1034,13 @@ function schBook(){
   return new Blob([XLSX.write(wb, {bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 /* ---------- BTRA summary (Base-BTRA-Summary.xlsx): one row per failure–target line, as entered; nothing filled in ---------- */
-const SUM_COLS = ['Tree','Part / failure','Target','Time frame','Likelihood of failure','Likelihood of impact','Consequences','Risk rating','Tree overall risk','Action / review'];
+const SUM_COLS = ['Tree','Part / failure','Target','Time frame','Likelihood of failure','Likelihood of impact','Consequences','Risk rating','Tree overall risk'];   // mitigation and reassessment: Mitigation tab / Table 4
 function sumRows(){
   const out = [];
   J.trees.forEach((r, i) => {
     if (!r.btra) return;
     const tf = r.header.timeFrame && r.header.timeFrame.value != null && r.header.timeFrame.value !== '' ? `${r.header.timeFrame.value} ${r.header.timeFrame.unit === 'months' ? 'mth' : 'yr'}` : '';
     const ov = r.done ? (overallOf(r).effective || 'Low') : '–';
-    const re = r.reassess && r.reassess.value != null && r.reassess.value !== '' ? `Reassess in ${r.reassess.value} ${r.reassess.unit || 'years'}` : '';
-    const act = [r.mitigation[0] && r.mitigation[0].text, re].filter(x => x && String(x).trim()).join('; ');
     const blocks = [
       !r.branches.noConcerns && {b:r.branches.failures[0], part:'Branches'}, !r.branches.noConcerns && {b:r.branches.failures[1], part:'Branches'},
       !r.trunk.noConcerns && {b:r.trunk.failure, part:'Trunk'}, !r.roots.noConcerns && {b:r.roots.failure, part:'Roots and soil'},
@@ -1051,9 +1049,9 @@ function sumRows(){
     blocks.forEach(({b, part}) => b.lines.forEach(ln => {
       if (!(ln.targetId || ln.loi || ln.consequences)) return;
       const t = r.targets.find(x => x.id === ln.targetId), {rating} = RISK.line(b.lof, ln.loi, ln.consequences);
-      out.push([i + 1, [part, b.failureType].filter(Boolean).join(': '), t ? (t.description || '') : '', tf, b.lof || '', ln.loi || '', ln.consequences || '', r.done ? (rating || '') : '–', ov, act]); any = true;
+      out.push([i + 1, [part, b.failureType].filter(Boolean).join(': '), t ? (t.description || '') : '', tf, b.lof || '', ln.loi || '', ln.consequences || '', r.done ? (rating || '') : '–', ov]); any = true;
     }));
-    if (!any) out.push([i + 1, r.done ? 'No likely failures identified' : 'Not completed', '', tf, '', '', '', '', ov, act]);
+    if (!any) out.push([i + 1, r.done ? 'No likely failures identified' : 'Not completed', '', tf, '', '', '', '', ov]);
   });
   return out;
 }
@@ -1076,19 +1074,38 @@ function tgtRows(){
   });
   return out;
 }
+/** Mitigation tab / Table 4: each recorded ISA mitigation option with its residual risk, plus the tree's overall risk and reassessment interval */
+const MIT_COLS = ['Tree','Overall risk','Option','Mitigation','Residual risk','Reassess in'];
+function reassessText(r){ const v = r.reassess && r.reassess.value; if (v == null || v === '') return ''; const u = r.reassess.unit || 'years'; return `${v} ${Number(v) === 1 ? u.replace(/s$/, '') : u}`; }
+function mitRows(){
+  const out = [];
+  J.trees.forEach((r, i) => {
+    if (!r.btra) return;
+    if (!r.done){ out.push([i + 1, '–', '', 'Not completed', '–', '–']); return; }
+    const ov = overallOf(r).effective || 'Low', re = reassessText(r) || '–';
+    const opts = r.mitigation.map((m, k) => ({k, m})).filter(({m}) => m && String(m.text || '').trim());
+    if (!opts.length) out.push([i + 1, ov, '', 'No mitigation recorded', '–', re]);
+    else opts.forEach(({k, m}) => out.push([i + 1, ov, k + 1, m.text.trim(), m.residual || '–', re]));
+  });
+  return out;
+}
 function sumBook(){
   const addr = [J.street, [J.suburb, J.statePc].filter(Boolean).join(' ')].filter(Boolean).join(', '), nb = J.trees.filter(t => t.btra).length, nd = J.trees.filter(t => t.btra && t.done).length;
   const aoa = [['ISA Basic Tree Risk Assessment: summary', J.client || '', addr, 'Date: ' + fmtDate(J.date), 'Assessor: ' + (J.assessor || '')], [], SUM_COLS, ...sumRows(), [],
     [nd === nb ? `All ${nb} completed ISA Basic Tree Risk Assessment form${nb === 1 ? ' is' : 's are'} retained on file and available on request.` : `${nd} of ${nb} ISA Basic Tree Risk Assessment forms completed; completed forms are retained on file and available on request.`],
     ['One row per failure–target line. Ratings as recorded on the ISA BTRA form (V3) using its Matrix 1 and Matrix 2; – = tree not marked complete. Definitions: Key sheet of the tree schedule.']];
   const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = [{wch:6}, {wch:34}, {wch:28}, {wch:10}, {wch:13}, {wch:13}, {wch:13}, {wch:11}, {wch:11}, {wch:40}];
+  ws['!cols'] = [{wch:6}, {wch:34}, {wch:28}, {wch:10}, {wch:13}, {wch:13}, {wch:13}, {wch:11}, {wch:11}];
   ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:2, c:0}, e:{r:2 + Math.max(1, sumRows().length), c:SUM_COLS.length - 1}})};
   const tr = tgtRows(), wt = XLSX.utils.aoa_to_sheet([['ISA BTRA targets', J.client || '', addr, 'Date: ' + fmtDate(J.date)], [], TGT_COLS, ...tr, [],
     ['Target zone and occupancy as recorded on the ISA BTRA form (V3). Highest risk = highest rating of any failure line against that target; – = tree not marked complete. Distances to targets are in the tree notes.']]);
   wt['!cols'] = [{wch:6}, {wch:9}, {wch:36}, {wch:12}, {wch:14}, {wch:16}, {wch:60}];
   wt['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:2, c:0}, e:{r:2 + Math.max(1, tr.length), c:TGT_COLS.length - 1}})};
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'BTRA summary'); XLSX.utils.book_append_sheet(wb, wt, 'Targets');
+  const mr = mitRows(), wm = XLSX.utils.aoa_to_sheet([['ISA BTRA mitigation and reassessment', J.client || '', addr, 'Date: ' + fmtDate(J.date)], [], MIT_COLS, ...mr, [],
+    ['Mitigation options and residual risk as recorded on the ISA BTRA form (V3). Residual risk = expected risk after that option; – = not recorded or tree not marked complete.']]);
+  wm['!cols'] = [{wch:6}, {wch:12}, {wch:8}, {wch:60}, {wch:13}, {wch:12}];
+  wm['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:2, c:0}, e:{r:2 + Math.max(1, mr.length), c:MIT_COLS.length - 1}})};
+  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'BTRA summary'); XLSX.utils.book_append_sheet(wb, wt, 'Targets'); XLSX.utils.book_append_sheet(wb, wm, 'Mitigation');
   return new Blob([XLSX.write(wb, {bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
 }
 async function saveSum(){
@@ -1108,12 +1125,14 @@ const xq = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').rep
 /* Column widths in twips (567 = 1 cm); the column marked FLEX takes what is left of the 17 cm */
 const DOCX_TW = {'No.':520,'Identification':1850,'Age':470,'Ht (m)':470,'DSH (cm)':650,'H:D':520,'NRZ / SRZ (m)':1050,'Health':470,'Structure':470,'Hazard':470,'ISA Risk':470,'ULE':470,'TreeAZ':700,
   'Tree':640,'Part / failure':1350,'Target':1320,'Time frame':520,'Likelihood of failure':1100,'Likelihood of impact':880,'Consequences':1150,'Risk rating':950,
+  'Overall risk':950,'Option':470,'Residual risk':950,'Reassess in':1100,
   'Target #':470,'Target description':1950,'Target zone':950,'Occupancy rate':1200,'Highest risk to this target':1000,
   'Column':1700,'Item':1500,'Rating / code':1500};
-const DOCX_FLEX = ['Comment','Action / review','Tree notes (distances etc.)','What it shows','Definition'];
+const DOCX_FLEX = ['Comment','Part / failure','Target','Mitigation','Tree notes (distances etc.)','What it shows','Definition'];
 /* Rotated headings (read bottom to top) and where long ones break onto a second line */
 const DOCX_ROT = {'Age':['Age'],'Ht (m)':['Ht (m)'],'DSH (cm)':['DSH (cm)'],'H:D':['H:D'],'Health':['Health'],'Structure':['Structure'],'Hazard':['Hazard'],'ISA Risk':['ISA Risk'],'ULE':['ULE'],'TreeAZ':['TreeAZ'],
   'Time frame':['Time frame'],'Likelihood of failure':['Likelihood','of failure'],'Likelihood of impact':['Likelihood','of impact'],'Consequences':['Consequences'],'Risk rating':['Risk rating'],
+  'Overall risk':['Overall risk'],'Option':['Option'],'Residual risk':['Residual risk'],
   'Target #':['Target #'],'Target zone':['Target zone'],'Occupancy rate':['Occupancy','rate'],'Highest risk to this target':['Highest risk','to this target']};
 /** run list: plain string, or [{t, i}] (i = italic), with '\n' entries as line breaks */
 function docxRuns(v, color){
@@ -1206,11 +1225,13 @@ async function repBook(){
   body += (multi ? docxPara('* = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A), stems in Comment; H:D for the most slender stem.', 'TableNote', true) : '') + (bold ? docxPara('Bold H:D = above 50 (Mattheck threshold): more prone to stem breakage in wind.', 'TableNote', true) : '') + docxPara('Codes: see Keys.', 'TableNote');
   if (nb){
     const oi = SUM_COLS.indexOf('Tree overall risk'), sc = SUM_COLS.filter((_, k) => k !== oi), sr = sumRows().map(r => r.filter((_, k) => k !== oi));   // tree overall risk = ISA Risk in Table 1
-    body += cap('ISA Basic Tree Risk Assessment summary') + docxTable(sc, sr, {blank:[0, sc.indexOf('Time frame'), sc.indexOf('Action / review')], center:['Tree'], rot:true});
+    body += cap('ISA Basic Tree Risk Assessment summary') + docxTable(sc, sr, {blank:[0, sc.indexOf('Time frame')], center:['Tree'], rot:true});
     body += docxPara(nd === nb ? `All ${nb} completed ISA Basic Tree Risk Assessment form${nb === 1 ? ' is' : 's are'} retained on file and available on request.` : `${nd} of ${nb} ISA Basic Tree Risk Assessment forms completed; completed forms are retained on file and available on request.`, 'TableNote', true);
     body += docxPara('One row per failure–target line. Ratings as recorded on the ISA BTRA form (V3) using its Matrix 1 and Matrix 2; – = tree not marked complete. Tree overall risk: see ISA Risk in Table 1. Codes: see Keys.', 'TableNote');
     const tr = tgtRows(); body += cap('ISA BTRA targets') + docxTable(TGT_COLS, tr, {blank:[0, 6], center:['Tree', 'Target #'], rot:true});
     body += docxPara('Target zone and occupancy as recorded on the ISA BTRA form (V3). Highest risk = highest rating of any failure line against that target; – = tree not marked complete. Distances to targets in the tree notes.', 'TableNote');
+    body += cap('ISA BTRA mitigation and reassessment') + docxTable(MIT_COLS, mitRows(), {blank:[0, 1, 5], center:['Tree', 'Overall risk', 'Option', 'Residual risk', 'Reassess in'], rot:true});
+    body += docxPara('Mitigation options and residual risk as recorded on the ISA BTRA form (V3). Overall risk = before mitigation (ISA Risk in Table 1); residual risk = expected risk after that option; – = not recorded or tree not marked complete.', 'TableNote');
   }
   body += docxKeys(want);
   const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
