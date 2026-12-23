@@ -322,7 +322,7 @@ em.tk{position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius
 <script src="camera.js"></script>
 <script>
 'use strict';
-const APP_VERSION = '261222-1300';   // update with every upload: YYMMDD-HHMM
+const APP_VERSION = '261223-1300';   // update with every upload: YYMMDD-HHMM
 /* if help.js or camera.js didn't load (not uploaded yet, or offline before first visit), carry on without them */
 window.FieldHelp = window.FieldHelp || {add(){}, has:() => false, btn:() => '', show(){}, close(){}};
 /* ============================================================
@@ -908,7 +908,7 @@ function hdOf(r){ const v = r.inv, st = v.stems.filter(x => x > 0), h = Number(r
 /* ---------- schedule spreadsheet (Base-SCH.xlsx) ---------- */
 /* Schedule sheet: the report table (after Matt's tree health and impact table, with TreeAZ as the retention value).
    Details sheet: everything else recorded on the cards. NRZ, SRZ (and the zone details) only on development sites. */
-const SCH_COLS = ['No.','Identification','Age','Ht (m)','DSH (cm)','NRZ / SRZ (m)','Health','Structure','Hazard','ISA Risk','ULE','TreeAZ','Comment'];
+const SCH_COLS = ['No.','Identification','Age','Ht (m)','DSH (cm)','H:D','NRZ / SRZ (m)','Health','Structure','Hazard','ISA Risk','ULE','TreeAZ','Comment'];
 /* Single letters as in Matt Branagh's tables: the column heading gives the meaning (L under ULE = Long, L under ISA Risk = Low) */
 const LETTER = {
   age:{'Young':'Y','Semi mature':'SM','Mature':'M','Senescent':'OM'},
@@ -933,6 +933,7 @@ const SCH_DEF = [
   ['Age', 'Age class from the tree descriptors (see key)'],
   ['Ht (m)', 'Estimated total height'],
   ['DSH (cm)', 'Diameter at 1.4 m above ground (AS 4970:2025). * = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (Appendix A); stems listed in Comment'],
+  ['H:D', 'Height to diameter ratio: height ÷ DSH, both in metres. * = multi-stemmed: the most slender stem. Bold = above 50 (Mattheck threshold): more prone to stem breakage in wind. An indicator for exposed trees, not a risk rating'],
   ['NRZ / SRZ (m)', 'Development sites only. NRZ radius = 12 × DSH, min 2 m, max 15 m (cl 3.2); SRZ radius = (D × 50)^0.42 × 0.64, D = diameter above the root buttress (cl 3.4)'],
   ['Health', 'Overall health from the tree descriptors (see key)'],
   ['Structure', 'Overall structure from the tree descriptors (see key)'],
@@ -955,7 +956,8 @@ function schRows(){
     invSync(r); const v = r.inv, h = r.header, st = v.stems.filter(x => x > 0), d = dshOf(v);
     const comment = [st.length > 1 && `Multi-stemmed: ${st.join(', ')} cm, DSH ${dshWork(v)}.`, ...(r.btra ? btraDefects(r) : []), v.defects, r.notes].filter(x => x && String(x).trim()).join(' ');
     const nz = r1(nrzOf(v)), sz = r1(srzOf(v));
-    return [i + 1, ident(v), letter('age', v.age), h.heightM ?? '', d == null ? '' : (st.length > 1 ? r1(d) + '*' : r1(d)),
+    const hd = hdOf(r), hx = hd ? Math.max(...hd) : null;
+    return [i + 1, ident(v), letter('age', v.age), h.heightM ?? '', d == null ? '' : (st.length > 1 ? r1(d) + '*' : r1(d)), hx == null ? '' : (st.length > 1 ? hx + '*' : hx),
       nz == null && sz == null ? '' : `${nz ?? '–'} · SRZ ${sz ?? '–'}`,
       letter('health', v.health), letter('structure', v.structure), letter('hazard', v.hazard), r.btra && r.done ? letter('risk', riskOf(r)) : '–', letter('ule', v.ule), azLabel(v), comment];
   });
@@ -968,19 +970,8 @@ function detRows(){
       r.btra ? (r.mitigation[0].residual || '') : '', h.gps ? h.gps.lat : '', h.gps ? h.gps.lng : '', (h.location || '').replace(/\s*\n\s*/g, ' · '), r.photos.map((_, k) => `T${n}-${k + 1}`).join(', '), r.notes || ''];
   });
 }
-function schBook(){
-  if (typeof XLSX === 'undefined') throw new Error('the spreadsheet tool needs signal the first time');
-  const addr = [J.street, [J.suburb, J.statePc].filter(Boolean).join(' ')].filter(Boolean).join(', ');
-  const want = c => (J.dev || !ZONE_COLS.includes(c)) && (c !== 'ISA Risk' || J.btra) && (c !== 'Hazard' || !J.btra), pick = C => C.map((c, k) => want(c) ? k : -1).filter(k => k >= 0);
-  const ks = pick(SCH_COLS), cols = ks.map(k => SCH_COLS[k]), rows = schRows().map(r => ks.map(k => r[k]));
-  const multi = J.trees.some(t => t.inv.stems.filter(x => x > 0).length > 1);
-  const aoa = [['Tree schedule', J.client || '', addr, 'Date: ' + fmtDate(J.date), 'Assessor: ' + (J.assessor || ''), ...(J.dev ? ['Zones: AS 4970:2025'] : [])], ['Site conditions', siteSentence()], [], cols, ...rows,
-    [], ['Key'], ...SCH_KEY.filter(([c]) => want(c)), ...(multi ? [['DSH', '* = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A); stems in Comment']] : []), ['', 'Full definitions: Key sheet']];
-  const ws = XLSX.utils.aoa_to_sheet(aoa);
-  ws['!cols'] = cols.map((c, k) => ({wch: c === 'Comment' ? 60 : c === 'Identification' ? 34 : k === 1 ? 34 : Math.max(7, c.length + 2)}));
-  ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:3, c:0}, e:{r:3 + J.trees.length, c:cols.length - 1}})};
-  const kd = pick(DET_COLS.filter(c => c !== 'Hazard' || !J.btra)).map(k => DET_COLS.indexOf(DET_COLS.filter(c => c !== 'Hazard' || !J.btra)[k])), dcols = kd.map(k => DET_COLS[k]);
-  const wd = XLSX.utils.aoa_to_sheet([dcols, ...detRows().map(r => kd.map(k => r[k]))]); wd['!cols'] = dcols.map(c => ({wch: Math.max(10, Math.min(40, c.length + 3))}));
+/** Key sheet rows (Schedule column definitions, letter codes, descriptors, TreeAZ, ISA BTRA); also used for the Keys section of the report tables */
+function schKey(want){
   const key = [['Schedule column', '', 'What it shows'], ...SCH_DEF.filter(([c]) => want(c)).map(([c, d]) => [c, '', d]),
     [], ['Key (letters)', '', ''], ...SCH_KEY.filter(([c]) => want(c)).map(([c, d]) => [c, '', d]), [], ['Descriptor', 'Rating', 'Definition']];
   const add = (name, map) => Object.entries(map).forEach(([k, d]) => key.push([name, k, d]));
@@ -1022,6 +1013,22 @@ function schBook(){
     ['ISA risk rating', 'High', 'Mitigation is recommended; the owner decides on timing.'],
     ['ISA risk rating', 'Extreme', 'Highest category: failure imminent, impact likely and consequences severe; mitigation should be done as soon as practical.'],
     ['ISA BTRA', '', 'Source: ISA Basic Tree Risk Assessment Form V3 and its instructions; Tree Risk Assessment Best Management Practices (ISA). Paraphrased; check against the current ISA publications before issue.']);
+  return key;
+}
+function schBook(){
+  if (typeof XLSX === 'undefined') throw new Error('the spreadsheet tool needs signal the first time');
+  const addr = [J.street, [J.suburb, J.statePc].filter(Boolean).join(' ')].filter(Boolean).join(', ');
+  const want = c => (J.dev || !ZONE_COLS.includes(c)) && (c !== 'ISA Risk' || J.btra) && (c !== 'Hazard' || !J.btra), pick = C => C.map((c, k) => want(c) ? k : -1).filter(k => k >= 0);
+  const ks = pick(SCH_COLS), cols = ks.map(k => SCH_COLS[k]), rows = schRows().map(r => ks.map(k => r[k]));
+  const multi = J.trees.some(t => t.inv.stems.filter(x => x > 0).length > 1);
+  const aoa = [['Tree schedule', J.client || '', addr, 'Date: ' + fmtDate(J.date), 'Assessor: ' + (J.assessor || ''), ...(J.dev ? ['Zones: AS 4970:2025'] : [])], ['Site conditions', siteSentence()], [], cols, ...rows,
+    [], ['Key'], ...SCH_KEY.filter(([c]) => want(c)), ...(multi ? [['DSH', '* = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A); stems in Comment']] : []), ['', 'Full definitions: Key sheet']];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  ws['!cols'] = cols.map((c, k) => ({wch: c === 'Comment' ? 60 : c === 'Identification' ? 34 : k === 1 ? 34 : Math.max(7, c.length + 2)}));
+  ws['!autofilter'] = {ref: XLSX.utils.encode_range({s:{r:3, c:0}, e:{r:3 + J.trees.length, c:cols.length - 1}})};
+  const kd = pick(DET_COLS.filter(c => c !== 'Hazard' || !J.btra)).map(k => DET_COLS.indexOf(DET_COLS.filter(c => c !== 'Hazard' || !J.btra)[k])), dcols = kd.map(k => DET_COLS[k]);
+  const wd = XLSX.utils.aoa_to_sheet([dcols, ...detRows().map(r => kd.map(k => r[k]))]); wd['!cols'] = dcols.map(c => ({wch: Math.max(10, Math.min(40, c.length + 3))}));
+  const key = schKey(want);
   const wk = XLSX.utils.aoa_to_sheet(key); wk['!cols'] = [{wch:22}, {wch:22}, {wch:100}, {wch:16}, {wch:16}, {wch:16}];
   const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Schedule'); XLSX.utils.book_append_sheet(wb, wd, 'Details'); XLSX.utils.book_append_sheet(wb, wk, 'Key');
   return new Blob([XLSX.write(wb, {bookType:'xlsx', type:'array'})], {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
@@ -1093,38 +1100,99 @@ async function saveSch(){
   if (await saveFile(new File([schBook()], name, {type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}))) toast('Saved ' + name);
 }
 /* ---------- report tables (Base-Report-Tables.docx): the same rows as the spreadsheets, ready to copy into a Word report ----------
-   CAC Table style (Cherry Arbor navy header, Roboto 9 pt). Grouped by tree: one light shade per tree (alternating tree by tree),
+   CAC Table style (Cherry Arbor navy header, Arial: header 10 pt bold, data 9 pt; TreeAZ cells in Barrell's category colours). Grouped by tree: one light shade per tree (alternating tree by tree),
    tree number on the tree's first row only, navy rule between trees, a tree's rows kept on one page. Built with JSZip (already loaded). */
-const DOCX_NAVY = '2C3E5A', DOCX_BAND = 'EEF1F5', DOCX_LW = 16838 - 2 * 1134;   // A4 landscape, 2 cm margins (twips)
+const DOCX_AZ = {Z:{fg:'0000FF', bg:'DDFBFF'}, A:{fg:'008000', bg:'E5FFE5'}};   // TreeAZ category colours (Barrell, Figures 1 and 2; theme.css --az-*)
+const DOCX_NAVY = '2C3E5A', DOCX_BAND = 'EEF1F5', DOCX_LW = 11906 - 2 * 1134;   // A4 portrait, 2 cm margins (twips)
 const xq = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-const DOCX_W = {'No.':4,'Identification':19,'Age':4,'Ht (m)':5,'DSH (cm)':6,'NRZ / SRZ (m)':9,'Health':6,'Structure':7,'Hazard':6,'ISA Risk':6,'ULE':4,'TreeAZ':6,'Comment':30,
-  'Tree':5,'Part / failure':15,'Target':15,'Time frame':7,'Likelihood of failure':9,'Likelihood of impact':9,'Consequences':13,'Risk rating':8,'Tree overall risk':8,'Action / review':17,
-  'Target #':6,'Target description':22,'Target zone':9,'Occupancy rate':10,'Highest risk to this target':11,'Tree notes (distances etc.)':37};
-function docxPara(text, style, keep){ return `<w:p>${style || keep ? `<w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ''}${keep ? '<w:keepNext/>' : ''}</w:pPr>` : ''}<w:r><w:t xml:space="preserve">${xq(text)}</w:t></w:r></w:p>`; }
-/** rows: arrays whose first cell is the tree number. blank: column indexes shown on a tree's first row only. rule: navy line between trees */
-function docxTable(cols, rows, {blank = [0], rule = true} = {}){
-  const raw = cols.map(c => DOCX_W[c] || 8), sum = raw.reduce((a, b) => a + b, 0), w = raw.map(x => Math.floor(x / sum * DOCX_LW));
+/* Column widths in twips (567 = 1 cm); the column marked FLEX takes what is left of the 17 cm */
+const DOCX_TW = {'No.':520,'Identification':1850,'Age':470,'Ht (m)':470,'DSH (cm)':650,'H:D':520,'NRZ / SRZ (m)':1050,'Health':470,'Structure':470,'Hazard':470,'ISA Risk':470,'ULE':470,'TreeAZ':700,
+  'Tree':640,'Part / failure':1350,'Target':1320,'Time frame':520,'Likelihood of failure':1100,'Likelihood of impact':880,'Consequences':1150,'Risk rating':950,
+  'Target #':470,'Target description':1950,'Target zone':950,'Occupancy rate':1200,'Highest risk to this target':1000,
+  'Column':1700,'Item':1500,'Rating / code':1500};
+const DOCX_FLEX = ['Comment','Action / review','Tree notes (distances etc.)','What it shows','Definition'];
+/* Rotated headings (read bottom to top) and where long ones break onto a second line */
+const DOCX_ROT = {'Age':['Age'],'Ht (m)':['Ht (m)'],'DSH (cm)':['DSH (cm)'],'H:D':['H:D'],'Health':['Health'],'Structure':['Structure'],'Hazard':['Hazard'],'ISA Risk':['ISA Risk'],'ULE':['ULE'],'TreeAZ':['TreeAZ'],
+  'Time frame':['Time frame'],'Likelihood of failure':['Likelihood','of failure'],'Likelihood of impact':['Likelihood','of impact'],'Consequences':['Consequences'],'Risk rating':['Risk rating'],
+  'Target #':['Target #'],'Target zone':['Target zone'],'Occupancy rate':['Occupancy','rate'],'Highest risk to this target':['Highest risk','to this target']};
+/** run list: plain string, or [{t, i}] (i = italic), with '\n' entries as line breaks */
+function docxRuns(v, color){
+  const rp = (i, b) => i || b || color ? `<w:rPr>${b ? '<w:b/><w:bCs/>' : ''}${i ? '<w:i/><w:iCs/>' : ''}${color ? `<w:color w:val="${color}"/>` : ''}</w:rPr>` : '';
+  const list = Array.isArray(v) ? v : [{t:v}];
+  return list.map(x => x === '\n' ? '<w:r><w:br/></w:r>' : `<w:r>${rp(x.i, x.b)}<w:t xml:space="preserve">${xq(x.t)}</w:t></w:r>`).join('');
+}
+function docxPara(text, style, keep, mid, color, extra = ''){ return `<w:p>${style || keep || mid || extra ? `<w:pPr>${style ? `<w:pStyle w:val="${style}"/>` : ''}${keep ? '<w:keepNext/>' : ''}${extra}${mid ? '<w:jc w:val="center"/>' : ''}</w:pPr>` : ''}${docxRuns(text, color)}</w:p>`; }
+/** Identification for the report: scientific name in italics ("sp.", "spp.", "×" and 'Cultivar' upright), common name underneath in brackets */
+function identRuns(v){
+  const sci = [v.genus, v.sp].filter(x => x && String(x).trim()).join(' ').trim(), out = [];
+  sci.split(/\s+/).filter(Boolean).forEach((w, k) => { if (k) out.push({t:' '}); out.push({t:w, i:!/^(spp?\.?|×|x|var\.|subsp\.|ssp\.|'.*'?|.*')$/i.test(w)}); });
+  const com = (v.common || '').trim();
+  if (com){ if (out.length) out.push('\n'); out.push({t:`(${com})`}); }
+  return out.length ? out : '';
+}
+/** rows: arrays whose first cell is the group key (tree number). blank: columns shown on a group's first row only. rule: navy line between groups.
+    center: centred columns. rot: rotate the headings listed in DOCX_ROT. az: column whose A / Z codes take Barrell's colours */
+function docxTable(cols, rows, {blank = [0], rule = true, center = [], rot = false, az = 'TreeAZ', head: hd} = {}){
+  const fixed = cols.map(c => DOCX_FLEX.includes(c) ? 0 : (DOCX_TW[c] || 1000)), nf = cols.filter(c => DOCX_FLEX.includes(c)).length || 1;
+  const left = DOCX_LW - fixed.reduce((a, b) => a + b, 0), w = cols.map((c, k) => fixed[k] || Math.floor(left / nf));
   w[w.length - 1] += DOCX_LW - w.reduce((a, b) => a + b, 0);
-  const cell = (t, k, tc = '', keep = false) => `<w:tc><w:tcPr><w:tcW w:w="${w[k]}" w:type="dxa"/>${tc}</w:tcPr>${docxPara(t, '', keep)}</w:tc>`;
-  const head = `<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>${cols.map((c, k) => cell(c, k, '', true)).join('')}</w:tr>`;
+  const mid = cols.map(c => center.includes(c)), azk = cols.indexOf(az), turn = cols.map(c => rot && !!DOCX_ROT[c]);
+  const cell = (t, k, tc = '', keep = false, body = false) => { const s = typeof t === 'string' ? t : '', code = body && k === azk && /^(AA|ZZ|[AZ]\d*)( \((AA|ZZ)\))?$/.test(s) ? DOCX_AZ[s[0]] : null;
+    if (code) tc = tc.replace(/<w:shd [^>]*\/>/, '') + `<w:shd w:val="clear" w:color="auto" w:fill="${code.bg}"/>`;
+    return `<w:tc><w:tcPr><w:tcW w:w="${w[k]}" w:type="dxa"/>${tc}</w:tcPr>${docxPara(t, '', keep, mid[k], code && code.fg)}</w:tc>`; };
+  const lines = c => DOCX_ROT[c].flatMap((x, i) => i ? ['\n', {t:x}] : [{t:x}]);
+  const hh = Math.max(0, ...cols.map((c, k) => turn[k] ? Math.max(...DOCX_ROT[c].map(x => x.length)) * 125 + 260 : 0));   // rotated label length, Arial 10 pt bold
+  const head = `<w:tr><w:trPr><w:cantSplit/>${hh ? `<w:trHeight w:val="${hh}" w:hRule="atLeast"/>` : ''}<w:tblHeader/></w:trPr>${(hd || cols).map((c, k) => turn[k]
+      ? `<w:tc><w:tcPr><w:tcW w:w="${w[k]}" w:type="dxa"/><w:textDirection w:val="btLr"/><w:vAlign w:val="center"/></w:tcPr>${docxPara(lines(c), '', true)}</w:tc>`
+      : cell(c, k, '', true)).join('')}</w:tr>`;
   let g = -1, prev = null;
   const body = rows.map((r, i) => {
     const first = r[0] !== prev; if (first){ g++; prev = r[0]; }
     const last = i === rows.length - 1 || rows[i + 1][0] !== r[0];
     const tcx = (first && g > 0 && rule ? `<w:tcBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="${DOCX_NAVY}"/></w:tcBorders>` : '') + (g % 2 ? `<w:shd w:val="clear" w:color="auto" w:fill="${DOCX_BAND}"/>` : '');   // schema order: tcBorders before shd
-    return `<w:tr><w:trPr><w:cantSplit/></w:trPr>${r.map((v, k) => cell(!first && blank.includes(k) ? '' : v, k, tcx, !last)).join('')}</w:tr>`;
+    return `<w:tr><w:trPr><w:cantSplit/></w:trPr>${r.map((v, k) => cell(!first && blank.includes(k) ? '' : v, k, tcx, !last, true)).join('')}</w:tr>`;
   }).join('');
   return `<w:tbl><w:tblPr><w:tblStyle w:val="CACTable"/><w:tblW w:w="${DOCX_LW}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblLook w:val="0420" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr><w:tblGrid>${w.map(x => `<w:gridCol w:w="${x}"/>`).join('')}</w:tblGrid>${head}${body}</w:tbl>`;
 }
+/** plain table for the Keys (equal-width columns after the first, or set widths) */
+function docxGrid(head, rows, widths){
+  const w = widths || [1900, ...head.slice(1).map(() => Math.floor((DOCX_LW - 1900) / (head.length - 1)))];
+  w[w.length - 1] += DOCX_LW - w.reduce((a, b) => a + b, 0);
+  const c = (t, k) => `<w:tc><w:tcPr><w:tcW w:w="${w[k]}" w:type="dxa"/></w:tcPr>${docxPara(t, '', false, k > 0)}</w:tc>`;
+  return `<w:tbl><w:tblPr><w:tblStyle w:val="CACTable"/><w:tblW w:w="${DOCX_LW}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblLook w:val="0420" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="1" w:noVBand="1"/></w:tblPr><w:tblGrid>${w.map(x => `<w:gridCol w:w="${x}"/>`).join('')}</w:tblGrid><w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>${head.map((t, k) => c(t, k, true)).join('')}</w:tr>${rows.map(r => `<w:tr><w:trPr><w:cantSplit/></w:trPr>${r.map((t, k) => c(t, k, false)).join('')}</w:tr>`).join('')}</w:tbl>`;
+}
+/** Keys section: the same content as the schedule's Key sheet, as tables to copy into an appendix */
+function docxKeys(want){
+  const key = schKey(want), start = key.findIndex(r => /^\d\. /.test(r[0] || '')), secs = [];
+  let cur = null;
+  key.slice(start).forEach(r => {
+    if (!r.length) return;
+    if (/^\d\. /.test(r[0])){ cur = {title:r[0], note:r[2], rows:[], mats:[]}; secs.push(cur); return; }
+    if (/^Matrix \d$/.test(r[0])){ const m = cur.mats.find(x => x.id === r[0]); if (m) m.rows.push(r.slice(1)); else cur.mats.push({id:r[0], head:r.slice(1), rows:[]}); return; }
+    cur.rows.push([r[0], r[1], r[2]]);
+  });
+  let kn = 1; const nice = t => { const s = t.split(' ').slice(1).join(' ').toLowerCase().replace('treeaz', 'TreeAZ').replace('isa btra', 'ISA BTRA'); return `${++kn} – ${s[0].toUpperCase()}${s.slice(1)}`; };
+  let out = docxPara('Keys', 'Heading1') + docxPara('Definitions for the codes in the report tables. Each key can be copied into an appendix.', 'TableNote');
+  const def = c => c === 'Identification' ? 'Scientific name (genus, species) in italics, common name underneath in brackets; "sp." where the species was not confirmed' : null;
+  out += docxPara('Key 1 – Tree schedule columns', 'Caption') + docxTable(['Column', 'What it shows'], SCH_DEF.filter(([c]) => want(c)).map(([c, d]) => [c, def(c) || d]), {blank:[], rule:false});
+  secs.forEach(s => {
+    const az = /TREEAZ/.test(s.title);
+    out += docxPara(`Key ${nice(s.title)}`, 'Caption') + (s.note ? docxPara(s.note, 'TableNote', true) : '');
+    out += docxTable(['Item', 'Rating / code', 'Definition'], s.rows, {az: az ? 'Rating / code' : '', center: az ? ['Rating / code'] : []});
+    s.mats.forEach(m => { out += docxPara(m.id === 'Matrix 1' ? 'Matrix 1 – Likelihood of failure and impact' : 'Matrix 2 – Risk rating', 'Caption') + docxGrid(m.head, m.rows); });
+  });
+  return out;
+}
 const DOCX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Roboto" w:hAnsi="Roboto" w:eastAsia="Roboto" w:cs="Roboto"/><w:color w:val="1E2A3B"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-AU"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:color w:val="1E2A3B"/><w:sz w:val="22"/><w:szCs w:val="22"/><w:lang w:val="en-AU"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults>
 <w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>
 <w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="60"/></w:pPr><w:rPr><w:b/><w:color w:val="${DOCX_NAVY}"/><w:sz w:val="36"/><w:szCs w:val="36"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:customStyle="1" w:styleId="Subtitle"><w:name w:val="Subtitle"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="240"/></w:pPr><w:rPr><w:color w:val="5A6578"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
+<w:style w:type="paragraph" w:styleId="Heading1"><w:name w:val="heading 1"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:pageBreakBefore/><w:spacing w:before="0" w:after="120"/><w:outlineLvl w:val="0"/></w:pPr><w:rPr><w:b/><w:color w:val="${DOCX_NAVY}"/><w:sz w:val="28"/><w:szCs w:val="28"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:styleId="Caption"><w:name w:val="caption"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/></w:pPr><w:rPr><w:b/><w:color w:val="${DOCX_NAVY}"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>
 <w:style w:type="paragraph" w:customStyle="1" w:styleId="TableNote"><w:name w:val="Table Note"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:before="40" w:after="20" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:i/><w:color w:val="5A6578"/><w:sz w:val="16"/><w:szCs w:val="16"/></w:rPr></w:style>
 <w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:uiPriority w:val="99"/><w:semiHidden/><w:unhideWhenUsed/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style>
-<w:style w:type="table" w:customStyle="1" w:styleId="CACTable"><w:name w:val="CAC Table"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="1"/><w:qFormat/><w:pPr><w:spacing w:before="30" w:after="30" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:rFonts w:ascii="Roboto" w:hAnsi="Roboto" w:eastAsia="Roboto" w:cs="Roboto"/><w:color w:val="1E2A3B"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:tblPr><w:tblStyleRowBandSize w:val="1"/><w:tblBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="${DOCX_NAVY}"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="${DOCX_NAVY}"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="C9D1DC"/></w:tblBorders><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="85" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblStylePr w:type="firstRow"><w:pPr><w:keepNext/></w:pPr><w:rPr><w:b/><w:bCs/><w:color w:val="FFFFFF"/></w:rPr><w:tblPr/><w:trPr><w:tblHeader/></w:trPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${DOCX_NAVY}"/><w:vAlign w:val="bottom"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type="band2Horz"><w:tblPr/><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${DOCX_BAND}"/></w:tcPr></w:tblStylePr></w:style></w:styles>`;
+<w:style w:type="table" w:customStyle="1" w:styleId="CACTable"><w:name w:val="CAC Table"/><w:basedOn w:val="TableNormal"/><w:uiPriority w:val="1"/><w:qFormat/><w:pPr><w:spacing w:before="30" w:after="30" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:eastAsia="Arial" w:cs="Arial"/><w:color w:val="1E2A3B"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:tblPr><w:tblStyleRowBandSize w:val="1"/><w:tblBorders><w:top w:val="single" w:sz="8" w:space="0" w:color="${DOCX_NAVY}"/><w:bottom w:val="single" w:sz="8" w:space="0" w:color="${DOCX_NAVY}"/><w:insideH w:val="single" w:sz="4" w:space="0" w:color="C9D1DC"/></w:tblBorders><w:tblCellMar><w:top w:w="40" w:type="dxa"/><w:left w:w="85" w:type="dxa"/><w:bottom w:w="40" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblStylePr w:type="firstRow"><w:pPr><w:keepNext/></w:pPr><w:rPr><w:b/><w:bCs/><w:color w:val="FFFFFF"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr><w:tblPr/><w:trPr><w:tblHeader/></w:trPr><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${DOCX_NAVY}"/><w:vAlign w:val="bottom"/></w:tcPr></w:tblStylePr><w:tblStylePr w:type="band2Horz"><w:tblPr/><w:tcPr><w:shd w:val="clear" w:color="auto" w:fill="${DOCX_BAND}"/></w:tcPr></w:tblStylePr></w:style></w:styles>`;
 async function repBook(){
   if (typeof JSZip === 'undefined') throw new Error('the ZIP tool needs signal the first time');
   const addr = [J.street, [J.suburb, J.statePc].filter(Boolean).join(' ')].filter(Boolean).join(', '), nb = J.trees.filter(t => t.btra).length, nd = J.trees.filter(t => t.btra && t.done).length;
@@ -1132,17 +1200,21 @@ async function repBook(){
   const ks = SCH_COLS.map((c, k) => want(c) ? k : -1).filter(k => k >= 0), multi = J.trees.some(t => t.inv.stems.filter(x => x > 0).length > 1);
   let n = 0; const cap = t => docxPara(`Table ${++n} – ${t}`, 'Caption');
   let body = docxPara('Report tables', 'Title') + docxPara([J.client, addr, fmtDate(J.date), J.assessor && 'Assessor: ' + J.assessor].filter(Boolean).join(' · '), 'Subtitle');
-  body += cap('Tree schedule') + docxTable(ks.map(k => SCH_COLS[k]), schRows().map(r => ks.map(k => r[k])), {rule:false});
-  body += SCH_KEY.filter(([c]) => want(c)).map(([c, d]) => docxPara(`${c}: ${d}`, 'TableNote')).join('') + (multi ? docxPara('DSH: * = multi-stemmed, combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A); stems in Comment', 'TableNote') : '');
+  const hk = SCH_COLS.indexOf('H:D'), sch = schRows().map((r, i) => ks.map(k => k === 1 ? identRuns(J.trees[i].inv) : k === hk && parseInt(r[k]) > HD_LIMIT ? [{t:String(r[k]), b:true}] : r[k]));
+  body += cap('Tree schedule') + docxTable(ks.map(k => SCH_COLS[k]), sch, {rule:false, rot:true, center:['No.', ...SCH_COLS.slice(SCH_COLS.indexOf('Age'), SCH_COLS.indexOf('TreeAZ') + 1)]});
+  const bold = sch.some(r => Array.isArray(r[ks.indexOf(hk)]) && r[ks.indexOf(hk)][0].b);
+  body += (multi ? docxPara('* = multi-stemmed: combined DSH = √(DSH₁² + DSH₂² + …) (AS 4970:2025 Appendix A), stems in Comment; H:D for the most slender stem.', 'TableNote', true) : '') + (bold ? docxPara('Bold H:D = above 50 (Mattheck threshold): more prone to stem breakage in wind.', 'TableNote', true) : '') + docxPara('Codes: see Keys.', 'TableNote');
   if (nb){
-    const sr = sumRows(); body += cap('ISA Basic Tree Risk Assessment summary') + docxTable(SUM_COLS, sr, {blank:[0, 3, 8, 9]});
+    const oi = SUM_COLS.indexOf('Tree overall risk'), sc = SUM_COLS.filter((_, k) => k !== oi), sr = sumRows().map(r => r.filter((_, k) => k !== oi));   // tree overall risk = ISA Risk in Table 1
+    body += cap('ISA Basic Tree Risk Assessment summary') + docxTable(sc, sr, {blank:[0, sc.indexOf('Time frame'), sc.indexOf('Action / review')], center:['Tree'], rot:true});
     body += docxPara(nd === nb ? `All ${nb} completed ISA Basic Tree Risk Assessment form${nb === 1 ? ' is' : 's are'} retained on file and available on request.` : `${nd} of ${nb} ISA Basic Tree Risk Assessment forms completed; completed forms are retained on file and available on request.`, 'TableNote', true);
-    body += docxPara('One row per failure–target line. Ratings as recorded on the ISA BTRA form (V3) using its Matrix 1 and Matrix 2; – = tree not marked complete.', 'TableNote');
-    const tr = tgtRows(); body += cap('ISA BTRA targets') + docxTable(TGT_COLS, tr, {blank:[0, 6]});
+    body += docxPara('One row per failure–target line. Ratings as recorded on the ISA BTRA form (V3) using its Matrix 1 and Matrix 2; – = tree not marked complete. Tree overall risk: see ISA Risk in Table 1. Codes: see Keys.', 'TableNote');
+    const tr = tgtRows(); body += cap('ISA BTRA targets') + docxTable(TGT_COLS, tr, {blank:[0, 6], center:['Tree', 'Target #'], rot:true});
     body += docxPara('Target zone and occupancy as recorded on the ISA BTRA form (V3). Highest risk = highest rating of any failure line against that target; – = tree not marked complete. Distances to targets in the tree notes.', 'TableNote');
   }
+  body += docxKeys(want);
   const doc = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}<w:sectPr><w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${body}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>`;
   const z = new JSZip();
   z.file('[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>');
   z.file('_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>');
@@ -1777,9 +1849,8 @@ function vSave(){
     <div class="card"><h3>Job folder</h3><p class="muted" style="margin-top:0">One ZIP that unzips to <b>${esc(yymmdd())}-FLD</b>, ready for the site folder: the tree schedule <b>${esc(base())}-SCH.xlsx</b>${nb ? `, the ISA BTRA forms (${nb} tree${nb === 1 ? '' : 's'}) and <b>${esc(base())}-BTRA-Summary.xlsx</b>` : ''}, the report tables for Word <b>${esc(base())}-Report-Tables.docx</b>, <b>Photos/</b> stamped and named Site-1…, T1-1, T1-2… (${np + J.photos.length}) with clean copies in <b>Photos/Originals/</b>, and the job data so it can be opened here again.</p>
       <div class="swrow"><div class="t"><b>Development site</b><span class="muted">Adds NRZ / SRZ to the schedule (same switch as the Client tab)</span></div><button type="button" class="chip" data-act="devToggle" aria-pressed="${!!J.dev}" style="flex:none">${J.dev ? 'On' : 'Off'}</button></div>
       <button class="btn cherry wide" data-act="saveZip"${n ? '' : ' disabled'}>Save ZIP</button>
-      <div class="grid2" style="margin-top:10px"><button class="btn alt" data-act="saveSch"${n ? '' : ' disabled'}>Schedule only</button><button class="btn alt" data-act="pdfAll"${nb ? '' : ' disabled'}>BTRA PDF only</button></div>
-      <button class="btn alt wide" style="margin-top:10px" data-act="saveRep"${n ? '' : ' disabled'}>Report tables only (Word)</button>
-      ${nb ? '<button class="btn alt wide" style="margin-top:10px" data-act="saveSum">BTRA summary only</button><button class="lnk" data-act="changeForm">Change ISA form PDF</button>' : ''}</div>
+      <div class="grid2" style="margin-top:10px"><button class="btn alt" data-act="saveRep"${n ? '' : ' disabled'}>Report tables (Word)</button><button class="btn alt" data-act="pdfAll"${nb ? '' : ' disabled'}>BTRA PDF only</button></div>
+      ${nb ? '<button class="lnk" data-act="changeForm">Change ISA form PDF</button>' : ''}</div>
     <p class="ver">Tree Survey &amp; Risk version ${esc(verFmt(APP_VERSION))}${window.FieldCam && FieldCam.version ? ` · camera ${esc(verFmt(FieldCam.version))}` : ''}</p>
 `;
 }
